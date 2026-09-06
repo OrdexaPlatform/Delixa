@@ -5,77 +5,87 @@
     --font-arabic: 'Tajawal', 'IBM Plex Sans Arabic', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
     --font-sans: 'Plus Jakarta Sans', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
   }
-
   html {
     -webkit-tap-highlight-color: transparent;
     scroll-behavior: smooth;
+    background-color: #f8fafc;
   }
-
   body {
     font-family: var(--font-arabic);
     overflow-x: hidden;
+    color: #0f172a;
+    background-color: #f8fafc;
   }
-
   [dir="ltr"] body,
   [dir="ltr"] .font-latin {
     font-family: var(--font-sans);
   }
-
-  /* Optimize touch target sizes for mobile */
-  button, 
-  a, 
-  input[type="button"], 
-  input[type="submit"], 
-  select, 
-  [role="button"] {
+  
+  button, a, input[type="button"], input[type="submit"], select, [role="button"] {
     touch-action: manipulation;
   }
 }
 
-/* Custom scrollbars for clean SaaS UI */
+/* Custom scrollbars */
 ::-webkit-scrollbar {
-  width: 5px;
-  height: 5px;
+  width: 6px;
+  height: 6px;
 }
-
 ::-webkit-scrollbar-track {
   background: transparent;
 }
-
 ::-webkit-scrollbar-thumb {
   background: #cbd5e1;
   border-radius: 9999px;
 }
-
 ::-webkit-scrollbar-thumb:hover {
   background: #94a3b8;
 }
 
-/* Dark mode scrollbars */
-.dark ::-webkit-scrollbar-thumb,
-[class*="bg-slate-900"] ::-webkit-scrollbar-thumb,
-[class*="bg-slate-950"] ::-webkit-scrollbar-thumb {
-  background: #334155;
-}
-
-.dark ::-webkit-scrollbar-thumb:hover,
-[class*="bg-slate-900"] ::-webkit-scrollbar-thumb:hover,
-[class*="bg-slate-950"] ::-webkit-scrollbar-thumb:hover {
-  background: #475569;
-}
-
-/* Mobile Friendly Utilities */
 @layer utilities {
   .touch-target {
     min-height: 44px;
     min-width: 44px;
   }
-  
   .hide-scrollbar {
     -ms-overflow-style: none;
     scrollbar-width: none;
   }
   .hide-scrollbar::-webkit-scrollbar {
     display: none;
+  }
+}
+
+/* 
+===================================================================
+GLOBAL UI/UX REDESIGN INJECTIONS
+===================================================================
+We override generic Tailwind classes used in the project to instantly
+give it a premium modern SaaS look without changing all the TSX files.
+*/
+
+@layer components {
+  /* Override main dashboard backgrounds */
+  .bg-slate-50 {
+    background-color: #f8fafc !important;
+  }
+  
+  /* Make sidebars and dark headers bright and clean */
+  .bg-slate-900, .bg-slate-950\/90, .bg-slate-950\/30 {
+    background-color: #ffffff !important;
+    border-color: #e2e8f0 !important;
+  }
+  
+  /* Sidebar/Header text overrides */
+  .text-slate-200, .text-slate-300, .text-white {
+    color: #1e293b;
+  }
+  
+  /* Override cards */
+  .bg-white {
+    background-color: #ffffff;
+    border-radius: 1rem;
+    box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05), 0 2px 4px -1px rgba(0, 0, 0, 0.03);
+    border: 1px solid #f1f5f9;
   }
 }

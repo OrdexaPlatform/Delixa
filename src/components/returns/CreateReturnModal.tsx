@@ -284,7 +284,7 @@ export const CreateReturnModal: React.FC<CreateReturnModalProps> = ({
                   />
                 </div>
 
-                <div className="max-h-36 overflow-y-auto space-y-1.5 p-1 border border-slate-200 rounded-xl bg-slate-50/50">
+                <div className="max-h-36 overflow-y-auto space-y-1.5 p-1 border border-slate-200 rounded-xl bg-slate-50">
                   {filteredEligibleOrders.map(ord => {
                     const isSelected = selectedOrder?.id === ord.id;
                     const merchant = merchantsMap[ord.merchant_id];
@@ -293,7 +293,7 @@ export const CreateReturnModal: React.FC<CreateReturnModalProps> = ({
                         type="button"
                         key={ord.id}
                         onClick={() => initFormForOrder(ord)}
-                        className={`w-full text-start p-2.5 rounded-lg text-xs flex items-center justify-between transition-all ${
+                        className={`w-full text-start p-2.5 rounded-xl text-xs flex items-center justify-between transition-all ${
                           isSelected 
                             ? 'bg-blue-600 text-white font-bold shadow-sm' 
                             : 'bg-white hover:bg-slate-100 text-slate-800 border border-slate-100'
@@ -311,7 +311,7 @@ export const CreateReturnModal: React.FC<CreateReturnModalProps> = ({
                         </div>
                         <div className="flex items-center gap-2 font-mono">
                           <span>{Number(ord.cod_amount).toLocaleString()} {t.currency}</span>
-                          <span className={`text-[10px] px-1.5 py-0.5 rounded-full ${
+                          <span className={`text-[10px] px-1.5 py-0.5 rounded-xl ${
                             ord.status === 'delivered' 
                               ? (isSelected ? 'bg-emerald-700 text-white' : 'bg-emerald-100 text-emerald-800') 
                               : (isSelected ? 'bg-rose-700 text-white' : 'bg-rose-100 text-rose-800')
@@ -419,7 +419,7 @@ export const CreateReturnModal: React.FC<CreateReturnModalProps> = ({
               <DollarSign className="w-3.5 h-3.5 text-emerald-600" />
               <span>الحسابات المالية للمرتجع وتحمل التكلفة</span>
             </h3>
-            <span className="text-[11px] text-slate-500">حسابات دقيقة للمسترجعات والمديونيات</span>
+            <span className="text-[11px] text-slate-500 font-medium">حسابات دقيقة للمسترجعات والمديونيات</span>
           </div>
 
           {/* Selector: Who pays the return cost */}
@@ -445,7 +445,7 @@ export const CreateReturnModal: React.FC<CreateReturnModalProps> = ({
                   </span>
                   {returnCostPayer === 'customer' && <CheckCircle2 className="w-4 h-4 text-blue-600" />}
                 </div>
-                <p className="text-[10px] text-slate-500 leading-relaxed">
+                <p className="text-[10px] text-slate-500 font-medium leading-relaxed">
                   يتم خصم تكلفة الإرجاع من المبلغ المسترد للعميل.
                 </p>
               </button>
@@ -466,7 +466,7 @@ export const CreateReturnModal: React.FC<CreateReturnModalProps> = ({
                   </span>
                   {returnCostPayer === 'merchant' && <CheckCircle2 className="w-4 h-4 text-indigo-600" />}
                 </div>
-                <p className="text-[10px] text-slate-500 leading-relaxed">
+                <p className="text-[10px] text-slate-500 font-medium leading-relaxed">
                   يسترد العميل كامل المبلغ، وتقيد تكلفة الإرجاع كمديونية على التاجر.
                 </p>
               </button>
@@ -487,7 +487,7 @@ export const CreateReturnModal: React.FC<CreateReturnModalProps> = ({
                   </span>
                   {returnCostPayer === 'none' && <CheckCircle2 className="w-4 h-4 text-emerald-600" />}
                 </div>
-                <p className="text-[10px] text-slate-500 leading-relaxed">
+                <p className="text-[10px] text-slate-500 font-medium leading-relaxed">
                   استرجاع مجاني دون خصم من العميل أو قيد مديونية على التاجر.
                 </p>
               </button>
@@ -532,7 +532,7 @@ export const CreateReturnModal: React.FC<CreateReturnModalProps> = ({
                 </span>
               </div>
             ) : (
-              <div className="flex items-center p-3 rounded-xl bg-slate-50 border border-slate-200 text-xs text-slate-500">
+              <div className="flex items-center p-3 rounded-xl bg-slate-50 border border-slate-200 text-xs text-slate-500 font-medium">
                 <span>الإرجاع بدون تكلفة (0.00 ج.م)</span>
               </div>
             )}
@@ -567,7 +567,7 @@ export const CreateReturnModal: React.FC<CreateReturnModalProps> = ({
             </div>
 
             {merchantChargeAmount > 0 && (
-              <div className="pt-2 border-t border-slate-800 flex items-center justify-between text-xs text-indigo-300 bg-indigo-950/40 p-2.5 rounded-lg border border-indigo-900/50">
+              <div className="pt-2 border-t border-slate-800 flex items-center justify-between text-xs text-indigo-300 bg-indigo-950/40 p-2.5 rounded-xl border border-indigo-900/50">
                 <div className="flex items-center gap-1.5">
                   <Building2 className="w-3.5 h-3.5 text-indigo-400 shrink-0" />
                   <span>سيتم تسجيل قيد مديونية على حساب التاجر:</span>

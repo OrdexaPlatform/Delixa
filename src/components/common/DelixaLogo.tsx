@@ -80,7 +80,7 @@ export const DelixaLogo: React.FC<DelixaLogoProps> = ({
   const isDarkTheme = theme === 'dark';
 
   const textColor = isDarkTheme ? 'text-white' : 'text-slate-900';
-  const subtextColor = isDarkTheme ? 'text-slate-400' : 'text-slate-500';
+  const subtextColor = isDarkTheme ? 'text-slate-400' : 'text-slate-500 font-medium';
   const badgeClass = isDarkTheme
     ? 'bg-blue-500/20 text-blue-300 border-blue-500/30'
     : 'bg-blue-50 text-blue-700 border-blue-200/80';
@@ -98,7 +98,7 @@ export const DelixaLogo: React.FC<DelixaLogoProps> = ({
           <img
             src={DELIXA_LOGO_URL}
             alt="DELIXA Logo"
-            className={`${sizeConfig.imgHeight} ${sizeConfig.imgWidth} object-contain rounded-lg drop-shadow-sm`}
+            className={`${sizeConfig.imgHeight} ${sizeConfig.imgWidth} object-contain rounded-xl drop-shadow-sm`}
             onError={() => setImgError(true)}
             referrerPolicy="no-referrer"
             loading="eager"
@@ -121,7 +121,7 @@ export const DelixaLogo: React.FC<DelixaLogoProps> = ({
               DELIXA
             </span>
             {badgeText && (
-              <span className={`uppercase font-bold tracking-wider rounded-md border ${sizeConfig.badgeSize} ${badgeClass}`}>
+              <span className={`uppercase font-bold tracking-wider rounded-lg border ${sizeConfig.badgeSize} ${badgeClass}`}>
                 {badgeText}
               </span>
             )}

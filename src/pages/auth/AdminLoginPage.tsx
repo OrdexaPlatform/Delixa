@@ -32,7 +32,7 @@ export const AdminLoginPage: React.FC<AdminLoginPageProps> = ({ navigate }) => {
     }
 
     setLoading(true);
-    const res = await loginAdmin(email, password);
+    const res = await loginAdmin(email.trim().toLowerCase(), password);
     setLoading(false);
 
     if (res.success) {
@@ -86,7 +86,7 @@ export const AdminLoginPage: React.FC<AdminLoginPageProps> = ({ navigate }) => {
         <h1 className="text-2xl font-black text-slate-900 tracking-tight">
           {t.loginTitle}
         </h1>
-        <p className="mt-1 text-xs sm:text-sm text-slate-500">
+        <p className="mt-1 text-xs sm:text-sm text-slate-500 font-medium">
           {t.loginSubtitle}
         </p>
       </div>
@@ -96,7 +96,7 @@ export const AdminLoginPage: React.FC<AdminLoginPageProps> = ({ navigate }) => {
           
           {error && (
             <div className="mb-5 p-3.5 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs font-bold flex items-center gap-2">
-              <span className="w-2 h-2 rounded-full bg-rose-600 shrink-0" />
+              <span className="w-2 h-2 rounded-xl bg-rose-600 shrink-0" />
               <span>{error}</span>
             </div>
           )}
@@ -114,7 +114,7 @@ export const AdminLoginPage: React.FC<AdminLoginPageProps> = ({ navigate }) => {
                 </div>
                 <input
                   id="admin-login-email"
-                  type="email"
+                  type="text" // Can be email or username
                   required
                   value={email}
                   onChange={e => setEmail(e.target.value)}
@@ -158,10 +158,10 @@ export const AdminLoginPage: React.FC<AdminLoginPageProps> = ({ navigate }) => {
               id="admin-login-submit"
               type="submit"
               disabled={loading}
-              className="w-full flex items-center justify-center gap-2 py-3 px-4 rounded-xl text-sm font-bold text-white bg-blue-600 hover:bg-blue-700 active:scale-[0.99] shadow-md shadow-blue-500/20 disabled:opacity-50 transition-all cursor-pointer min-h-[46px]"
+              className="w-full flex items-center justify-center gap-2 py-3 px-4 rounded-xl text-sm font-bold text-white bg-[#2563EB] hover:bg-[#1D4ED8] shadow-[0_4px_12px_rgba(37,99,235,0.2)] hover:shadow-[0_4px_16px_rgba(37,99,235,0.3)] hover:-translate-y-0.5 transition-all duration-200 active:scale-[0.99] shadow-md shadow-blue-500/20 disabled:opacity-50 transition-all cursor-pointer min-h-[46px]"
             >
               {loading ? (
-                <div className="w-5 h-5 border-2 border-white border-t-transparent rounded-full animate-spin" />
+                <div className="w-5 h-5 border-2 border-white border-t-transparent rounded-xl animate-spin" />
               ) : (
                 <>
                   <span>{t.loginButton}</span>
@@ -181,7 +181,7 @@ export const AdminLoginPage: React.FC<AdminLoginPageProps> = ({ navigate }) => {
               <button
                 type="button"
                 onClick={handleResetDemo}
-                className="text-[11px] font-semibold text-slate-500 hover:text-amber-700 flex items-center gap-1 cursor-pointer"
+                className="text-[11px] font-semibold text-slate-500 font-medium hover:text-amber-700 flex items-center gap-1 cursor-pointer"
                 title="إعادة تعيين البيانات التجريبية"
               >
                 <RotateCcw className="w-3 h-3" />
@@ -206,7 +206,7 @@ export const AdminLoginPage: React.FC<AdminLoginPageProps> = ({ navigate }) => {
                     لوحة تحكم الشركة وإدارة الشحنات والمناديب والتجار
                   </p>
                 </div>
-                <span className="text-[11px] font-bold text-blue-700 bg-white px-2 py-1 rounded-lg border border-blue-200">
+                <span className="text-[11px] font-bold text-blue-700 bg-white px-2 py-1 rounded-xl border border-blue-200">
                   {demoLoading === 'admin' ? 'جاري الدخول...' : 'دخول فوري ←'}
                 </span>
               </button>
@@ -244,7 +244,7 @@ export const AdminLoginPage: React.FC<AdminLoginPageProps> = ({ navigate }) => {
           </div>
 
           {/* Footer Portal Links */}
-          <div className="mt-6 pt-4 border-t border-slate-100 flex items-center justify-between text-xs text-slate-500">
+          <div className="mt-6 pt-4 border-t border-slate-100 flex items-center justify-between text-xs text-slate-500 font-medium">
             <button
               onClick={() => navigate('/courier-login')}
               className="text-emerald-700 hover:text-emerald-800 font-bold hover:underline cursor-pointer"

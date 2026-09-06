@@ -1,10 +1,26 @@
 <!doctype html>
 <html lang="ar" dir="rtl">
   <head>
+    <script>
+      // Suppress benign Vite websocket errors caused by the platform's disabled HMR
+      const originalError = console.error;
+      console.error = function(...args) {
+        if (typeof args[0] === 'string' && args[0].includes('[vite]')) return;
+        if (typeof args[0] === 'string' && args[0].includes('WebSocket server error')) return;
+        originalError.apply(console, args);
+      };
+    </script>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Delixa — Shipping Operations & Delivery Management | إدارة عمليات الشحن والتوصيل</title>
     <meta name="description" content="Delixa: Multi-tenant shipping operations & last-mile delivery management platform in Egypt." />
+    <meta name="theme-color" content="#f8fafc" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+    <meta name="apple-mobile-web-app-title" content="DELIXA" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <link rel="icon" type="image/png" href="/pwa-192x192.png" />
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Tajawal:wght@400;500;700;800;900&display=swap" rel="stylesheet">

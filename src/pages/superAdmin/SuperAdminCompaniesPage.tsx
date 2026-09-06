@@ -146,35 +146,35 @@ export const SuperAdminCompaniesPage: React.FC<SuperAdminCompaniesPageProps> = (
     switch (status) {
       case 'active':
         return (
-          <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
+          <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl text-xs font-semibold bg-emerald-500/10 text-emerald-600 border border-emerald-500/20">
             <CheckCircle2 className="w-3.5 h-3.5" />
             نشطة
           </span>
         );
       case 'suspended':
         return (
-          <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-amber-500/10 text-amber-400 border border-amber-500/20">
+          <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl text-xs font-semibold bg-amber-500/10 text-amber-600 border border-amber-500/20">
             <AlertTriangle className="w-3.5 h-3.5" />
             موقوفة مؤقتاً
           </span>
         );
       case 'disabled':
         return (
-          <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-rose-500/10 text-rose-400 border border-rose-500/20">
+          <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl text-xs font-semibold bg-rose-500/10 text-rose-600 border border-rose-500/20">
             <XCircle className="w-3.5 h-3.5" />
             معطلة
           </span>
         );
       case 'trial':
         return (
-          <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-blue-500/10 text-blue-400 border border-blue-500/20">
+          <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl text-xs font-semibold bg-blue-500/10 text-blue-600 border border-blue-500/20">
             <Clock className="w-3.5 h-3.5" />
             فترة تجريبية
           </span>
         );
       default:
         return (
-          <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-slate-800 text-slate-300">
+          <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl text-xs font-semibold bg-slate-100 text-slate-700">
             {status}
           </span>
         );
@@ -184,13 +184,13 @@ export const SuperAdminCompaniesPage: React.FC<SuperAdminCompaniesPageProps> = (
   return (
     <div id="super-admin-companies-view" className="space-y-6 animate-in fade-in duration-200">
       {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-slate-900 border border-slate-800 rounded-2xl p-5 shadow-xl">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-white border border-slate-200 rounded-2xl p-5 shadow-xl">
         <div>
           <div className="flex items-center gap-2">
-            <Building2 className="w-5 h-5 text-blue-400" />
-            <h1 className="text-xl font-black text-white">إدارة شركات الشحن (SaaS Multi-Tenants)</h1>
+            <Building2 className="w-5 h-5 text-blue-600" />
+            <h1 className="text-xl font-black text-slate-900">إدارة شركات الشحن (SaaS Multi-Tenants)</h1>
           </div>
-          <p className="text-xs text-slate-400 mt-1">
+          <p className="text-xs text-slate-500 mt-1">
             عرض وتفعيل وإيقاف وتمديد اشتراكات جميع شركات الشحن المشتركة في منصة DELIXA
           </p>
         </div>
@@ -199,7 +199,7 @@ export const SuperAdminCompaniesPage: React.FC<SuperAdminCompaniesPageProps> = (
           <button
             onClick={() => fetchCompanies(true)}
             disabled={refreshing}
-            className="flex items-center gap-1.5 px-3 py-2 bg-slate-800 hover:bg-slate-700 text-slate-300 rounded-xl text-xs font-semibold border border-slate-700 transition"
+            className="flex items-center gap-1.5 px-3 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl text-xs font-semibold border border-slate-200 transition"
           >
             <RefreshCw className={`w-3.5 h-3.5 ${refreshing ? 'animate-spin' : ''}`} />
             <span>تحديث</span>
@@ -208,15 +208,15 @@ export const SuperAdminCompaniesPage: React.FC<SuperAdminCompaniesPageProps> = (
       </div>
 
       {/* Filter and Search Bar */}
-      <div className="bg-slate-900 border border-slate-800 rounded-2xl p-4 shadow-lg flex flex-col md:flex-row items-center justify-between gap-3">
+      <div className="bg-white border border-slate-200 rounded-2xl p-4 shadow-lg flex flex-col md:flex-row items-center justify-between gap-3">
         <div className="relative w-full md:w-96">
-          <Search className="w-4 h-4 text-slate-400 absolute right-3.5 top-1/2 -translate-y-1/2" />
+          <Search className="w-4 h-4 text-slate-500 absolute right-3.5 top-1/2 -translate-y-1/2" />
           <input
             type="text"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             placeholder="بحث بالاسم، البريد، أو الهاتف..."
-            className="w-full bg-slate-950 border border-slate-800 focus:border-blue-500 rounded-xl py-2 pr-10 pl-4 text-xs text-white placeholder-slate-500 outline-hidden transition"
+            className="w-full bg-slate-50 border border-slate-200 focus:border-blue-500 rounded-xl py-2 pr-10 pl-4 text-xs text-slate-900 placeholder-slate-500 outline-hidden transition"
           />
         </div>
 
@@ -225,7 +225,7 @@ export const SuperAdminCompaniesPage: React.FC<SuperAdminCompaniesPageProps> = (
           <select
             value={statusFilter}
             onChange={(e) => setStatusFilter(e.target.value)}
-            className="bg-slate-950 border border-slate-800 text-slate-300 rounded-xl px-3 py-2 text-xs font-semibold outline-hidden focus:border-blue-500"
+            className="bg-slate-50 border border-slate-200 text-slate-700 rounded-xl px-3 py-2 text-xs font-semibold outline-hidden focus:border-blue-500"
           >
             <option value="all">كافة الحالات</option>
             <option value="active">النشطة فقط</option>
@@ -238,7 +238,7 @@ export const SuperAdminCompaniesPage: React.FC<SuperAdminCompaniesPageProps> = (
           <select
             value={onlineFilter}
             onChange={(e) => setOnlineFilter(e.target.value)}
-            className="bg-slate-950 border border-slate-800 text-slate-300 rounded-xl px-3 py-2 text-xs font-semibold outline-hidden focus:border-blue-500"
+            className="bg-slate-50 border border-slate-200 text-slate-700 rounded-xl px-3 py-2 text-xs font-semibold outline-hidden focus:border-blue-500"
           >
             <option value="all">كافة الاتصالات</option>
             <option value="online">المتصلة الآن 🟢</option>
@@ -248,22 +248,22 @@ export const SuperAdminCompaniesPage: React.FC<SuperAdminCompaniesPageProps> = (
       </div>
 
       {/* Companies Table */}
-      <div className="bg-slate-900 border border-slate-800 rounded-2xl shadow-xl overflow-hidden">
+      <div className="bg-white border border-slate-200 rounded-2xl shadow-xl overflow-hidden">
         {loading ? (
-          <div className="flex flex-col items-center justify-center p-16 text-slate-400 gap-3">
+          <div className="flex flex-col items-center justify-center p-16 text-slate-500 gap-3">
             <Loader2 className="w-8 h-8 animate-spin text-blue-500" />
             <span className="text-xs font-semibold">جاري جلب بيانات الشركات...</span>
           </div>
         ) : filteredCompanies.length === 0 ? (
-          <div className="text-center p-16 text-slate-400">
+          <div className="text-center p-16 text-slate-500">
             <Building2 className="w-12 h-12 mx-auto text-slate-600 mb-3" />
-            <div className="text-sm font-bold text-white">لا توجد شركات مطابقة</div>
-            <div className="text-xs text-slate-500 mt-1">جرب تغيير كلمات البحث أو الفلاتر</div>
+            <div className="text-sm font-bold text-slate-900">لا توجد شركات مطابقة</div>
+            <div className="text-xs text-slate-500 font-medium mt-1">جرب تغيير كلمات البحث أو الفلاتر</div>
           </div>
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full text-right text-xs">
-              <thead className="bg-slate-950/80 text-slate-400 font-bold border-b border-slate-800 uppercase">
+              <thead className="bg-slate-50/80 text-slate-500 font-bold border-b border-slate-200 uppercase">
                 <tr>
                   <th className="py-3.5 px-4">الشركة</th>
                   <th className="py-3.5 px-4">الحالة</th>
@@ -277,16 +277,16 @@ export const SuperAdminCompaniesPage: React.FC<SuperAdminCompaniesPageProps> = (
               <tbody className="divide-y divide-slate-800/60">
                 {filteredCompanies.map((comp) => {
                   return (
-                    <tr key={comp.id} className="hover:bg-slate-800/40 transition">
+                    <tr key={comp.id} className="hover:bg-slate-100/40 transition">
                       {/* Company Info */}
                       <td className="py-3.5 px-4">
                         <div className="flex items-center gap-3">
-                          <div className="w-9 h-9 rounded-xl bg-blue-600/10 border border-blue-500/20 flex items-center justify-center text-blue-400 font-bold text-sm">
+                          <div className="w-9 h-9 rounded-xl bg-blue-600/10 border border-blue-500/20 flex items-center justify-center text-blue-600 font-bold text-sm">
                             {comp.name ? comp.name.charAt(0) : 'D'}
                           </div>
                           <div>
-                            <div className="font-bold text-white text-sm">{comp.name}</div>
-                            <div className="text-[11px] text-slate-400 font-mono">{comp.email || comp.phone || 'بدون بريد'}</div>
+                            <div className="font-bold text-slate-900 text-sm">{comp.name}</div>
+                            <div className="text-[11px] text-slate-500 font-mono">{comp.email || comp.phone || 'بدون بريد'}</div>
                           </div>
                         </div>
                       </td>
@@ -299,37 +299,37 @@ export const SuperAdminCompaniesPage: React.FC<SuperAdminCompaniesPageProps> = (
                       {/* Online Status */}
                       <td className="py-3.5 px-4">
                         {comp.is_online ? (
-                          <div className="flex items-center gap-2 text-emerald-400 font-bold">
+                          <div className="flex items-center gap-2 text-emerald-600 font-bold">
                             <span className="relative flex h-2 w-2">
-                              <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
-                              <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-500"></span>
+                              <span className="animate-ping absolute inline-flex h-full w-full rounded-xl bg-emerald-400 opacity-75"></span>
+                              <span className="relative inline-flex rounded-xl h-2 w-2 bg-emerald-500"></span>
                             </span>
                             <span>متصلة الآن</span>
                           </div>
                         ) : (
-                          <span className="text-slate-400 font-medium">غير متصلة</span>
+                          <span className="text-slate-500 font-medium">غير متصلة</span>
                         )}
                       </td>
 
                       {/* Plan */}
                       <td className="py-3.5 px-4">
-                        <div className="font-semibold text-slate-200">{comp.plan_name || 'باقة النمو'}</div>
-                        <div className="text-[10px] text-slate-400">
+                        <div className="font-semibold text-slate-700">{comp.plan_name || 'باقة النمو'}</div>
+                        <div className="text-[10px] text-slate-500">
                           ينتهي: {comp.subscription_end_date ? new Date(comp.subscription_end_date).toLocaleDateString('ar-EG') : 'غير محدد'}
                         </div>
                       </td>
 
                       {/* Counts */}
                       <td className="py-3.5 px-4">
-                        <div className="font-semibold text-slate-300">
+                        <div className="font-semibold text-slate-700">
                           {comp.couriers_count} مناديب • {comp.merchants_count} متجر
                         </div>
                       </td>
 
                       {/* Orders Count & COD */}
                       <td className="py-3.5 px-4">
-                        <div className="font-bold text-white">{comp.orders_count} شحنة</div>
-                        <div className="text-[10px] text-emerald-400">{(comp.total_cod_volume || 0).toLocaleString()} ج.م تحصيل</div>
+                        <div className="font-bold text-slate-900">{comp.orders_count} شحنة</div>
+                        <div className="text-[10px] text-emerald-600">{(comp.total_cod_volume || 0).toLocaleString()} ج.م تحصيل</div>
                       </td>
 
                       {/* Actions */}
@@ -337,7 +337,7 @@ export const SuperAdminCompaniesPage: React.FC<SuperAdminCompaniesPageProps> = (
                         <div className="flex items-center justify-center gap-1.5">
                           <button
                             onClick={() => onNavigate(`/super-admin/companies/${comp.id}`)}
-                            className="px-2.5 py-1 bg-slate-800 hover:bg-blue-600 text-slate-300 hover:text-white rounded-lg font-semibold transition"
+                            className="px-2.5 py-1 bg-slate-100 hover:bg-blue-600 text-slate-700 hover:text-slate-900 rounded-xl font-semibold transition"
                           >
                             التفاصيل
                           </button>
@@ -348,7 +348,7 @@ export const SuperAdminCompaniesPage: React.FC<SuperAdminCompaniesPageProps> = (
                                 setSelectedCompany(comp);
                                 setActionType('suspend');
                               }}
-                              className="px-2.5 py-1 bg-amber-500/10 hover:bg-amber-500 text-amber-400 hover:text-slate-950 rounded-lg font-semibold transition"
+                              className="px-2.5 py-1 bg-amber-500/10 hover:bg-amber-500 text-amber-600 hover:text-white rounded-xl font-semibold transition"
                             >
                               إيقاف
                             </button>
@@ -360,7 +360,7 @@ export const SuperAdminCompaniesPage: React.FC<SuperAdminCompaniesPageProps> = (
                                 setSelectedCompany(comp);
                                 setActionType('activate');
                               }}
-                              className="px-2.5 py-1 bg-emerald-500/10 hover:bg-emerald-500 text-emerald-400 hover:text-slate-950 rounded-lg font-semibold transition"
+                              className="px-2.5 py-1 bg-emerald-500/10 hover:bg-emerald-500 text-emerald-600 hover:text-white rounded-xl font-semibold transition"
                             >
                               تفعيل
                             </button>
@@ -372,7 +372,7 @@ export const SuperAdminCompaniesPage: React.FC<SuperAdminCompaniesPageProps> = (
                                 setSelectedCompany(comp);
                                 setActionType('extend');
                               }}
-                              className="px-2.5 py-1 bg-blue-500/10 hover:bg-blue-500 text-blue-400 hover:text-white rounded-lg font-semibold transition"
+                              className="px-2.5 py-1 bg-blue-500/10 hover:bg-blue-500 text-blue-600 hover:text-slate-900 rounded-xl font-semibold transition"
                             >
                               تمديد
                             </button>
@@ -390,32 +390,32 @@ export const SuperAdminCompaniesPage: React.FC<SuperAdminCompaniesPageProps> = (
 
       {/* Action Modals */}
       {actionType && selectedCompany && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/80 backdrop-blur-xs">
-          <div className="bg-slate-900 border border-slate-800 rounded-2xl shadow-2xl w-full max-w-md p-6 space-y-4">
-            <h3 className="text-base font-bold text-white">
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-50/80 backdrop-blur-xs">
+          <div className="bg-white border border-slate-200 rounded-2xl shadow-2xl w-full max-w-md p-6 space-y-4">
+            <h3 className="text-base font-bold text-slate-900">
               {actionType === 'suspend' && `إيقاف شركة: ${selectedCompany.name}`}
               {actionType === 'activate' && `إعادة تفعيل شركة: ${selectedCompany.name}`}
               {actionType === 'extend' && `تمديد اشتراك: ${selectedCompany.name}`}
             </h3>
 
             {actionError && (
-              <div className="p-3 bg-rose-500/10 border border-rose-500/20 text-rose-400 text-xs rounded-xl">
+              <div className="p-3 bg-rose-500/10 border border-rose-500/20 text-rose-600 text-xs rounded-xl">
                 {actionError}
               </div>
             )}
 
             {actionType === 'suspend' && (
               <div className="space-y-3">
-                <p className="text-xs text-slate-300">
+                <p className="text-xs text-slate-700">
                   عند إيقاف الشركة، لن يتمكن مدير الشركة أو المناديب من تسجيل الدخول أو إتمام أي عمليات، وستظهر لهم رسالة تفيد بمراجعة إدارة المنصة.
                 </p>
                 <div>
-                  <label className="block text-xs font-bold text-slate-400 mb-1">سبب الإيقاف (اختياري)</label>
+                  <label className="block text-xs font-bold text-slate-500 mb-1">سبب الإيقاف (اختياري)</label>
                   <textarea
                     value={actionReason}
                     onChange={(e) => setActionReason(e.target.value)}
                     placeholder="مثال: انتهاء مدة الاشتراك ولم يتم السداد..."
-                    className="w-full bg-slate-950 border border-slate-800 rounded-xl p-3 text-xs text-white focus:border-amber-500 outline-hidden"
+                    className="w-full bg-slate-50 border border-slate-200 rounded-xl p-3 text-xs text-slate-900 focus:border-amber-500 outline-hidden"
                     rows={3}
                   />
                 </div>
@@ -423,14 +423,14 @@ export const SuperAdminCompaniesPage: React.FC<SuperAdminCompaniesPageProps> = (
             )}
 
             {actionType === 'activate' && (
-              <p className="text-xs text-slate-300">
+              <p className="text-xs text-slate-700">
                 هل أنت متأكد من إعادة تفعيل شركة <strong>{selectedCompany.name}</strong>؟ ستستعيد الشركة صلاحيات الدخول فوراً.
               </p>
             )}
 
             {actionType === 'extend' && (
               <div className="space-y-3">
-                <p className="text-xs text-slate-300">
+                <p className="text-xs text-slate-700">
                   اختر عدد الأيام الإضافية لتمديد اشتراك الشركة:
                 </p>
                 <div className="grid grid-cols-3 gap-2">
@@ -441,8 +441,8 @@ export const SuperAdminCompaniesPage: React.FC<SuperAdminCompaniesPageProps> = (
                       onClick={() => setExtensionDays(days)}
                       className={`py-2 rounded-xl text-xs font-bold border transition ${
                         extensionDays === days
-                          ? 'bg-blue-600 border-blue-500 text-white'
-                          : 'bg-slate-950 border-slate-800 text-slate-400 hover:text-white'
+                          ? 'bg-blue-600 border-blue-500 text-slate-900'
+                          : 'bg-slate-50 border-slate-200 text-slate-500 hover:text-slate-900'
                       }`}
                     >
                       +{days} يوم
@@ -452,14 +452,14 @@ export const SuperAdminCompaniesPage: React.FC<SuperAdminCompaniesPageProps> = (
               </div>
             )}
 
-            <div className="flex items-center justify-end gap-2 pt-4 border-t border-slate-800">
+            <div className="flex items-center justify-end gap-2 pt-4 border-t border-slate-200">
               <button
                 type="button"
                 onClick={() => {
                   setActionType(null);
                   setSelectedCompany(null);
                 }}
-                className="px-4 py-2 bg-slate-800 text-slate-300 rounded-xl text-xs font-semibold hover:bg-slate-700 transition"
+                className="px-4 py-2 bg-slate-100 text-slate-700 rounded-xl text-xs font-semibold hover:bg-slate-200 transition"
               >
                 إلغاء
               </button>
@@ -468,7 +468,7 @@ export const SuperAdminCompaniesPage: React.FC<SuperAdminCompaniesPageProps> = (
                 type="button"
                 disabled={submittingAction}
                 onClick={actionType === 'extend' ? handleExtendSubscription : handleStatusChange}
-                className={`px-4 py-2 rounded-xl text-xs font-bold text-white flex items-center gap-1.5 transition ${
+                className={`px-4 py-2 rounded-xl text-xs font-bold text-slate-900 flex items-center gap-1.5 transition ${
                   actionType === 'suspend' ? 'bg-amber-600 hover:bg-amber-500' : 'bg-blue-600 hover:bg-blue-500'
                 }`}
               >

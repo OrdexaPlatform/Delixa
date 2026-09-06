@@ -48,12 +48,12 @@ export class ErrorBoundary extends React.Component<Props, State> {
             <h3 className="text-base font-bold text-slate-900 mb-1">
               حدث خطأ غير متوقع أثناء عرض الصفحة
             </h3>
-            <p className="text-xs text-slate-500 mb-4">
+            <p className="text-xs text-slate-500 font-medium mb-4">
               يمكنك إعادة تحميل الصفحة للمتابعة دون فقدان بياناتك المخزنة.
             </p>
             <button
               onClick={this.handleReset}
-              className="inline-flex items-center gap-2 px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold rounded-xl transition-colors shadow-sm cursor-pointer"
+              className="inline-flex items-center gap-2 px-4 py-2 bg-[#2563EB] hover:bg-[#1D4ED8] shadow-[0_4px_12px_rgba(37,99,235,0.2)] hover:shadow-[0_4px_16px_rgba(37,99,235,0.3)] hover:-translate-y-0.5 transition-all duration-200 text-white text-xs font-bold rounded-xl transition-colors shadow-sm cursor-pointer"
             >
               <RotateCw className="w-4 h-4" />
               <span>إعادة تحميل الصفحة</span>

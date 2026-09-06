@@ -129,7 +129,7 @@ export const NotificationCenter: React.FC<NotificationCenterProps> = ({ navigate
       if (isAdmin) {
         navigate(`/returns?highlight=${item.return_id}`);
       } else {
-        navigate(`/courier/returns`);
+        navigate(`/courier/dashboard`);
       }
     } else if (item.order_id) {
       if (isAdmin) {
@@ -213,7 +213,7 @@ export const NotificationCenter: React.FC<NotificationCenterProps> = ({ navigate
         {unreadCount > 0 && (
           <span
             id="notification-badge-count"
-            className="absolute -top-1 -end-1 min-w-[18px] h-[18px] px-1 bg-rose-500 text-white text-[10px] font-extrabold rounded-full flex items-center justify-center shadow-sm animate-pulse"
+            className="absolute -top-1 -end-1 min-w-[18px] h-[18px] px-1 bg-rose-500 text-white text-[10px] font-extrabold rounded-xl flex items-center justify-center shadow-sm animate-pulse"
           >
             {unreadCount > 9 ? '9+' : unreadCount}
           </span>
@@ -229,14 +229,14 @@ export const NotificationCenter: React.FC<NotificationCenterProps> = ({ navigate
           {/* Header */}
           <div className="p-3.5 bg-slate-50 border-b border-slate-200 flex items-center justify-between">
             <div className="flex items-center gap-2">
-              <div className="w-7 h-7 rounded-lg bg-blue-100 text-blue-700 flex items-center justify-center">
+              <div className="w-7 h-7 rounded-xl bg-blue-100 text-blue-700 flex items-center justify-center">
                 <Bell className="w-4 h-4" />
               </div>
               <div>
                 <h4 className="text-xs font-bold text-slate-900">
                   {isRTL ? 'مركز الإشعارات المباشرة' : 'Notifications'}
                 </h4>
-                <p className="text-[10px] text-slate-500">
+                <p className="text-[10px] text-slate-500 font-medium">
                   {unreadCount > 0
                     ? isRTL
                       ? `لديك ${unreadCount} إشعار غير مقروء`
@@ -252,7 +252,7 @@ export const NotificationCenter: React.FC<NotificationCenterProps> = ({ navigate
               <button
                 id="mark-all-read-btn"
                 onClick={handleMarkAllAsRead}
-                className="flex items-center gap-1 text-[11px] font-semibold text-blue-600 hover:text-blue-800 hover:bg-blue-50 px-2 py-1 rounded-md transition-colors"
+                className="flex items-center gap-1 text-[11px] font-semibold text-blue-600 hover:text-blue-800 hover:bg-blue-50 px-2 py-1 rounded-lg transition-colors"
                 title={isRTL ? 'تحديد الكل كمقروء' : 'Mark all as read'}
               >
                 <CheckCheck className="w-3.5 h-3.5" />
@@ -262,11 +262,11 @@ export const NotificationCenter: React.FC<NotificationCenterProps> = ({ navigate
           </div>
 
           {/* Filter Pills */}
-          <div className="flex items-center gap-2 px-3 py-2 bg-slate-50/50 border-b border-slate-100 text-xs">
+          <div className="flex items-center gap-2 px-3 py-2 bg-slate-50 border-b border-slate-100 text-xs">
             <button
               id="filter-notifications-all"
               onClick={() => setFilter('all')}
-              className={`px-2.5 py-1 rounded-lg text-[11px] font-semibold transition-colors ${
+              className={`px-2.5 py-1 rounded-xl text-[11px] font-semibold transition-colors ${
                 filter === 'all'
                   ? 'bg-blue-600 text-white shadow-xs'
                   : 'text-slate-600 hover:bg-slate-200/70'
@@ -277,7 +277,7 @@ export const NotificationCenter: React.FC<NotificationCenterProps> = ({ navigate
             <button
               id="filter-notifications-unread"
               onClick={() => setFilter('unread')}
-              className={`px-2.5 py-1 rounded-lg text-[11px] font-semibold transition-colors ${
+              className={`px-2.5 py-1 rounded-xl text-[11px] font-semibold transition-colors ${
                 filter === 'unread'
                   ? 'bg-blue-600 text-white shadow-xs'
                   : 'text-slate-600 hover:bg-slate-200/70'
@@ -291,7 +291,7 @@ export const NotificationCenter: React.FC<NotificationCenterProps> = ({ navigate
           <div className="max-h-80 overflow-y-auto divide-y divide-slate-100">
             {displayedNotifications.length === 0 ? (
               <div className="py-8 px-4 text-center">
-                <div className="w-10 h-10 mx-auto rounded-full bg-slate-100 text-slate-400 flex items-center justify-center mb-2">
+                <div className="w-10 h-10 mx-auto rounded-xl bg-slate-100 text-slate-400 flex items-center justify-center mb-2">
                   <Bell className="w-5 h-5" />
                 </div>
                 <p className="text-xs font-semibold text-slate-700">
@@ -359,7 +359,7 @@ export const NotificationCenter: React.FC<NotificationCenterProps> = ({ navigate
                       {!item.is_read && (
                         <button
                           onClick={(e) => handleMarkAsRead(item.id, e)}
-                          className="ms-auto text-[10px] font-semibold text-slate-500 hover:text-blue-600 flex items-center gap-0.5 p-0.5"
+                          className="ms-auto text-[10px] font-semibold text-slate-500 font-medium hover:text-blue-600 flex items-center gap-0.5 p-0.5"
                           title={isRTL ? 'تحديد كمقروء' : 'Mark read'}
                         >
                           <Check className="w-3 h-3" />
@@ -371,7 +371,7 @@ export const NotificationCenter: React.FC<NotificationCenterProps> = ({ navigate
 
                   {/* Unread blue dot */}
                   {!item.is_read && (
-                    <span className="w-2 h-2 rounded-full bg-blue-600 shrink-0 mt-1.5"></span>
+                    <span className="w-2 h-2 rounded-xl bg-blue-600 shrink-0 mt-1.5"></span>
                   )}
                 </div>
               ))

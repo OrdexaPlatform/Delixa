@@ -68,13 +68,13 @@ export const SuperAdminAnalyticsPage: React.FC<SuperAdminAnalyticsPageProps> = (
   return (
     <div id="super-admin-analytics-view" className="space-y-6 animate-in fade-in duration-200">
       {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-slate-900 border border-slate-800 rounded-2xl p-5 shadow-xl">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-white border border-slate-200 rounded-2xl p-5 shadow-xl">
         <div>
           <div className="flex items-center gap-2">
-            <BarChart3 className="w-5 h-5 text-blue-400" />
-            <h1 className="text-xl font-black text-white">تحليلات الزوار والمنصة (Platform Analytics)</h1>
+            <BarChart3 className="w-5 h-5 text-blue-600" />
+            <h1 className="text-xl font-black text-slate-900">تحليلات الزوار والمنصة (Platform Analytics)</h1>
           </div>
-          <p className="text-xs text-slate-400 mt-1">
+          <p className="text-xs text-slate-500 mt-1">
             إحصائيات تفاعل الزوار، المشاهدات اليومية، الأجهزة، والصفحات الأكثر زيارة
           </p>
         </div>
@@ -83,7 +83,7 @@ export const SuperAdminAnalyticsPage: React.FC<SuperAdminAnalyticsPageProps> = (
           <select
             value={days}
             onChange={(e) => setDays(Number(e.target.value))}
-            className="bg-slate-950 border border-slate-800 text-slate-300 rounded-xl px-3 py-2 text-xs font-semibold outline-hidden focus:border-blue-500"
+            className="bg-slate-50 border border-slate-200 text-slate-700 rounded-xl px-3 py-2 text-xs font-semibold outline-hidden focus:border-blue-500"
           >
             <option value={7}>آخر 7 أيام</option>
             <option value={30}>آخر 30 يوم</option>
@@ -93,7 +93,7 @@ export const SuperAdminAnalyticsPage: React.FC<SuperAdminAnalyticsPageProps> = (
           <button
             onClick={() => fetchAnalytics(true)}
             disabled={refreshing}
-            className="flex items-center gap-1.5 px-3 py-2 bg-slate-800 hover:bg-slate-700 text-slate-300 rounded-xl text-xs font-semibold border border-slate-700 transition"
+            className="flex items-center gap-1.5 px-3 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl text-xs font-semibold border border-slate-200 transition"
           >
             <RefreshCw className={`w-3.5 h-3.5 ${refreshing ? 'animate-spin' : ''}`} />
             <span>تحديث</span>
@@ -103,29 +103,29 @@ export const SuperAdminAnalyticsPage: React.FC<SuperAdminAnalyticsPageProps> = (
 
       {/* Summary KPI Cards */}
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-        <div className="bg-slate-900 border border-slate-800 rounded-2xl p-5 shadow-lg">
+        <div className="bg-white border border-slate-200 rounded-2xl p-5 shadow-lg">
           <div className="flex items-center justify-between">
-            <span className="text-xs font-bold text-slate-400">إجمالي مشاهدات الصفحات (Page Views)</span>
-            <Eye className="w-4 h-4 text-blue-400" />
+            <span className="text-xs font-bold text-slate-500">إجمالي مشاهدات الصفحات (Page Views)</span>
+            <Eye className="w-4 h-4 text-blue-600" />
           </div>
-          <div className="mt-2 text-2xl font-black text-white">
+          <div className="mt-2 text-2xl font-black text-slate-900">
             {(data?.summary?.totalPageViews || 0).toLocaleString()}
           </div>
         </div>
 
-        <div className="bg-slate-900 border border-slate-800 rounded-2xl p-5 shadow-lg">
+        <div className="bg-white border border-slate-200 rounded-2xl p-5 shadow-lg">
           <div className="flex items-center justify-between">
-            <span className="text-xs font-bold text-slate-400">إجمالي الزوار الفريدين (Unique Visitors)</span>
-            <Users className="w-4 h-4 text-emerald-400" />
+            <span className="text-xs font-bold text-slate-500">إجمالي الزوار الفريدين (Unique Visitors)</span>
+            <Users className="w-4 h-4 text-emerald-600" />
           </div>
-          <div className="mt-2 text-2xl font-black text-emerald-400">
+          <div className="mt-2 text-2xl font-black text-emerald-600">
             {(data?.summary?.totalUniqueVisitors || 0).toLocaleString()}
           </div>
         </div>
 
-        <div className="bg-slate-900 border border-slate-800 rounded-2xl p-5 shadow-lg">
+        <div className="bg-white border border-slate-200 rounded-2xl p-5 shadow-lg">
           <div className="flex items-center justify-between">
-            <span className="text-xs font-bold text-slate-400">متوسط المشاهدات لكل زائر</span>
+            <span className="text-xs font-bold text-slate-500">متوسط المشاهدات لكل زائر</span>
             <TrendingUp className="w-4 h-4 text-purple-400" />
           </div>
           <div className="mt-2 text-2xl font-black text-purple-400">
@@ -139,8 +139,8 @@ export const SuperAdminAnalyticsPage: React.FC<SuperAdminAnalyticsPageProps> = (
       {/* Charts Section */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         {/* Visitors Trend Line Chart */}
-        <div className="lg:col-span-2 bg-slate-900 border border-slate-800 rounded-2xl p-5 shadow-xl space-y-4">
-          <h2 className="text-sm font-bold text-white">مخطط الزيارات والمشاهدات اليومية</h2>
+        <div className="lg:col-span-2 bg-white border border-slate-200 rounded-2xl p-5 shadow-xl space-y-4">
+          <h2 className="text-sm font-bold text-slate-900">مخطط الزيارات والمشاهدات اليومية</h2>
           <div className="h-72 w-full pt-4">
             <ResponsiveContainer width="100%" height="100%">
               <AreaChart data={data?.dailyTrends || []}>
@@ -163,9 +163,9 @@ export const SuperAdminAnalyticsPage: React.FC<SuperAdminAnalyticsPageProps> = (
         </div>
 
         {/* Devices Donut Chart */}
-        <div className="bg-slate-900 border border-slate-800 rounded-2xl p-5 shadow-xl flex flex-col justify-between">
+        <div className="bg-white border border-slate-200 rounded-2xl p-5 shadow-xl flex flex-col justify-between">
           <div>
-            <h2 className="text-sm font-bold text-white mb-2">أنواع الأجهزة المستخدمة</h2>
+            <h2 className="text-sm font-bold text-slate-900 mb-2">أنواع الأجهزة المستخدمة</h2>
             <div className="h-52 w-full flex items-center justify-center">
               <ResponsiveContainer width="100%" height="100%">
                 <PieChart>
@@ -190,14 +190,14 @@ export const SuperAdminAnalyticsPage: React.FC<SuperAdminAnalyticsPageProps> = (
             </div>
           </div>
 
-          <div className="space-y-2 pt-4 border-t border-slate-800">
+          <div className="space-y-2 pt-4 border-t border-slate-200">
             {deviceData.map((item, idx) => (
               <div key={idx} className="flex items-center justify-between text-xs">
                 <div className="flex items-center gap-2">
-                  <div className="w-3 h-3 rounded-full" style={{ backgroundColor: item.color }} />
-                  <span className="text-slate-300 font-medium">{item.name}</span>
+                  <div className="w-3 h-3 rounded-xl" style={{ backgroundColor: item.color }} />
+                  <span className="text-slate-700 font-medium">{item.name}</span>
                 </div>
-                <span className="font-bold text-white">{item.value} زيارة</span>
+                <span className="font-bold text-slate-900">{item.value} زيارة</span>
               </div>
             ))}
           </div>
@@ -205,11 +205,11 @@ export const SuperAdminAnalyticsPage: React.FC<SuperAdminAnalyticsPageProps> = (
       </div>
 
       {/* Top Pages Table */}
-      <div className="bg-slate-900 border border-slate-800 rounded-2xl p-5 shadow-xl">
-        <h2 className="text-sm font-bold text-white mb-4">أكثر الصفحات والمسارات زيارة</h2>
+      <div className="bg-white border border-slate-200 rounded-2xl p-5 shadow-xl">
+        <h2 className="text-sm font-bold text-slate-900 mb-4">أكثر الصفحات والمسارات زيارة</h2>
         <div className="overflow-x-auto">
           <table className="w-full text-right text-xs">
-            <thead className="bg-slate-950 text-slate-400 font-bold border-b border-slate-800">
+            <thead className="bg-slate-50 text-slate-500 font-bold border-b border-slate-200">
               <tr>
                 <th className="py-2.5 px-4">رابط الصفحة</th>
                 <th className="py-2.5 px-4">عدد المشاهدات</th>
@@ -217,9 +217,9 @@ export const SuperAdminAnalyticsPage: React.FC<SuperAdminAnalyticsPageProps> = (
             </thead>
             <tbody className="divide-y divide-slate-800">
               {(data?.topPages || []).map((p: any, idx: number) => (
-                <tr key={idx} className="hover:bg-slate-800/40">
-                  <td className="py-3 px-4 font-mono text-slate-200">{p.page_path}</td>
-                  <td className="py-3 px-4 font-bold text-blue-400">{p.views?.toLocaleString()} مشاهدة</td>
+                <tr key={idx} className="hover:bg-slate-100/40">
+                  <td className="py-3 px-4 font-mono text-slate-700">{p.page_path}</td>
+                  <td className="py-3 px-4 font-bold text-blue-600">{p.views?.toLocaleString()} مشاهدة</td>
                 </tr>
               ))}
             </tbody>

@@ -17,7 +17,11 @@ import {
   CustomerResponseStatus,
   DeliveryFailureReason,
   ReturnReason,
-  MerchantTransactionType
+  MerchantTransactionType,
+  ShipmentImportBatch,
+  ShipmentImportRow,
+  MerchantImportMapping,
+  BulkImportMetrics
 } from '../types';
 
 export const DEMO_COMPANY_ID = 'demo-company-cairo-express-01';
@@ -35,6 +39,9 @@ interface DemoStore {
   courierSettlements: CourierSettlement[];
   merchantTransactions: MerchantTransaction[];
   merchantSettlements: MerchantSettlement[];
+  importBatches: ShipmentImportBatch[];
+  importRows: ShipmentImportRow[];
+  merchantMappings: MerchantImportMapping[];
 }
 
 function hashPassword(plain: string): string {
@@ -51,6 +58,18 @@ export function getInitialDemoData(): DemoStore {
   const now = new Date();
   const todayStr = now.toISOString().split('T')[0];
   const isoNow = now.toISOString();
+
+  const tomorrow = new Date(now);
+  tomorrow.setDate(tomorrow.getDate() + 1);
+  const tomorrowStr = tomorrow.toISOString().split('T')[0];
+
+  const afterTomorrow = new Date(now);
+  afterTomorrow.setDate(afterTomorrow.getDate() + 2);
+  const afterTomorrowStr = afterTomorrow.toISOString().split('T')[0];
+
+  const yesterday = new Date(now);
+  yesterday.setDate(yesterday.getDate() - 1);
+  const yesterdayStr = yesterday.toISOString().split('T')[0];
 
   // 1. Company
   const demoCompany: Company = {
@@ -172,6 +191,7 @@ export function getInitialDemoData(): DemoStore {
 
   // 5. Orders (Diverse realistic statuses)
   const orders: Order[] = [
+    // Today Orders (demo-courier-101)
     {
       id: 'demo-order-101',
       company_id: DEMO_COMPANY_ID,
@@ -185,6 +205,7 @@ export function getInitialDemoData(): DemoStore {
       customer_address: 'عمارة 14، شارع النصر، الدور الثالث، شقة 6',
       customer_landmark: 'بجوار كارفور المعادي',
       cod_amount: 850,
+      shipping_fee: 45,
       delivery_date: todayStr,
       delivery_from: '10:00',
       delivery_to: '14:00',
@@ -210,6 +231,7 @@ export function getInitialDemoData(): DemoStore {
       customer_address: 'فيلا 8، شارع 250، دجلة المعادي',
       customer_landmark: 'أمام بنك CIB',
       cod_amount: 1450,
+      shipping_fee: 50,
       delivery_date: todayStr,
       delivery_from: '14:00',
       delivery_to: '18:00',
@@ -234,7 +256,9 @@ export function getInitialDemoData(): DemoStore {
       governorate: 'القاهرة',
       city_area: 'دار السلام',
       customer_address: '10 شارع الفيوم، متفرع من شارع أحمد زكي',
+      customer_landmark: 'أمام مسجد الرحمن',
       cod_amount: 420,
+      shipping_fee: 35,
       delivery_date: todayStr,
       delivery_from: '10:00',
       delivery_to: '14:00',
@@ -247,6 +271,203 @@ export function getInitialDemoData(): DemoStore {
       updated_at: isoNow,
     },
     {
+      id: 'demo-order-106',
+      company_id: DEMO_COMPANY_ID,
+      merchant_id: 'demo-merchant-01',
+      courier_id: 'demo-courier-101',
+      order_number: 'DLX-806',
+      customer_name: 'أحمد سمير النجار',
+      customer_phone: '01099887766',
+      governorate: 'القاهرة',
+      city_area: 'المعادي - شارع 9',
+      customer_address: 'برج الأطباء، شارع 9، الدور الخامس',
+      customer_landmark: 'محطة مترو ثكنات المعادي',
+      cod_amount: 950,
+      shipping_fee: 40,
+      delivery_date: todayStr,
+      delivery_from: '14:00',
+      delivery_to: '18:00',
+      status: 'out_for_delivery',
+      confirmation_token: 'demo-tok-806',
+      customer_response_status: 'confirmed',
+      notes: 'الاتصال قبل الوصول بـ 15 دقيقة',
+      created_at: isoNow,
+      updated_at: isoNow,
+    },
+    {
+      id: 'demo-order-107',
+      company_id: DEMO_COMPANY_ID,
+      merchant_id: 'demo-merchant-02',
+      courier_id: 'demo-courier-101',
+      order_number: 'DLX-807',
+      customer_name: 'محمود سامي غنيم',
+      customer_phone: '01155443322',
+      governorate: 'القاهرة',
+      city_area: 'دار السلام',
+      customer_address: '5 شارع الحرية، بجوار مدرسة المستقبل',
+      cod_amount: 620,
+      shipping_fee: 35,
+      delivery_date: todayStr,
+      delivery_from: '10:00',
+      delivery_to: '14:00',
+      status: 'failed',
+      failed_at: isoNow,
+      failed_by: 'كريم عادل',
+      failure_reason: 'customer_unreachable',
+      failure_notes: 'الهاتف مغلق وتمت المحاولة مرتين',
+      confirmation_token: 'demo-tok-807',
+      customer_response_status: 'pending',
+      created_at: isoNow,
+      updated_at: isoNow,
+    },
+    {
+      id: 'demo-order-108',
+      company_id: DEMO_COMPANY_ID,
+      merchant_id: 'demo-merchant-03',
+      courier_id: 'demo-courier-101',
+      order_number: 'DLX-808',
+      customer_name: 'سارة فتحي إبراهيم',
+      customer_phone: '01288776655',
+      governorate: 'القاهرة',
+      city_area: 'زهراء المعادي',
+      customer_address: 'عمارة 202، الشطر العاشر، زهراء المعادي',
+      customer_landmark: 'أمام صيدليات مصر',
+      cod_amount: 780,
+      shipping_fee: 45,
+      delivery_date: todayStr,
+      delivery_from: '10:00',
+      delivery_to: '14:00',
+      status: 'delivered',
+      delivered_at: isoNow,
+      delivered_by: 'كريم عادل',
+      delivered_by_courier_id: 'demo-courier-101',
+      confirmation_token: 'demo-tok-808',
+      customer_response_status: 'confirmed',
+      created_at: isoNow,
+      updated_at: isoNow,
+    },
+
+    // Tomorrow Orders (demo-courier-101)
+    {
+      id: 'demo-order-109',
+      company_id: DEMO_COMPANY_ID,
+      merchant_id: 'demo-merchant-01',
+      courier_id: 'demo-courier-101',
+      order_number: 'DLX-809',
+      customer_name: 'مصطفى حسن عبد الله',
+      customer_phone: '01066554433',
+      governorate: 'القاهرة',
+      city_area: 'المعادي الجديدة',
+      customer_address: '18 شارع اللاسلكي، الدور الثاني',
+      cod_amount: 1200,
+      shipping_fee: 45,
+      delivery_date: tomorrowStr,
+      delivery_from: '10:00',
+      delivery_to: '14:00',
+      status: 'assigned',
+      confirmation_token: 'demo-tok-809',
+      customer_response_status: 'confirmed',
+      created_at: isoNow,
+      updated_at: isoNow,
+    },
+    {
+      id: 'demo-order-110',
+      company_id: DEMO_COMPANY_ID,
+      merchant_id: 'demo-merchant-02',
+      courier_id: 'demo-courier-101',
+      order_number: 'DLX-810',
+      customer_name: 'ريم عادل الشافعي',
+      customer_phone: '01144332211',
+      governorate: 'القاهرة',
+      city_area: 'المعادي - دجلة',
+      customer_address: 'شارع 206، عمارة 12',
+      cod_amount: 550,
+      shipping_fee: 40,
+      delivery_date: tomorrowStr,
+      delivery_from: '14:00',
+      delivery_to: '18:00',
+      status: 'assigned',
+      confirmation_token: 'demo-tok-810',
+      customer_response_status: 'pending',
+      created_at: isoNow,
+      updated_at: isoNow,
+    },
+    {
+      id: 'demo-order-111',
+      company_id: DEMO_COMPANY_ID,
+      merchant_id: 'demo-merchant-03',
+      courier_id: 'demo-courier-101',
+      order_number: 'DLX-811',
+      customer_name: 'طارق علي إمام',
+      customer_phone: '01211223344',
+      governorate: 'القاهرة',
+      city_area: 'دار السلام',
+      customer_address: 'شارع الفيوم، عمارة الأمل',
+      cod_amount: 900,
+      shipping_fee: 35,
+      delivery_date: tomorrowStr,
+      delivery_from: '10:00',
+      delivery_to: '14:00',
+      status: 'assigned',
+      confirmation_token: 'demo-tok-811',
+      customer_response_status: 'confirmed',
+      created_at: isoNow,
+      updated_at: isoNow,
+    },
+
+    // After Tomorrow Orders (demo-courier-101)
+    {
+      id: 'demo-order-112',
+      company_id: DEMO_COMPANY_ID,
+      merchant_id: 'demo-merchant-01',
+      courier_id: 'demo-courier-101',
+      order_number: 'DLX-812',
+      customer_name: 'نهى نبيل رضوان',
+      customer_phone: '01077889900',
+      governorate: 'القاهرة',
+      city_area: 'المعادي',
+      customer_address: 'شارع النادي الأهلي، عمارة 9',
+      cod_amount: 1600,
+      shipping_fee: 50,
+      delivery_date: afterTomorrowStr,
+      delivery_from: '10:00',
+      delivery_to: '14:00',
+      status: 'assigned',
+      confirmation_token: 'demo-tok-812',
+      customer_response_status: 'pending',
+      created_at: isoNow,
+      updated_at: isoNow,
+    },
+
+    // Yesterday Orders (demo-courier-101)
+    {
+      id: 'demo-order-100',
+      company_id: DEMO_COMPANY_ID,
+      merchant_id: 'demo-merchant-01',
+      courier_id: 'demo-courier-101',
+      order_number: 'DLX-800',
+      customer_name: 'سامر مجدي زكي',
+      customer_phone: '01033221100',
+      governorate: 'القاهرة',
+      city_area: 'المعادي',
+      customer_address: '15 شارع النصر، المعادي',
+      cod_amount: 1100,
+      shipping_fee: 45,
+      delivery_date: yesterdayStr,
+      delivery_from: '10:00',
+      delivery_to: '14:00',
+      status: 'delivered',
+      delivered_at: isoNow,
+      delivered_by: 'كريم عادل',
+      delivered_by_courier_id: 'demo-courier-101',
+      confirmation_token: 'demo-tok-800',
+      customer_response_status: 'confirmed',
+      created_at: isoNow,
+      updated_at: isoNow,
+    },
+
+    // Other Couriers' Orders
+    {
       id: 'demo-order-104',
       company_id: DEMO_COMPANY_ID,
       merchant_id: 'demo-merchant-01',
@@ -258,6 +479,7 @@ export function getInitialDemoData(): DemoStore {
       city_area: 'مدينة نصر',
       customer_address: '45 شارع عباس العقاد، الدور الرابع',
       cod_amount: 1100,
+      shipping_fee: 45,
       delivery_date: todayStr,
       delivery_from: '14:00',
       delivery_to: '18:00',
@@ -282,6 +504,7 @@ export function getInitialDemoData(): DemoStore {
       city_area: 'الدقي',
       customer_address: '12 شارع مصدق، بجوار محطة المترو',
       cod_amount: 680,
+      shipping_fee: 40,
       delivery_date: todayStr,
       delivery_from: '10:00',
       delivery_to: '14:00',
@@ -386,6 +609,182 @@ export function getInitialDemoData(): DemoStore {
   // 11. Merchant Settlements
   const merchantSettlements: MerchantSettlement[] = [];
 
+  // 12. Shipment Import Batches & Rows
+  const importBatches: ShipmentImportBatch[] = [
+    {
+      id: 'demo-batch-001',
+      batch_number: 'DLX-BATCH-2026-001',
+      company_id: DEMO_COMPANY_ID,
+      merchant_id: 'demo-merchant-01',
+      uploaded_by_profile_id: 'demo-profile-admin-01',
+      uploaded_by_name: 'أحمد محمود (المدير العام)',
+      uploaded_by_role: 'admin',
+      filename: 'fashion_orders_august_2026.xlsx',
+      file_size_bytes: 48200,
+      total_rows: 5,
+      valid_rows: 5,
+      warning_rows: 0,
+      error_rows: 0,
+      duplicate_rows: 0,
+      imported_rows: 5,
+      status: 'imported',
+      submitted_at: yesterdayStr + 'T10:30:00Z',
+      reviewed_at: yesterdayStr + 'T11:00:00Z',
+      reviewed_by: 'أحمد محمود',
+      approved_at: yesterdayStr + 'T11:05:00Z',
+      auto_assigned: true,
+      notes: 'دفعة طلبات أزياء صيفية - تم الاستيراد والتعيين بنجاح',
+      created_at: yesterdayStr + 'T10:30:00Z',
+      updated_at: yesterdayStr + 'T11:05:00Z',
+    },
+    {
+      id: 'demo-batch-002',
+      batch_number: 'DLX-BATCH-2026-002',
+      company_id: DEMO_COMPANY_ID,
+      merchant_id: 'demo-merchant-02',
+      uploaded_by_profile_id: 'demo-profile-admin-01',
+      uploaded_by_name: 'أحمد محمود (المدير العام)',
+      uploaded_by_role: 'admin',
+      filename: 'tech_store_new_shipments.xlsx',
+      file_size_bytes: 36500,
+      total_rows: 4,
+      valid_rows: 3,
+      warning_rows: 1,
+      error_rows: 1,
+      duplicate_rows: 1,
+      imported_rows: 0,
+      status: 'under_review',
+      submitted_at: isoNow,
+      auto_assigned: false,
+      notes: 'دفعة ملحقات هواتف وسماعات جديدة - بانتظار المراجعة والاعتماد',
+      created_at: isoNow,
+      updated_at: isoNow,
+    },
+  ];
+
+  const importRows: ShipmentImportRow[] = [
+    {
+      id: 'demo-row-001',
+      batch_id: 'demo-batch-002',
+      company_id: DEMO_COMPANY_ID,
+      merchant_id: 'demo-merchant-02',
+      row_index: 1,
+      external_order_id: 'TC-9001',
+      customer_name: 'طارق صلاح عبد الفتاح',
+      customer_phone: '01011223344',
+      alternative_phone: '01122334455',
+      governorate: 'القاهرة (Cairo)',
+      city_area: 'مدينة نصر',
+      customer_address: 'شارع حسن المأمون - عمارة 42 - الدور 5',
+      customer_landmark: 'أمام النادي الأهلي',
+      cod_amount: 850,
+      shipping_fee: 50,
+      delivery_date: todayStr,
+      delivery_from: '10:00',
+      delivery_to: '18:00',
+      notes: 'العميل متواجد بعد الساعة 2 ظهراً',
+      status: 'valid',
+      validation_errors: [],
+      validation_warnings: [],
+      is_duplicate: false,
+      created_at: isoNow,
+      updated_at: isoNow,
+    },
+    {
+      id: 'demo-row-002',
+      batch_id: 'demo-batch-002',
+      company_id: DEMO_COMPANY_ID,
+      merchant_id: 'demo-merchant-02',
+      row_index: 2,
+      external_order_id: 'TC-9002',
+      customer_name: 'مها إبراهيم الشناوي',
+      customer_phone: '01299887766',
+      governorate: 'الجيزة (Giza)',
+      city_area: 'الدقي',
+      customer_address: 'شارع التحرير - برج الأطباء',
+      cod_amount: 1400,
+      shipping_fee: 55,
+      delivery_date: todayStr,
+      delivery_from: '10:00',
+      delivery_to: '18:00',
+      status: 'valid',
+      validation_errors: [],
+      validation_warnings: [],
+      is_duplicate: false,
+      created_at: isoNow,
+      updated_at: isoNow,
+    },
+    {
+      id: 'demo-row-003',
+      batch_id: 'demo-batch-002',
+      company_id: DEMO_COMPANY_ID,
+      merchant_id: 'demo-merchant-02',
+      row_index: 3,
+      external_order_id: 'TC-9003',
+      customer_name: 'ياسر محمد',
+      customer_phone: '01500000000', // Warning/duplicate demo
+      governorate: 'الإسكندرية (Alexandria)',
+      city_area: 'سموحة',
+      customer_address: 'شارع فوزي معاذ',
+      cod_amount: 600,
+      shipping_fee: 65,
+      delivery_date: tomorrowStr,
+      delivery_from: '10:00',
+      delivery_to: '18:00',
+      status: 'warning',
+      validation_errors: [],
+      validation_warnings: ['كود الشحنة قد يحتوي على بيانات مشابهة لشحنة سابقة'],
+      is_duplicate: true,
+      duplicate_reason: 'تم اكتشاف شحنة سابقة بنفس رقم الهاتف',
+      created_at: isoNow,
+      updated_at: isoNow,
+    },
+    {
+      id: 'demo-row-004',
+      batch_id: 'demo-batch-002',
+      company_id: DEMO_COMPANY_ID,
+      merchant_id: 'demo-merchant-02',
+      row_index: 4,
+      external_order_id: 'TC-9004',
+      customer_name: '', // Error
+      customer_phone: '0199999999', // Invalid phone error
+      governorate: 'القاهرة (Cairo)',
+      city_area: 'المعادي',
+      customer_address: '', // Error
+      cod_amount: -50, // Error
+      delivery_date: todayStr,
+      delivery_from: '10:00',
+      delivery_to: '18:00',
+      status: 'error',
+      validation_errors: ['اسم العميل مطلوب', 'رقم الهاتف غير صحيح', 'العنوان بالتفصيل مطلوب', 'قيمة التحصيل لا يمكن أن تكون سالبة'],
+      validation_warnings: [],
+      is_duplicate: false,
+      created_at: isoNow,
+      updated_at: isoNow,
+    },
+  ];
+
+  const merchantMappings: MerchantImportMapping[] = [
+    {
+      id: 'demo-map-01',
+      company_id: DEMO_COMPANY_ID,
+      merchant_id: 'demo-merchant-01',
+      mapping_name: 'النموذج الافتراضي لمتجر فاشون',
+      column_mapping: {
+        'رقم الأوردر': 'external_order_id',
+        'اسم العميل': 'customer_name',
+        'الموبايل': 'customer_phone',
+        'المحافظة': 'governorate',
+        'العنوان': 'customer_address',
+        'المبلغ': 'cod_amount',
+        'ملاحظات': 'notes',
+      },
+      is_default: true,
+      created_at: isoNow,
+      updated_at: isoNow,
+    },
+  ];
+
   return {
     companies: [demoCompany],
     profiles: [adminProfile],
@@ -398,6 +797,9 @@ export function getInitialDemoData(): DemoStore {
     courierSettlements,
     merchantTransactions,
     merchantSettlements,
+    importBatches,
+    importRows,
+    merchantMappings,
   };
 }
 
@@ -1433,6 +1835,7 @@ class DemoDatabase {
     const orders = await this.getOrders(companyId, null, merchantId);
     const deliveredOrders = orders.filter(o => o.status === 'delivered');
     const totalCodEarned = deliveredOrders.reduce((sum, o) => sum + (Number(o.cod_amount) || 0), 0);
+    const totalShippingFees = deliveredOrders.reduce((sum, o) => sum + (Number(o.shipping_fee) || 0), 0);
 
     const returns = await this.getReturns(companyId, null, merchantId);
     const completedReturns = returns.filter(r => r.status === 'returned');
@@ -1443,7 +1846,7 @@ class DemoDatabase {
 
     const txs = await this.getMerchantTransactions(companyId, merchantId);
 
-    const netPosition = totalCodEarned - totalReturnsDebited - totalSettledPaid;
+    const netPosition = totalCodEarned - totalShippingFees - totalReturnsDebited - totalSettledPaid;
 
     return {
       merchant_id: merchantId,
@@ -1453,6 +1856,7 @@ class DemoDatabase {
       net_position: netPosition,
       net_balance: netPosition,
       total_cod_earned: totalCodEarned,
+      total_shipping_fees: totalShippingFees,
       total_delivered_orders: deliveredOrders.length,
       total_returns_debited: totalReturnsDebited,
       total_settled_paid: totalSettledPaid,
@@ -1686,6 +2090,407 @@ class DemoDatabase {
       returnsCount: returns.length,
     };
   }
+
+  // ============================================================================
+  // BULK SHIPMENTS & EXCEL IMPORT METHODS (DEMO DB)
+  // ============================================================================
+
+  async getImportBatches(companyId: string, filters?: { merchant_id?: string; status?: string }): Promise<ShipmentImportBatch[]> {
+    const store = this.getStore();
+    let list = (store.importBatches || []).filter(b => b.company_id === companyId);
+    
+    if (filters?.merchant_id && filters.merchant_id !== 'all') {
+      list = list.filter(b => b.merchant_id === filters.merchant_id);
+    }
+    if (filters?.status && filters.status !== 'all') {
+      list = list.filter(b => b.status === filters.status);
+    }
+
+    // Attach merchant info
+    const merchants = store.merchants || [];
+    return list.map(b => ({
+      ...b,
+      merchant: merchants.find(m => m.id === b.merchant_id),
+    })).sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime());
+  }
+
+  async getImportBatchById(companyId: string, batchId: string): Promise<ShipmentImportBatch | null> {
+    const store = this.getStore();
+    const batch = (store.importBatches || []).find(b => b.company_id === companyId && b.id === batchId);
+    if (!batch) return null;
+
+    const merchants = store.merchants || [];
+    const rows = (store.importRows || []).filter(r => r.batch_id === batchId && r.company_id === companyId);
+
+    return {
+      ...batch,
+      merchant: merchants.find(m => m.id === batch.merchant_id),
+      rows: rows.sort((a, b) => a.row_index - b.row_index),
+    };
+  }
+
+  async createImportBatch(companyId: string, data: {
+    merchant_id: string;
+    filename: string;
+    file_size_bytes?: number;
+    uploaded_by_name: string;
+    uploaded_by_role?: 'admin' | 'merchant' | 'system';
+    mapping_used?: Record<string, string>;
+    notes?: string;
+    rows: Omit<ShipmentImportRow, 'id' | 'batch_id' | 'company_id' | 'merchant_id' | 'created_at' | 'updated_at'>[];
+  }): Promise<ShipmentImportBatch> {
+    const store = this.getStore();
+    const now = new Date().toISOString();
+    const batchId = `demo-batch-${Date.now()}`;
+    const batchNumber = `DLX-B-${Date.now().toString().slice(-6)}`;
+
+    let validCount = 0;
+    let errorCount = 0;
+    let warningCount = 0;
+    let dupCount = 0;
+
+    const newRows: ShipmentImportRow[] = data.rows.map((r, idx) => {
+      if (r.status === 'valid') validCount++;
+      else if (r.status === 'error') errorCount++;
+      else if (r.status === 'warning') warningCount++;
+      if (r.is_duplicate) dupCount++;
+
+      return {
+        ...r,
+        id: `demo-row-${batchId}-${idx + 1}`,
+        batch_id: batchId,
+        company_id: companyId,
+        merchant_id: data.merchant_id,
+        created_at: now,
+        updated_at: now,
+      };
+    });
+
+    const newBatch: ShipmentImportBatch = {
+      id: batchId,
+      batch_number: batchNumber,
+      company_id: companyId,
+      merchant_id: data.merchant_id,
+      uploaded_by_name: data.uploaded_by_name || 'مدير النظام',
+      uploaded_by_role: data.uploaded_by_role || 'admin',
+      filename: data.filename || 'import_shipments.xlsx',
+      file_size_bytes: data.file_size_bytes || 0,
+      total_rows: newRows.length,
+      valid_rows: validCount + warningCount,
+      warning_rows: warningCount,
+      error_rows: errorCount,
+      duplicate_rows: dupCount,
+      imported_rows: 0,
+      status: 'under_review',
+      submitted_at: now,
+      mapping_used: data.mapping_used || {},
+      auto_assigned: false,
+      notes: data.notes || '',
+      created_at: now,
+      updated_at: now,
+    };
+
+    store.importBatches = [newBatch, ...(store.importBatches || [])];
+    store.importRows = [...(store.importRows || []), ...newRows];
+    this.saveStore(store);
+
+    return {
+      ...newBatch,
+      merchant: (store.merchants || []).find(m => m.id === data.merchant_id),
+      rows: newRows,
+    };
+  }
+
+  async updateImportRow(companyId: string, rowId: string, updates: Partial<ShipmentImportRow>): Promise<ShipmentImportRow> {
+    const store = this.getStore();
+    const rows = store.importRows || [];
+    const idx = rows.findIndex(r => r.id === rowId && r.company_id === companyId);
+    if (idx === -1) throw new Error('السطر غير موجود');
+
+    const updated = {
+      ...rows[idx],
+      ...updates,
+      updated_at: new Date().toISOString(),
+    };
+    rows[idx] = updated;
+
+    // Recount batch stats
+    const batchId = updated.batch_id;
+    const batch = (store.importBatches || []).find(b => b.id === batchId);
+    if (batch) {
+      const batchRows = rows.filter(r => r.batch_id === batchId);
+      batch.total_rows = batchRows.length;
+      batch.valid_rows = batchRows.filter(r => r.status === 'valid' || r.status === 'warning').length;
+      batch.error_rows = batchRows.filter(r => r.status === 'error').length;
+      batch.warning_rows = batchRows.filter(r => r.status === 'warning').length;
+      batch.duplicate_rows = batchRows.filter(r => r.is_duplicate).length;
+      batch.updated_at = new Date().toISOString();
+    }
+
+    this.saveStore(store);
+    return updated;
+  }
+
+  async deleteImportRow(companyId: string, rowId: string): Promise<boolean> {
+    const store = this.getStore();
+    const rows = store.importRows || [];
+    const target = rows.find(r => r.id === rowId && r.company_id === companyId);
+    if (!target) return false;
+
+    store.importRows = rows.filter(r => r.id !== rowId);
+
+    const batch = (store.importBatches || []).find(b => b.id === target.batch_id);
+    if (batch) {
+      const batchRows = store.importRows.filter(r => r.batch_id === target.batch_id);
+      batch.total_rows = batchRows.length;
+      batch.valid_rows = batchRows.filter(r => r.status === 'valid' || r.status === 'warning').length;
+      batch.error_rows = batchRows.filter(r => r.status === 'error').length;
+      batch.warning_rows = batchRows.filter(r => r.status === 'warning').length;
+      batch.duplicate_rows = batchRows.filter(r => r.is_duplicate).length;
+      batch.updated_at = new Date().toISOString();
+    }
+
+    this.saveStore(store);
+    return true;
+  }
+
+  async approveAndImportBatch(companyId: string, batchId: string, options?: {
+    reviewerName?: string;
+    autoAssign?: boolean;
+    ignoreDuplicates?: boolean;
+  }): Promise<{
+    batch: ShipmentImportBatch;
+    importedCount: number;
+    createdOrders: Order[];
+  }> {
+    const store = this.getStore();
+    const batch = (store.importBatches || []).find(b => b.id === batchId && b.company_id === companyId);
+    if (!batch) throw new Error('الدفعة غير موجودة');
+
+    const rows = (store.importRows || []).filter(r => r.batch_id === batchId && r.company_id === companyId);
+    const validRows = rows.filter(r => {
+      if (r.status === 'error') return false;
+      if (r.status === 'imported') return false;
+      if (r.is_duplicate && !options?.ignoreDuplicates) return false;
+      return true;
+    });
+
+    if (validRows.length === 0) {
+      throw new Error('لا توجد شحنات صالحة للاستيراد في هذه الدفعة');
+    }
+
+    const now = new Date().toISOString();
+    const createdOrders: Order[] = [];
+    const activeCouriers = (store.couriers || []).filter(c => c.company_id === companyId && c.status === 'active');
+
+    let courierIdx = 0;
+
+    for (const row of validRows) {
+      let assignedCourierId: string | null = null;
+      if (options?.autoAssign && activeCouriers.length > 0) {
+        // Try matching courier area or governorate
+        const matching = activeCouriers.find(c => 
+          (c.area && row.customer_address.includes(c.area)) || 
+          (c.area && row.city_area.includes(c.area))
+        );
+        if (matching) {
+          assignedCourierId = matching.id;
+        } else {
+          assignedCourierId = activeCouriers[courierIdx % activeCouriers.length].id;
+          courierIdx++;
+        }
+      }
+
+      const orderNumber = `DLX-${Date.now().toString().slice(-5)}-${Math.floor(100 + Math.random() * 900)}`;
+      const newOrder: Order = {
+        id: `demo-order-${Date.now()}-${row.row_index}`,
+        company_id: companyId,
+        merchant_id: row.merchant_id,
+        courier_id: assignedCourierId,
+        order_number: orderNumber,
+        customer_name: row.customer_name,
+        customer_phone: row.customer_phone,
+        governorate: row.governorate,
+        city_area: row.city_area,
+        customer_address: row.customer_address,
+        customer_landmark: row.customer_landmark || undefined,
+        cod_amount: Number(row.cod_amount) || 0,
+        shipping_fee: Number(row.shipping_fee) || 0,
+        delivery_date: row.delivery_date,
+        delivery_from: row.delivery_from,
+        delivery_to: row.delivery_to,
+        notes: row.notes || undefined,
+        status: assignedCourierId ? 'assigned' : 'pending',
+        confirmation_token: `demo-tok-${Date.now().toString().slice(-6)}-${row.row_index}`,
+        customer_response_status: 'pending',
+        created_at: now,
+        updated_at: now,
+      };
+
+      store.orders = [newOrder, ...(store.orders || [])];
+      createdOrders.push(newOrder);
+
+      // Audit event
+      store.orderEvents = [
+        {
+          id: `demo-ev-${newOrder.id}`,
+          order_id: newOrder.id,
+          company_id: companyId,
+          event_type: 'created',
+          timestamp: now,
+          created_at: now,
+          actor: 'admin',
+          actor_name: options?.reviewerName || 'مدير النظام',
+          details: `تم إنشاء الشحنة رقم ${newOrder.order_number} عبر استيراد دفعة Excel (${batch.batch_number})`,
+        },
+        ...(store.orderEvents || []),
+      ];
+
+      // Update row
+      row.status = 'imported';
+      row.created_order_id = newOrder.id;
+      row.created_order_number = newOrder.order_number;
+      row.assigned_courier_id = assignedCourierId;
+      row.updated_at = now;
+    }
+
+    batch.status = 'imported';
+    batch.reviewed_at = now;
+    batch.reviewed_by = options?.reviewerName || 'مدير النظام';
+    batch.approved_at = now;
+    batch.imported_rows = (batch.imported_rows || 0) + createdOrders.length;
+    batch.auto_assigned = Boolean(options?.autoAssign);
+    batch.updated_at = now;
+
+    this.saveStore(store);
+
+    return {
+      batch,
+      importedCount: createdOrders.length,
+      createdOrders,
+    };
+  }
+
+  async rejectImportBatch(companyId: string, batchId: string, reason?: string): Promise<ShipmentImportBatch> {
+    const store = this.getStore();
+    const batch = (store.importBatches || []).find(b => b.id === batchId && b.company_id === companyId);
+    if (!batch) throw new Error('الدفعة غير موجودة');
+
+    batch.status = 'rejected';
+    batch.rejection_reason = reason || 'تم رفض الدفعة من قبل إدارة شركة الشحن';
+    batch.reviewed_at = new Date().toISOString();
+    batch.updated_at = new Date().toISOString();
+
+    this.saveStore(store);
+    return batch;
+  }
+
+  async autoAssignBatchOrders(companyId: string, batchId: string): Promise<number> {
+    const store = this.getStore();
+    const rows = (store.importRows || []).filter(r => r.batch_id === batchId && r.company_id === companyId && r.created_order_id);
+    const activeCouriers = (store.couriers || []).filter(c => c.company_id === companyId && c.status === 'active');
+    if (activeCouriers.length === 0) return 0;
+
+    let assignedCount = 0;
+    let idx = 0;
+    const now = new Date().toISOString();
+
+    rows.forEach(r => {
+      if (!r.assigned_courier_id && r.created_order_id) {
+        const order = (store.orders || []).find(o => o.id === r.created_order_id);
+        const courier = activeCouriers[idx % activeCouriers.length];
+        idx++;
+
+        if (order) {
+          order.courier_id = courier.id;
+          order.status = 'assigned';
+          order.assigned_at = now;
+          order.updated_at = now;
+          r.assigned_courier_id = courier.id;
+          r.updated_at = now;
+          assignedCount++;
+        }
+      }
+    });
+
+    const batch = (store.importBatches || []).find(b => b.id === batchId);
+    if (batch) {
+      batch.auto_assigned = true;
+      batch.updated_at = now;
+    }
+
+    this.saveStore(store);
+    return assignedCount;
+  }
+
+  async getMerchantImportMapping(companyId: string, merchantId: string): Promise<MerchantImportMapping | null> {
+    const store = this.getStore();
+    const mappings = store.merchantMappings || [];
+    return mappings.find(m => m.company_id === companyId && m.merchant_id === merchantId) || null;
+  }
+
+  async saveMerchantImportMapping(companyId: string, merchantId: string, mapping: Record<string, string>): Promise<MerchantImportMapping> {
+    const store = this.getStore();
+    const mappings = store.merchantMappings || [];
+    const existingIdx = mappings.findIndex(m => m.company_id === companyId && m.merchant_id === merchantId);
+
+    const now = new Date().toISOString();
+    if (existingIdx >= 0) {
+      mappings[existingIdx].column_mapping = mapping;
+      mappings[existingIdx].updated_at = now;
+      this.saveStore(store);
+      return mappings[existingIdx];
+    } else {
+      const newMap: MerchantImportMapping = {
+        id: `demo-map-${Date.now()}`,
+        company_id: companyId,
+        merchant_id: merchantId,
+        mapping_name: 'النموذج الافتراضي',
+        column_mapping: mapping,
+        is_default: true,
+        created_at: now,
+        updated_at: now,
+      };
+      store.merchantMappings = [newMap, ...mappings];
+      this.saveStore(store);
+      return newMap;
+    }
+  }
+
+  async getImportMetrics(companyId: string): Promise<BulkImportMetrics> {
+    const batches = await this.getImportBatches(companyId);
+    const todayStr = new Date().toISOString().split('T')[0];
+
+    const todayBatches = batches.filter(b => b.created_at && b.created_at.startsWith(todayStr));
+    const importedShipmentsToday = todayBatches.reduce((sum, b) => sum + (b.imported_rows || 0), 0);
+    const pendingReviewBatches = batches.filter(b => b.status === 'under_review' || b.status === 'uploaded').length;
+    const rejectedBatches = batches.filter(b => b.status === 'rejected').length;
+
+    // Top merchants
+    const merchantMap: Record<string, { merchant_id: string; store_name: string; total_imported: number; batches_count: number }> = {};
+    batches.forEach(b => {
+      const mId = b.merchant_id;
+      const name = b.merchant?.store_name || 'متجر غير معروف';
+      if (!merchantMap[mId]) {
+        merchantMap[mId] = { merchant_id: mId, store_name: name, total_imported: 0, batches_count: 0 };
+      }
+      merchantMap[mId].total_imported += (b.imported_rows || 0);
+      merchantMap[mId].batches_count += 1;
+    });
+
+    const topMerchantsByImports = Object.values(merchantMap)
+      .sort((a, b) => b.total_imported - a.total_imported)
+      .slice(0, 5);
+
+    return {
+      totalBatchesToday: todayBatches.length,
+      importedShipmentsToday,
+      pendingReviewBatches,
+      rejectedBatches,
+      topMerchantsByImports,
+    };
+  }
 }
 
 export const demoDb = new DemoDatabase();
+

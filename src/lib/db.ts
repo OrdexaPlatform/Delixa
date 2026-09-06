@@ -46,6 +46,65 @@ export function isDemoScope(companyId?: string | null): boolean {
   return false;
 }
 
+export function isCompanySubscriptionActive(company?: Partial<Company> | null): {
+  isValid: boolean;
+  isExpired: boolean;
+  isSuspended: boolean;
+  isTrial: boolean;
+  daysRemaining: number;
+  message?: string;
+} {
+  if (!company) {
+    return { isValid: true, isExpired: false, isSuspended: false, isTrial: false, daysRemaining: 999 };
+  }
+
+  if (company.status === 'suspended' || company.status === 'disabled') {
+    return {
+      isValid: false,
+      isExpired: false,
+      isSuspended: true,
+      isTrial: Boolean((company as any).is_trial),
+      daysRemaining: 0,
+      message: 'حساب شركتك موقوف حالياً. يرجى التواصل مع إدارة DELIXA.',
+    };
+  }
+
+  if (company.subscription_end_date) {
+    const endDate = new Date(company.subscription_end_date);
+    const now = new Date();
+    endDate.setHours(23, 59, 59, 999);
+    const diffMs = endDate.getTime() - now.getTime();
+    const daysRemaining = Math.ceil(diffMs / (1000 * 60 * 60 * 24));
+
+    if (diffMs < 0 || company.status === 'expired') {
+      return {
+        isValid: false,
+        isExpired: true,
+        isSuspended: false,
+        isTrial: Boolean((company as any).is_trial),
+        daysRemaining: 0,
+        message: 'انتهت فترة الاشتراك أو التجربة المجانية. حسابك في وضع القراءة فقط. يرجى تجديد الاشتراك للمتابعة.',
+      };
+    }
+
+    return {
+      isValid: true,
+      isExpired: false,
+      isSuspended: false,
+      isTrial: Boolean((company as any).is_trial),
+      daysRemaining: Math.max(0, daysRemaining),
+    };
+  }
+
+  return {
+    isValid: true,
+    isExpired: false,
+    isSuspended: false,
+    isTrial: false,
+    daysRemaining: 999,
+  };
+}
+
 export { DEMO_COMPANY_ID, demoDb };
 
 export interface FailureReasonItem {
@@ -312,13 +371,20 @@ const supabaseDb = {
     return data as Company;
   },
 
-  async createCompany(data: { name: string; phone: string; email: string; address: string; logo_url?: string }): Promise<Company> {
+  async createCompany(data: { name: string; phone: string; email: string; address: string; logo_url?: string; plan_code?: string }): Promise<Company> {
+    const trialEndDate = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString();
     const newCompany = {
       name: data.name.trim(),
       phone: data.phone.trim(),
       email: data.email.trim().toLowerCase(),
       address: data.address.trim(),
       logo_url: data.logo_url || '',
+      status: 'active',
+      is_trial: true,
+      plan_code: data.plan_code || 'trial',
+      plan_name: 'فترة تجريبية (7 أيام)',
+      subscription_start_date: new Date().toISOString().split('T')[0],
+      subscription_end_date: trialEndDate,
       delivery_slots: DEFAULT_DELIVERY_SLOTS,
       created_at: new Date().toISOString(),
       updated_at: new Date().toISOString(),
@@ -326,6 +392,27 @@ const supabaseDb = {
 
     const { data: created, error } = await supabase.from('companies').insert([newCompany]).select().single();
     if (error) throw new Error(error.message || 'فشل إنشاء سجل الشركة في Supabase');
+
+    try {
+      await supabase.from('platform_subscriptions').insert([{
+        company_id: created.id,
+        plan_code: 'trial',
+        plan_name: 'فترة تجريبية (7 أيام)',
+        price: 0,
+        currency: 'EGP',
+        billing_cycle: 'trial',
+        start_date: new Date().toISOString().split('T')[0],
+        end_date: trialEndDate.split('T')[0],
+        status: 'trial',
+        payment_status: 'paid',
+        auto_renewal: false,
+        created_at: new Date().toISOString(),
+        updated_at: new Date().toISOString(),
+      }]);
+    } catch (subErr) {
+      console.warn('Initial trial subscription record notice:', subErr);
+    }
+
     return created as Company;
   },
 
@@ -2252,6 +2339,7 @@ const supabaseDb = {
       net_position: netPosition,
       net_balance: netPosition,
       total_cod_earned: deliveredCodSum,
+      total_shipping_fees: deliveredShippingFees,
       total_delivered_orders: deliveredOrders.length,
       total_returns_debited: totalReturnFees,
       total_settled_paid: payoutsSum,
@@ -2477,6 +2565,250 @@ const supabaseDb = {
       outstandingCash: summary?.current_outstanding_balance || 0,
     };
   },
+
+  // ============================================================================
+  // BULK SHIPMENTS & EXCEL IMPORT METHODS (SUPABASE DB)
+  // ============================================================================
+
+  async getImportBatches(companyId: string, filters?: { merchant_id?: string; status?: string }): Promise<any[]> {
+    try {
+      let query = supabase
+        .from('shipment_import_batches')
+        .select(`
+          *,
+          merchant:merchants(*)
+        `)
+        .eq('company_id', companyId)
+        .order('created_at', { ascending: false });
+
+      if (filters?.merchant_id && filters.merchant_id !== 'all') {
+        query = query.eq('merchant_id', filters.merchant_id);
+      }
+      if (filters?.status && filters.status !== 'all') {
+        query = query.eq('status', filters.status);
+      }
+
+      const { data, error } = await query;
+      if (error) {
+        console.warn('Supabase getImportBatches error, fallback to demo store:', error.message);
+        return demoDb.getImportBatches(companyId, filters);
+      }
+      return data || [];
+    } catch (e) {
+      console.warn('Exception in getImportBatches:', e);
+      return demoDb.getImportBatches(companyId, filters);
+    }
+  },
+
+  async getImportBatchById(companyId: string, batchId: string): Promise<any | null> {
+    try {
+      const { data: batch, error: bErr } = await supabase
+        .from('shipment_import_batches')
+        .select(`
+          *,
+          merchant:merchants(*)
+        `)
+        .eq('id', batchId)
+        .eq('company_id', companyId)
+        .maybeSingle();
+
+      if (bErr || !batch) {
+        return demoDb.getImportBatchById(companyId, batchId);
+      }
+
+      const { data: rows } = await supabase
+        .from('shipment_import_rows')
+        .select('*')
+        .eq('batch_id', batchId)
+        .eq('company_id', companyId)
+        .order('row_index', { ascending: true });
+
+      return {
+        ...batch,
+        rows: rows || [],
+      };
+    } catch (e) {
+      return demoDb.getImportBatchById(companyId, batchId);
+    }
+  },
+
+  async createImportBatch(companyId: string, data: any): Promise<any> {
+    try {
+      const { data: sessData } = await supabase.auth.getSession();
+      const token = sessData?.session?.access_token;
+      if (token && typeof window !== 'undefined') {
+        const { ok, data: json } = await safeFetchJson<any>('/api/admin/import/create-batch', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'Authorization': `Bearer ${token}`,
+          },
+          body: JSON.stringify(data),
+        });
+
+        if (ok && json?.success && json.batch) {
+          return json.batch;
+        }
+      }
+    } catch (e) {
+      console.warn('Backend API create-batch attempt fell back:', e);
+    }
+
+    return demoDb.createImportBatch(companyId, data);
+  },
+
+  async updateImportRow(companyId: string, rowId: string, updates: any): Promise<any> {
+    try {
+      const { data, error } = await supabase
+        .from('shipment_import_rows')
+        .update({
+          ...updates,
+          updated_at: new Date().toISOString(),
+        })
+        .eq('id', rowId)
+        .eq('company_id', companyId)
+        .select()
+        .single();
+
+      if (!error && data) return data;
+    } catch (e) {
+      console.warn('Supabase updateImportRow fallback:', e);
+    }
+    return demoDb.updateImportRow(companyId, rowId, updates);
+  },
+
+  async deleteImportRow(companyId: string, rowId: string): Promise<boolean> {
+    try {
+      const { error } = await supabase
+        .from('shipment_import_rows')
+        .delete()
+        .eq('id', rowId)
+        .eq('company_id', companyId);
+
+      if (!error) return true;
+    } catch (e) {
+      console.warn('Supabase deleteImportRow fallback:', e);
+    }
+    return demoDb.deleteImportRow(companyId, rowId);
+  },
+
+  async approveAndImportBatch(companyId: string, batchId: string, options?: any): Promise<any> {
+    try {
+      const { data: sessData } = await supabase.auth.getSession();
+      const token = sessData?.session?.access_token;
+      if (token && typeof window !== 'undefined') {
+        const { ok, data: json } = await safeFetchJson<any>(`/api/admin/import/batch/${batchId}/approve`, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'Authorization': `Bearer ${token}`,
+          },
+          body: JSON.stringify(options || {}),
+        });
+
+        if (ok && json?.success) {
+          notifyOrderUpdated();
+          return json;
+        }
+      }
+    } catch (e) {
+      console.warn('Backend API approve-batch attempt fell back:', e);
+    }
+
+    return demoDb.approveAndImportBatch(companyId, batchId, options);
+  },
+
+  async rejectImportBatch(companyId: string, batchId: string, reason?: string): Promise<any> {
+    try {
+      const { data: sessData } = await supabase.auth.getSession();
+      const token = sessData?.session?.access_token;
+      if (token && typeof window !== 'undefined') {
+        const { ok, data: json } = await safeFetchJson<any>(`/api/admin/import/batch/${batchId}/reject`, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'Authorization': `Bearer ${token}`,
+          },
+          body: JSON.stringify({ reason }),
+        });
+
+        if (ok && json?.success) {
+          return json.batch;
+        }
+      }
+    } catch (e) {
+      console.warn('Backend API reject-batch attempt fell back:', e);
+    }
+
+    return demoDb.rejectImportBatch(companyId, batchId, reason);
+  },
+
+  async autoAssignBatchOrders(companyId: string, batchId: string): Promise<number> {
+    try {
+      const { data: sessData } = await supabase.auth.getSession();
+      const token = sessData?.session?.access_token;
+      if (token && typeof window !== 'undefined') {
+        const { ok, data: json } = await safeFetchJson<any>(`/api/admin/import/batch/${batchId}/auto-assign`, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'Authorization': `Bearer ${token}`,
+          },
+        });
+
+        if (ok && json?.success) {
+          notifyOrderUpdated();
+          return json.assignedCount || 0;
+        }
+      }
+    } catch (e) {
+      console.warn('Backend API auto-assign attempt fell back:', e);
+    }
+
+    return demoDb.autoAssignBatchOrders(companyId, batchId);
+  },
+
+  async getMerchantImportMapping(companyId: string, merchantId: string): Promise<any | null> {
+    try {
+      const { data, error } = await supabase
+        .from('merchant_import_mappings')
+        .select('*')
+        .eq('company_id', companyId)
+        .eq('merchant_id', merchantId)
+        .maybeSingle();
+
+      if (!error && data) return data;
+    } catch (e) {
+      console.warn('Supabase getMerchantImportMapping fallback:', e);
+    }
+    return demoDb.getMerchantImportMapping(companyId, merchantId);
+  },
+
+  async saveMerchantImportMapping(companyId: string, merchantId: string, mapping: Record<string, string>): Promise<any> {
+    try {
+      const { data, error } = await supabase
+        .from('merchant_import_mappings')
+        .upsert({
+          company_id: companyId,
+          merchant_id: merchantId,
+          mapping_name: 'النموذج الافتراضي',
+          column_mapping: mapping,
+          is_default: true,
+          updated_at: new Date().toISOString(),
+        }, { onConflict: 'company_id,merchant_id,mapping_name' })
+        .select()
+        .single();
+
+      if (!error && data) return data;
+    } catch (e) {
+      console.warn('Supabase saveMerchantImportMapping fallback:', e);
+    }
+    return demoDb.saveMerchantImportMapping(companyId, merchantId, mapping);
+  },
+
+  async getImportMetrics(companyId: string): Promise<any> {
+    return demoDb.getImportMetrics(companyId);
+  },
 };
 
 // =========================================================================
@@ -2605,6 +2937,19 @@ export const db = {
   createMerchantSettlement: (companyId: string, data: any) => (isDemoScope(companyId) ? demoDb.createMerchantSettlement(companyId, data) : supabaseDb.createMerchantSettlement(companyId, data)),
   getMerchantFinancialSummary: (companyId: string, merchantId: string) => (isDemoScope(companyId) ? demoDb.getMerchantFinancialSummary(companyId, merchantId) : supabaseDb.getMerchantFinancialSummary(companyId, merchantId)),
   getAllMerchantsFinancialSummaries: (companyId: string) => (isDemoScope(companyId) ? demoDb.getAllMerchantsFinancialSummaries(companyId) : supabaseDb.getAllMerchantsFinancialSummaries(companyId)),
+
+  // Smart Bulk Shipments & Excel Import
+  getImportBatches: (companyId: string, filters?: any) => (isDemoScope(companyId) ? demoDb.getImportBatches(companyId, filters) : supabaseDb.getImportBatches(companyId, filters)),
+  getImportBatchById: (companyId: string, batchId: string) => (isDemoScope(companyId) || batchId?.startsWith('demo-') ? demoDb.getImportBatchById(companyId, batchId) : supabaseDb.getImportBatchById(companyId, batchId)),
+  createImportBatch: (companyId: string, data: any) => (isDemoScope(companyId) ? demoDb.createImportBatch(companyId, data) : supabaseDb.createImportBatch(companyId, data)),
+  updateImportRow: (companyId: string, rowId: string, updates: any) => (isDemoScope(companyId) || rowId?.startsWith('demo-') ? demoDb.updateImportRow(companyId, rowId, updates) : supabaseDb.updateImportRow(companyId, rowId, updates)),
+  deleteImportRow: (companyId: string, rowId: string) => (isDemoScope(companyId) || rowId?.startsWith('demo-') ? demoDb.deleteImportRow(companyId, rowId) : supabaseDb.deleteImportRow(companyId, rowId)),
+  approveAndImportBatch: (companyId: string, batchId: string, options?: any) => (isDemoScope(companyId) || batchId?.startsWith('demo-') ? demoDb.approveAndImportBatch(companyId, batchId, options) : supabaseDb.approveAndImportBatch(companyId, batchId, options)),
+  rejectImportBatch: (companyId: string, batchId: string, reason?: string) => (isDemoScope(companyId) || batchId?.startsWith('demo-') ? demoDb.rejectImportBatch(companyId, batchId, reason) : supabaseDb.rejectImportBatch(companyId, batchId, reason)),
+  autoAssignBatchOrders: (companyId: string, batchId: string) => (isDemoScope(companyId) || batchId?.startsWith('demo-') ? demoDb.autoAssignBatchOrders(companyId, batchId) : supabaseDb.autoAssignBatchOrders(companyId, batchId)),
+  getMerchantImportMapping: (companyId: string, merchantId: string) => (isDemoScope(companyId) ? demoDb.getMerchantImportMapping(companyId, merchantId) : supabaseDb.getMerchantImportMapping(companyId, merchantId)),
+  saveMerchantImportMapping: (companyId: string, merchantId: string, mapping: any) => (isDemoScope(companyId) ? demoDb.saveMerchantImportMapping(companyId, merchantId, mapping) : supabaseDb.saveMerchantImportMapping(companyId, merchantId, mapping)),
+  getImportMetrics: (companyId: string) => (isDemoScope(companyId) ? demoDb.getImportMetrics(companyId) : supabaseDb.getImportMetrics(companyId)),
 
   // Metrics
   getAdminMetrics: (companyId: string) => (isDemoScope(companyId) ? demoDb.getAdminMetrics(companyId) : supabaseDb.getAdminMetrics(companyId)),

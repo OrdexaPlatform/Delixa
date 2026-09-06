@@ -456,7 +456,7 @@ CREATE POLICY "Admins or self can update profile"
 CREATE POLICY "Couriers view policy"
   ON public.couriers FOR SELECT
   USING (
-    company_id = public.get_auth_company_id() OR
+    (company_id = public.get_auth_company_id() AND (public.is_company_admin() OR courier_id = public.get_auth_courier_id())) OR
     auth.uid() IS NULL -- Allow public courier auth lookup by employee ID if needed
   );
 
@@ -493,7 +493,7 @@ CREATE POLICY "Admins can delete merchants"
 CREATE POLICY "Orders view policy"
   ON public.orders FOR SELECT
   USING (
-    company_id = public.get_auth_company_id() OR
+    (company_id = public.get_auth_company_id() AND (public.is_company_admin() OR courier_id = public.get_auth_courier_id())) OR
     confirmation_token IS NOT NULL -- Allow public lookup via token RPC / query
   );
 
@@ -504,7 +504,7 @@ CREATE POLICY "Admins can insert orders"
 CREATE POLICY "Orders update policy"
   ON public.orders FOR UPDATE
   USING (
-    company_id = public.get_auth_company_id() OR
+    (company_id = public.get_auth_company_id() AND (public.is_company_admin() OR courier_id = public.get_auth_courier_id())) OR
     confirmation_token IS NOT NULL
   );
 

@@ -54,9 +54,12 @@ export interface Company {
   address: string;
   logo_url?: string;
   status?: CompanyStatus;
-  subscription_status?: string;
-  subscription_end_date?: string;
+  is_trial?: boolean;
+  plan_code?: string;
   plan_name?: string;
+  subscription_status?: string;
+  subscription_start_date?: string;
+  subscription_end_date?: string;
   delivery_slots?: DeliverySlot[];
   shipping_pricing?: ShippingPricingSettings;
   created_at: string;
@@ -70,6 +73,9 @@ export interface Profile {
   full_name: string;
   phone: string;
   role: UserRole;
+  is_owner?: boolean;
+  permissions?: string[];
+  status?: 'active' | 'disabled' | 'suspended';
   created_at: string;
   updated_at: string;
 }
@@ -111,6 +117,9 @@ export interface Order {
   merchant_id: string;
   courier_id?: string | null;
   order_number: string;
+  merchant_order_number?: string | null;
+  source?: string;
+  import_batch_id?: string | null;
   customer_name: string;
   customer_phone: string;
   governorate?: string;
@@ -307,6 +316,7 @@ export interface MerchantFinancialSummary {
   net_position: number;
   net_balance: number;
   total_cod_earned: number;
+  total_shipping_fees: number;
   total_delivered_orders: number;
   total_returns_debited: number;
   total_settled_paid: number;
@@ -701,6 +711,119 @@ export interface CompanyWithPlatformMetrics extends Company {
     phone: string;
   };
 }
+
+// ============================================================================
+// SMART BULK SHIPMENTS & EXCEL IMPORT SYSTEM TYPES
+// ============================================================================
+
+export type ShipmentImportBatchStatus =
+  | 'draft'
+  | 'uploaded'
+  | 'under_review'
+  | 'approved'
+  | 'imported'
+  | 'partially_imported'
+  | 'assigned'
+  | 'completed'
+  | 'rejected'
+  | 'failed'
+  | 'cancelled';
+
+export type ShipmentImportRowStatus =
+  | 'valid'
+  | 'warning'
+  | 'error'
+  | 'imported'
+  | 'skipped';
+
+export interface ShipmentImportRow {
+  id: string;
+  batch_id: string;
+  company_id: string;
+  merchant_id: string;
+  row_index: number;
+  external_order_id?: string | null;
+  customer_name: string;
+  customer_phone: string;
+  alternative_phone?: string | null;
+  governorate: string;
+  city_area: string;
+  customer_address: string;
+  customer_landmark?: string | null;
+  cod_amount: number;
+  shipping_fee?: number;
+  delivery_date: string;
+  delivery_from: string;
+  delivery_to: string;
+  notes?: string | null;
+  status: ShipmentImportRowStatus;
+  validation_errors: string[];
+  validation_warnings: string[];
+  is_duplicate: boolean;
+  duplicate_reason?: string | null;
+  created_order_id?: string | null;
+  created_order_number?: string | null;
+  assigned_courier_id?: string | null;
+  raw_data?: Record<string, any>;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface ShipmentImportBatch {
+  id: string;
+  batch_number: string;
+  company_id: string;
+  merchant_id: string;
+  uploaded_by_profile_id?: string | null;
+  uploaded_by_name: string;
+  uploaded_by_role: 'admin' | 'merchant' | 'system';
+  filename: string;
+  file_size_bytes?: number;
+  total_rows: number;
+  valid_rows: number;
+  warning_rows: number;
+  error_rows: number;
+  duplicate_rows: number;
+  imported_rows: number;
+  status: ShipmentImportBatchStatus;
+  submitted_at?: string | null;
+  reviewed_at?: string | null;
+  reviewed_by?: string | null;
+  approved_at?: string | null;
+  rejection_reason?: string | null;
+  mapping_used?: Record<string, string>;
+  auto_assigned: boolean;
+  notes?: string | null;
+  created_at: string;
+  updated_at: string;
+  merchant?: Merchant;
+  rows?: ShipmentImportRow[];
+}
+
+export interface MerchantImportMapping {
+  id: string;
+  company_id: string;
+  merchant_id: string;
+  mapping_name: string;
+  column_mapping: Record<string, string>;
+  is_default: boolean;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface BulkImportMetrics {
+  totalBatchesToday: number;
+  importedShipmentsToday: number;
+  pendingReviewBatches: number;
+  rejectedBatches: number;
+  topMerchantsByImports: {
+    merchant_id: string;
+    store_name: string;
+    total_imported: number;
+    batches_count: number;
+  }[];
+}
+
 
 
 

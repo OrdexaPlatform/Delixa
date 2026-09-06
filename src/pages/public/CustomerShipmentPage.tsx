@@ -1,3 +1,4 @@
+import { supabase } from '../../lib/supabase';
 import React, { useState, useEffect } from 'react';
 import { db, subscribeOrderUpdates } from '../../lib/db';
 import { PublicShipmentView } from '../../types';
@@ -25,6 +26,7 @@ import {
   Clock3
 } from 'lucide-react';
 import { DelixaLogo } from '../../components/common/DelixaLogo';
+
 import { safeFetchJson } from '../../utils/apiClient';
 import { getErrorMessage } from '../../utils/errorHandler';
 
@@ -37,6 +39,8 @@ export const CustomerShipmentPage: React.FC<CustomerShipmentPageProps> = ({ toke
   const [lang, setLang] = useState<'ar' | 'en'>('ar');
   const isAr = lang === 'ar';
 
+
+  
   const [loading, setLoading] = useState<boolean>(true);
   const [shipment, setShipment] = useState<PublicShipmentView | null>(null);
   const [errorCode, setErrorCode] = useState<string | null>(null);
@@ -194,6 +198,9 @@ export const CustomerShipmentPage: React.FC<CustomerShipmentPageProps> = ({ toke
     }
   };
 
+  
+  
+  
   useEffect(() => {
     loadShipment();
 
@@ -346,9 +353,9 @@ export const CustomerShipmentPage: React.FC<CustomerShipmentPageProps> = ({ toke
     return (
       <div className="min-h-screen bg-slate-100 flex items-center justify-center p-4" dir={isAr ? 'rtl' : 'ltr'}>
         <div className="bg-white rounded-3xl p-8 max-w-sm w-full text-center shadow-lg border border-slate-200/80">
-          <div className="w-12 h-12 border-4 border-blue-600 border-t-transparent rounded-full animate-spin mx-auto mb-4" />
+          <div className="w-12 h-12 border-4 border-blue-600 border-t-transparent rounded-xl animate-spin mx-auto mb-4" />
           <h3 className="font-bold text-slate-900 text-lg mb-1">{isAr ? 'جاري تحميل بيانات شحنتك...' : 'Loading shipment details...'}</h3>
-          <p className="text-slate-500 text-xs">{isAr ? 'يرجى الانتظار لحظة واحدة' : 'Please wait a moment'}</p>
+          <p className="text-slate-500 font-medium text-xs">{isAr ? 'يرجى الانتظار لحظة واحدة' : 'Please wait a moment'}</p>
         </div>
       </div>
     );
@@ -360,7 +367,7 @@ export const CustomerShipmentPage: React.FC<CustomerShipmentPageProps> = ({ toke
     return (
       <div className="min-h-screen bg-slate-100 flex items-center justify-center p-4" dir={isAr ? 'rtl' : 'ltr'}>
         <div className="bg-white rounded-3xl p-8 max-w-md w-full text-center shadow-xl border border-slate-200/80">
-          <div className={`w-16 h-16 rounded-full flex items-center justify-center mx-auto mb-4 ${
+          <div className={`w-16 h-16 rounded-xl flex items-center justify-center mx-auto mb-4 ${
             isExpired ? 'bg-amber-50 text-amber-600' : 'bg-red-50 text-red-600'
           }`}>
             {isExpired ? <Clock3 className="w-8 h-8" /> : <AlertCircle className="w-8 h-8" />}
@@ -377,7 +384,7 @@ export const CustomerShipmentPage: React.FC<CustomerShipmentPageProps> = ({ toke
           <div className="space-y-2">
             <button
               onClick={() => window.location.reload()}
-              className="w-full bg-blue-600 hover:bg-blue-700 text-white font-bold py-3 rounded-xl transition shadow-sm text-sm flex items-center justify-center gap-2 cursor-pointer"
+              className="w-full bg-[#2563EB] hover:bg-[#1D4ED8] shadow-[0_4px_12px_rgba(37,99,235,0.2)] hover:shadow-[0_4px_16px_rgba(37,99,235,0.3)] hover:-translate-y-0.5 transition-all duration-200 text-white font-bold py-3 rounded-xl transition shadow-sm text-sm flex items-center justify-center gap-2 cursor-pointer"
             >
               <RotateCcw className="w-4 h-4" />
               <span>{isAr ? 'إعادة المحاولة' : 'Retry'}</span>
@@ -413,7 +420,7 @@ export const CustomerShipmentPage: React.FC<CustomerShipmentPageProps> = ({ toke
                 </span>
                 <ShieldCheck className="w-4 h-4 text-emerald-600" />
               </div>
-              <p className="text-[11px] text-slate-500 font-medium">بوابة تأكيد استلام الشحنة</p>
+              <p className="text-[11px] text-slate-500 font-medium font-medium">بوابة تأكيد استلام الشحنة</p>
             </div>
           </div>
 
@@ -436,7 +443,7 @@ export const CustomerShipmentPage: React.FC<CustomerShipmentPageProps> = ({ toke
               <Package className="w-3.5 h-3.5" />
               {isAr ? 'إشعار وصول شحنة جديدة' : 'New Shipment Notice'}
             </span>
-            <span className="text-xs font-mono font-bold bg-blue-800/80 text-blue-200 px-2.5 py-0.5 rounded-full border border-blue-700">
+            <span className="text-xs font-mono font-bold bg-blue-800/80 text-blue-200 px-2.5 py-0.5 rounded-xl border border-blue-700">
               #{shipment.order_number}
             </span>
           </div>
@@ -523,14 +530,14 @@ export const CustomerShipmentPage: React.FC<CustomerShipmentPageProps> = ({ toke
           {/* Order Header & Store Tag */}
           <div className="p-5 border-b border-slate-100 bg-slate-50/60 flex flex-wrap items-center justify-between gap-3">
             <div>
-              <span className="text-[11px] font-bold text-slate-500 uppercase tracking-wider block mb-0.5">{isAr ? 'رقم الشحنة' : 'Order Tracking'}</span>
+              <span className="text-[11px] font-bold text-slate-500 font-medium uppercase tracking-wider block mb-0.5">{isAr ? 'رقم الشحنة' : 'Order Tracking'}</span>
               <span className="font-mono font-black text-slate-900 text-lg">#{shipment.order_number}</span>
             </div>
 
             {shipment.merchant && (
               <div className="text-end">
-                <span className="text-[11px] font-bold text-slate-500 uppercase tracking-wider block mb-0.5">{isAr ? 'مرسل من متجر' : 'Store'}</span>
-                <span className="inline-flex items-center gap-1.5 px-3.5 py-1 bg-blue-50 text-blue-900 border border-blue-200 rounded-full font-bold text-xs">
+                <span className="text-[11px] font-bold text-slate-500 font-medium uppercase tracking-wider block mb-0.5">{isAr ? 'مرسل من متجر' : 'Store'}</span>
+                <span className="inline-flex items-center gap-1.5 px-3.5 py-1 bg-blue-50 text-blue-900 border border-blue-200 rounded-xl font-bold text-xs">
                   <Store className="w-3.5 h-3.5 text-blue-600" />
                   {shipment.merchant.store_name}
                 </span>
@@ -547,7 +554,7 @@ export const CustomerShipmentPage: React.FC<CustomerShipmentPageProps> = ({ toke
                 </div>
                 <div>
                   <span className="text-xs font-bold text-emerald-950 block">{isAr ? 'المطلوب تحصيله عند الاستلام (COD)' : 'Cash on Delivery Amount'}</span>
-                  <span className="text-xs text-slate-500">{isAr ? 'الدفع نقداً للمندوب عند تسليم الشحنة' : 'Pay cash to courier upon delivery'}</span>
+                  <span className="text-xs text-slate-500 font-medium">{isAr ? 'الدفع نقداً للمندوب عند تسليم الشحنة' : 'Pay cash to courier upon delivery'}</span>
                 </div>
               </div>
               <div className="text-end">
@@ -564,7 +571,7 @@ export const CustomerShipmentPage: React.FC<CustomerShipmentPageProps> = ({ toke
                 <Calendar className="w-5 h-5" />
               </div>
               <div>
-                <span className="text-xs font-medium text-slate-500 block">{isAr ? 'تاريخ التوصيل المجدول' : 'Delivery Date'}</span>
+                <span className="text-xs font-medium text-slate-500 font-medium block">{isAr ? 'تاريخ التوصيل المجدول' : 'Delivery Date'}</span>
                 <span className="font-bold text-slate-900 text-sm">
                   {shipment.delivery_date || todayStr} {shipment.delivery_date === todayStr ? (isAr ? '(اليوم)' : '(Today)') : ''}
                 </span>
@@ -576,7 +583,7 @@ export const CustomerShipmentPage: React.FC<CustomerShipmentPageProps> = ({ toke
                 <Clock className="w-5 h-5" />
               </div>
               <div>
-                <span className="text-xs font-medium text-slate-500 block">{isAr ? 'نافذة وقت الوصول المتوقع' : 'Delivery Window'}</span>
+                <span className="text-xs font-medium text-slate-500 font-medium block">{isAr ? 'نافذة وقت الوصول المتوقع' : 'Delivery Window'}</span>
                 <span className="font-bold text-slate-900 text-sm" dir="ltr">
                   {shipment.delivery_from || '12:00'} - {shipment.delivery_to || '16:00'}
                 </span>
@@ -591,13 +598,13 @@ export const CustomerShipmentPage: React.FC<CustomerShipmentPageProps> = ({ toke
                 <MapPin className="w-5 h-5" />
               </div>
               <div className="flex-1">
-                <span className="text-xs font-medium text-slate-500 block">{isAr ? 'عنوان ومكان الاستلام' : 'Delivery Address'}</span>
+                <span className="text-xs font-medium text-slate-500 font-medium block">{isAr ? 'عنوان ومكان الاستلام' : 'Delivery Address'}</span>
                 <p className="font-bold text-slate-900 text-sm leading-snug">{shipment.customer_address}</p>
                 <div className="flex flex-wrap items-center gap-2 mt-2 text-xs text-slate-600">
-                  {shipment.city_area && <span className="px-2.5 py-0.5 bg-slate-100 font-semibold rounded-lg">{shipment.city_area}</span>}
-                  {shipment.governorate && <span className="px-2.5 py-0.5 bg-slate-100 font-semibold rounded-lg">{shipment.governorate}</span>}
+                  {shipment.city_area && <span className="px-2.5 py-0.5 bg-slate-100 font-semibold rounded-xl">{shipment.city_area}</span>}
+                  {shipment.governorate && <span className="px-2.5 py-0.5 bg-slate-100 font-semibold rounded-xl">{shipment.governorate}</span>}
                   {shipment.customer_landmark && (
-                    <span className="text-amber-900 bg-amber-50 border border-amber-200 px-2.5 py-0.5 rounded-lg font-medium">
+                    <span className="text-amber-900 bg-amber-50 border border-amber-200 px-2.5 py-0.5 rounded-xl font-medium">
                       {isAr ? 'علامة مميزة:' : 'Landmark:'} {shipment.customer_landmark}
                     </span>
                   )}
@@ -669,7 +676,7 @@ export const CustomerShipmentPage: React.FC<CustomerShipmentPageProps> = ({ toke
                   <button
                     type="button"
                     onClick={() => setActiveTab('details')}
-                    className="text-xs text-slate-500 hover:text-slate-800 font-medium cursor-pointer"
+                    className="text-xs text-slate-500 font-medium hover:text-slate-800 font-medium cursor-pointer"
                   >
                     {isAr ? 'إغلاق' : 'Close'}
                   </button>
@@ -772,7 +779,7 @@ export const CustomerShipmentPage: React.FC<CustomerShipmentPageProps> = ({ toke
                 <button
                   type="submit"
                   disabled={isSubmitting}
-                  className="w-full bg-blue-600 hover:bg-blue-700 text-white font-extrabold py-3 px-4 rounded-xl text-xs sm:text-sm transition shadow-xs flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50"
+                  className="w-full bg-[#2563EB] hover:bg-[#1D4ED8] shadow-[0_4px_12px_rgba(37,99,235,0.2)] hover:shadow-[0_4px_16px_rgba(37,99,235,0.3)] hover:-translate-y-0.5 transition-all duration-200 text-white font-extrabold py-3 px-4 rounded-xl text-xs sm:text-sm transition shadow-xs flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50"
                 >
                   <Send className="w-4 h-4" />
                   {isSubmitting ? (isAr ? 'جاري إرسال التعديل...' : 'Submitting...') : (isAr ? 'حفظ وإرسال الموعد الجديد' : 'Save & Submit New Schedule')}
@@ -784,7 +791,7 @@ export const CustomerShipmentPage: React.FC<CustomerShipmentPageProps> = ({ toke
 
         {/* Company & Support Contact Card */}
         <div className="bg-white rounded-3xl border border-slate-200 p-5 shadow-sm text-center space-y-3">
-          <h4 className="text-xs font-bold text-slate-500 uppercase tracking-wider flex items-center justify-center gap-1.5">
+          <h4 className="text-xs font-bold text-slate-500 font-medium uppercase tracking-wider flex items-center justify-center gap-1.5">
             <HelpCircle className="w-4 h-4 text-blue-600" />
             {isAr ? 'هل تحتاج لمساعدة بخصوص شحنتك؟' : 'Need Help with Your Delivery?'}
           </h4>

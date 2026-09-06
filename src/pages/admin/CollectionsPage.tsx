@@ -254,7 +254,7 @@ export const CollectionsPage: React.FC<CollectionsPageProps> = ({ navigate }) =>
               <h1 className="text-xl font-black text-slate-900 tracking-tight">
                 {t.collectionsTitle || 'إدارة تحصيلات المناديب والتسويات النقدية'}
               </h1>
-              <p className="text-xs text-slate-500 mt-0.5">
+              <p className="text-xs text-slate-500 font-medium mt-0.5">
                 {t.collectionsSubtitle || 'متابعة وتدقيق مبالغ الدفع عند الاستلام (COD) المحصلة بواسطة المناديب وتسويتها'}
               </p>
             </div>
@@ -293,7 +293,7 @@ export const CollectionsPage: React.FC<CollectionsPageProps> = ({ navigate }) =>
             <span className="text-2xl font-black text-slate-900 tracking-tight">
               {totalOutstanding.toLocaleString()}
             </span>
-            <span className="text-xs font-bold text-slate-500">{t.currency}</span>
+            <span className="text-xs font-bold text-slate-500 font-medium">{t.currency}</span>
           </div>
           <div className="mt-2 flex items-center gap-1.5 text-xs text-amber-800 font-semibold">
             <User className="w-3.5 h-3.5" />
@@ -318,9 +318,9 @@ export const CollectionsPage: React.FC<CollectionsPageProps> = ({ navigate }) =>
             <span className="text-2xl font-black text-slate-900 tracking-tight">
               {totalDeliveredCod.toLocaleString()}
             </span>
-            <span className="text-xs font-bold text-slate-500">{t.currency}</span>
+            <span className="text-xs font-bold text-slate-500 font-medium">{t.currency}</span>
           </div>
-          <p className="mt-2 text-xs text-slate-500">
+          <p className="mt-2 text-xs text-slate-500 font-medium">
             شحنات COD مسلمة بنجاح من التجار
           </p>
         </div>
@@ -366,9 +366,9 @@ export const CollectionsPage: React.FC<CollectionsPageProps> = ({ navigate }) =>
             <span className="text-2xl font-black text-slate-900 tracking-tight">
               {settlements.length}
             </span>
-            <span className="text-xs font-bold text-slate-500">عملية</span>
+            <span className="text-xs font-bold text-slate-500 font-medium">عملية</span>
           </div>
-          <p className="mt-2 text-xs text-slate-500">
+          <p className="mt-2 text-xs text-slate-500 font-medium">
             سجل تدقيق مالي غير قابل للتعديل
           </p>
         </div>
@@ -382,12 +382,12 @@ export const CollectionsPage: React.FC<CollectionsPageProps> = ({ navigate }) =>
           className={`pb-3 px-2 text-sm font-bold border-b-2 flex items-center gap-2 transition-colors ${
             activeTab === 'balances'
               ? 'border-blue-600 text-blue-600'
-              : 'border-transparent text-slate-500 hover:text-slate-800'
+              : 'border-transparent text-slate-500 font-medium hover:text-slate-800'
           }`}
         >
           <Truck className="w-4 h-4" />
           <span>{t.courierCollections || 'تحصيلات المناديب'}</span>
-          <span className="px-2 py-0.5 text-xs bg-slate-100 text-slate-700 rounded-full font-bold">
+          <span className="px-2 py-0.5 text-xs bg-slate-100 text-slate-700 rounded-xl font-bold">
             {summaries.length}
           </span>
         </button>
@@ -398,12 +398,12 @@ export const CollectionsPage: React.FC<CollectionsPageProps> = ({ navigate }) =>
           className={`pb-3 px-2 text-sm font-bold border-b-2 flex items-center gap-2 transition-colors ${
             activeTab === 'history'
               ? 'border-blue-600 text-blue-600'
-              : 'border-transparent text-slate-500 hover:text-slate-800'
+              : 'border-transparent text-slate-500 font-medium hover:text-slate-800'
           }`}
         >
           <History className="w-4 h-4" />
           <span>{t.settlementHistoryTitle || 'سجل التسويات النقدية'}</span>
-          <span className="px-2 py-0.5 text-xs bg-slate-100 text-slate-700 rounded-full font-bold">
+          <span className="px-2 py-0.5 text-xs bg-slate-100 text-slate-700 rounded-xl font-bold">
             {settlements.length}
           </span>
         </button>
@@ -432,7 +432,7 @@ export const CollectionsPage: React.FC<CollectionsPageProps> = ({ navigate }) =>
               <button
                 id="filter-debt-all-btn"
                 onClick={() => setDebtFilter('all')}
-                className={`px-3 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap transition-colors ${
+                className={`px-3 py-1.5 rounded-xl text-xs font-semibold whitespace-nowrap transition-colors ${
                   debtFilter === 'all'
                     ? 'bg-blue-600 text-white'
                     : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
@@ -444,7 +444,7 @@ export const CollectionsPage: React.FC<CollectionsPageProps> = ({ navigate }) =>
               <button
                 id="filter-debt-with-btn"
                 onClick={() => setDebtFilter('with_debt')}
-                className={`px-3 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap transition-colors ${
+                className={`px-3 py-1.5 rounded-xl text-xs font-semibold whitespace-nowrap transition-colors ${
                   debtFilter === 'with_debt'
                     ? 'bg-amber-600 text-white'
                     : 'bg-amber-50 text-amber-800 border border-amber-200/60 hover:bg-amber-100'
@@ -456,7 +456,7 @@ export const CollectionsPage: React.FC<CollectionsPageProps> = ({ navigate }) =>
               <button
                 id="filter-debt-zero-btn"
                 onClick={() => setDebtFilter('zero_debt')}
-                className={`px-3 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap transition-colors ${
+                className={`px-3 py-1.5 rounded-xl text-xs font-semibold whitespace-nowrap transition-colors ${
                   debtFilter === 'zero_debt'
                     ? 'bg-emerald-600 text-white'
                     : 'bg-emerald-50 text-emerald-800 border border-emerald-200/60 hover:bg-emerald-100'
@@ -470,13 +470,13 @@ export const CollectionsPage: React.FC<CollectionsPageProps> = ({ navigate }) =>
           {/* Couriers Collections Table / Cards */}
           {filteredSummaries.length === 0 ? (
             <div className="bg-white p-12 rounded-2xl border border-slate-200 text-center">
-              <div className="w-12 h-12 rounded-full bg-slate-100 text-slate-400 flex items-center justify-center mx-auto mb-3">
+              <div className="w-12 h-12 rounded-xl bg-slate-100 text-slate-400 flex items-center justify-center mx-auto mb-3">
                 <Banknote className="w-6 h-6" />
               </div>
               <h3 className="text-base font-bold text-slate-800">
                 {t.noCouriersWithCollections || 'لا توجد بيانات مطابقة للبحث أو الفلتر'}
               </h3>
-              <p className="text-xs text-slate-500 mt-1">
+              <p className="text-xs text-slate-500 font-medium mt-1">
                 تأكد من وجود مناديب مسجلين أو شحنات مسلمة بمبالغ تحصيل (COD).
               </p>
             </div>
@@ -529,7 +529,7 @@ export const CollectionsPage: React.FC<CollectionsPageProps> = ({ navigate }) =>
                                 <MapPin className="w-3 h-3 text-slate-400 shrink-0" />
                                 <span className="font-medium truncate max-w-[140px]">{item.courier.area}</span>
                               </div>
-                              <div className="flex items-center gap-1 mt-0.5 text-slate-500 font-mono">
+                              <div className="flex items-center gap-1 mt-0.5 text-slate-500 font-medium font-mono">
                                 <Phone className="w-3 h-3 text-slate-400 shrink-0" />
                                 <span>{item.courier.phone}</span>
                               </div>
@@ -538,7 +538,7 @@ export const CollectionsPage: React.FC<CollectionsPageProps> = ({ navigate }) =>
 
                           {/* Delivered COD Orders */}
                           <td className="py-3.5 px-4 text-center">
-                            <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-bold bg-blue-50 text-blue-700 border border-blue-200/60">
+                            <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-xl text-xs font-bold bg-blue-50 text-blue-700 border border-blue-200/60">
                               <Receipt className="w-3 h-3" />
                               {item.delivered_cod_orders_count} شحنة
                             </span>
@@ -558,7 +558,7 @@ export const CollectionsPage: React.FC<CollectionsPageProps> = ({ navigate }) =>
                           <td className="py-3.5 px-4 text-end">
                             {hasOutstanding ? (
                               <div className="inline-flex flex-col items-end">
-                                <span className="px-2.5 py-1 rounded-lg text-xs font-extrabold bg-amber-100 text-amber-900 border border-amber-300">
+                                <span className="px-2.5 py-1 rounded-xl text-xs font-extrabold bg-amber-100 text-amber-900 border border-amber-300">
                                   {item.current_outstanding_balance.toLocaleString()} {t.currency}
                                 </span>
                                 <span className="text-[10px] text-amber-700 font-semibold mt-0.5">
@@ -566,7 +566,7 @@ export const CollectionsPage: React.FC<CollectionsPageProps> = ({ navigate }) =>
                                 </span>
                               </div>
                             ) : (
-                              <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
+                              <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-xl text-xs font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
                                 <Check className="w-3 h-3" />
                                 مسوى بالكامل (0 {t.currency})
                               </span>
@@ -574,7 +574,7 @@ export const CollectionsPage: React.FC<CollectionsPageProps> = ({ navigate }) =>
                           </td>
 
                           {/* Last Settlement Date */}
-                          <td className="py-3.5 px-4 text-center text-xs text-slate-500">
+                          <td className="py-3.5 px-4 text-center text-xs text-slate-500 font-medium">
                             {item.last_settlement_date ? (
                               <div className="flex flex-col items-center">
                                 <span className="font-medium text-slate-700">
@@ -598,7 +598,7 @@ export const CollectionsPage: React.FC<CollectionsPageProps> = ({ navigate }) =>
                                 <button
                                   id={`settle-btn-${item.courier.employee_id}`}
                                   onClick={(e) => handleOpenSettleModal(item, e)}
-                                  className="flex items-center gap-1 px-3 py-1.5 text-xs font-bold text-white bg-blue-600 hover:bg-blue-700 rounded-lg shadow-xs transition-colors"
+                                  className="flex items-center gap-1 px-3 py-1.5 text-xs font-bold text-white bg-[#2563EB] hover:bg-[#1D4ED8] shadow-[0_4px_12px_rgba(37,99,235,0.2)] hover:shadow-[0_4px_16px_rgba(37,99,235,0.3)] hover:-translate-y-0.5 transition-all duration-200 rounded-xl shadow-xs transition-colors"
                                 >
                                   <Coins className="w-3.5 h-3.5" />
                                   <span>{t.settleCollectionsButton || 'تسوية التحصيلات'}</span>
@@ -606,7 +606,7 @@ export const CollectionsPage: React.FC<CollectionsPageProps> = ({ navigate }) =>
                               ) : (
                                 <button
                                   disabled
-                                  className="px-2.5 py-1.5 text-xs font-medium text-slate-400 bg-slate-100 rounded-lg cursor-not-allowed"
+                                  className="px-2.5 py-1.5 text-xs font-medium text-slate-400 bg-slate-100 rounded-xl cursor-not-allowed"
                                   title="الرصيد مسوى بالكامل ولا توجد مبالغ معلقة"
                                 >
                                   {t.noSettlementNeeded || 'لا توجد مبالغ'}
@@ -616,7 +616,7 @@ export const CollectionsPage: React.FC<CollectionsPageProps> = ({ navigate }) =>
                               <button
                                 id={`view-details-btn-${item.courier.employee_id}`}
                                 onClick={() => handleOpenDetails(item)}
-                                className="p-1.5 text-slate-600 hover:text-blue-600 hover:bg-blue-50 rounded-lg transition-colors"
+                                className="p-1.5 text-slate-600 hover:text-blue-600 hover:bg-blue-50 rounded-xl transition-colors"
                                 title="عرض تفاصيل الشحنات وسجل التسويات"
                               >
                                 <Eye className="w-4 h-4" />
@@ -625,7 +625,7 @@ export const CollectionsPage: React.FC<CollectionsPageProps> = ({ navigate }) =>
                               <button
                                 id={`print-statement-btn-${item.courier.employee_id}`}
                                 onClick={() => handleOpenStatementForCourier(item)}
-                                className="p-1.5 text-slate-600 hover:text-emerald-700 hover:bg-emerald-50 rounded-lg transition-colors"
+                                className="p-1.5 text-slate-600 hover:text-emerald-700 hover:bg-emerald-50 rounded-xl transition-colors"
                                 title="طباعة كشف مديونية المندوب ومشاركتها عبر واتساب"
                               >
                                 <Printer className="w-4 h-4" />
@@ -711,13 +711,13 @@ export const CollectionsPage: React.FC<CollectionsPageProps> = ({ navigate }) =>
           {/* Settlements History Table */}
           {filteredSettlements.length === 0 ? (
             <div className="bg-white p-12 rounded-2xl border border-slate-200 text-center">
-              <div className="w-12 h-12 rounded-full bg-slate-100 text-slate-400 flex items-center justify-center mx-auto mb-3">
+              <div className="w-12 h-12 rounded-xl bg-slate-100 text-slate-400 flex items-center justify-center mx-auto mb-3">
                 <History className="w-6 h-6" />
               </div>
               <h3 className="text-base font-bold text-slate-800">
                 {t.noSettlementsFound || 'لا توجد عمليات تسوية سابقة مسجلة'}
               </h3>
-              <p className="text-xs text-slate-500 mt-1">
+              <p className="text-xs text-slate-500 font-medium mt-1">
                 عند قيام الإدارة بتسوية تحصيلات أي مندوب، ستظهر المعاملات هنا كسجل تدقيق غير قابل للتعديل أو الحذف.
               </p>
             </div>
@@ -752,7 +752,7 @@ export const CollectionsPage: React.FC<CollectionsPageProps> = ({ navigate }) =>
                         >
                           {/* Settlement Number */}
                           <td className="py-3.5 px-4">
-                            <span className="font-mono font-bold text-blue-700 bg-blue-50 px-2 py-1 rounded-md border border-blue-200/60">
+                            <span className="font-mono font-bold text-blue-700 bg-blue-50 px-2 py-1 rounded-lg border border-blue-200/60">
                               #{item.settlement_number}
                             </span>
                           </td>
@@ -763,7 +763,7 @@ export const CollectionsPage: React.FC<CollectionsPageProps> = ({ navigate }) =>
                               <span className="font-bold text-slate-900">
                                 {courier?.full_name || 'مندوب محذوف'}
                               </span>
-                              <span className="text-[11px] font-mono text-slate-500">
+                              <span className="text-[11px] font-mono text-slate-500 font-medium">
                                 {courier?.employee_id || ''}
                               </span>
                             </div>
@@ -795,11 +795,11 @@ export const CollectionsPage: React.FC<CollectionsPageProps> = ({ navigate }) =>
                           {/* Badge: Full vs Partial */}
                           <td className="py-3.5 px-4 text-center">
                             {isFull ? (
-                              <span className="inline-flex items-center px-2 py-0.5 text-[11px] font-bold rounded-full bg-emerald-100 text-emerald-800 border border-emerald-200">
+                              <span className="inline-flex items-center px-2 py-0.5 text-[11px] font-bold rounded-xl bg-emerald-100 text-emerald-800 border border-emerald-200">
                                 {t.fullSettlementBadge || 'تسوية كاملة'}
                               </span>
                             ) : (
-                              <span className="inline-flex items-center px-2 py-0.5 text-[11px] font-bold rounded-full bg-amber-100 text-amber-800 border border-amber-200">
+                              <span className="inline-flex items-center px-2 py-0.5 text-[11px] font-bold rounded-xl bg-amber-100 text-amber-800 border border-amber-200">
                                 {t.partialSettlementBadge || 'تسوية جزئية'}
                               </span>
                             )}
@@ -814,7 +814,7 @@ export const CollectionsPage: React.FC<CollectionsPageProps> = ({ navigate }) =>
                           </td>
 
                           {/* Date & Time */}
-                          <td className="py-3.5 px-4 text-xs text-slate-500">
+                          <td className="py-3.5 px-4 text-xs text-slate-500 font-medium">
                             <div className="flex flex-col">
                               <span className="font-medium text-slate-700">
                                 {new Date(item.created_at).toLocaleDateString('ar-EG')}
@@ -826,7 +826,7 @@ export const CollectionsPage: React.FC<CollectionsPageProps> = ({ navigate }) =>
                           </td>
 
                           {/* Notes */}
-                          <td className="py-3.5 px-4 text-xs text-slate-500 max-w-[180px] truncate">
+                          <td className="py-3.5 px-4 text-xs text-slate-500 font-medium max-w-[180px] truncate">
                             {item.notes || <span className="text-slate-400 italic">بدون ملاحظات</span>}
                           </td>
 
@@ -835,7 +835,7 @@ export const CollectionsPage: React.FC<CollectionsPageProps> = ({ navigate }) =>
                             <button
                               id={`print-settlement-btn-${item.settlement_number}`}
                               onClick={() => handleOpenReceiptForSettlement(item)}
-                              className="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-bold text-blue-700 bg-blue-50 hover:bg-blue-100 border border-blue-200/80 rounded-lg transition-colors cursor-pointer"
+                              className="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-bold text-blue-700 bg-blue-50 hover:bg-blue-100 border border-blue-200/80 rounded-xl transition-colors cursor-pointer"
                               title="طباعة إيصال التسوية أو مشاركته عبر واتساب"
                             >
                               <Printer className="w-3.5 h-3.5" />
@@ -874,7 +874,7 @@ export const CollectionsPage: React.FC<CollectionsPageProps> = ({ navigate }) =>
                   <span className="font-bold text-slate-900 text-sm block">
                     {selectedCourierSummary.courier.full_name}
                   </span>
-                  <div className="flex items-center gap-2 mt-0.5 text-xs text-slate-500">
+                  <div className="flex items-center gap-2 mt-0.5 text-xs text-slate-500 font-medium">
                     <span className="font-mono font-semibold bg-slate-200/80 px-1.5 py-0.2 rounded text-slate-700">
                       {selectedCourierSummary.courier.employee_id}
                     </span>
@@ -884,7 +884,7 @@ export const CollectionsPage: React.FC<CollectionsPageProps> = ({ navigate }) =>
               </div>
 
               <div className="text-end">
-                <span className="text-[11px] text-slate-500 block">شحنات COD المسلمة</span>
+                <span className="text-[11px] text-slate-500 font-medium block">شحنات COD المسلمة</span>
                 <span className="text-xs font-bold text-blue-700">
                   {selectedCourierSummary.delivered_cod_orders_count} شحنة
                 </span>
@@ -961,11 +961,11 @@ export const CollectionsPage: React.FC<CollectionsPageProps> = ({ navigate }) =>
                   {calculatedRemaining.toLocaleString()} {t.currency}
                 </span>
                 {isFullSettlement ? (
-                  <span className="px-2 py-0.5 text-[10px] font-bold rounded-full bg-emerald-100 text-emerald-800">
+                  <span className="px-2 py-0.5 text-[10px] font-bold rounded-xl bg-emerald-100 text-emerald-800">
                     {t.fullSettlementBadge || 'تسوية كاملة'}
                   </span>
                 ) : (
-                  <span className="px-2 py-0.5 text-[10px] font-bold rounded-full bg-amber-100 text-amber-800">
+                  <span className="px-2 py-0.5 text-[10px] font-bold rounded-xl bg-amber-100 text-amber-800">
                     {t.partialSettlementBadge || 'تسوية جزئية'}
                   </span>
                 )}
@@ -1042,7 +1042,7 @@ export const CollectionsPage: React.FC<CollectionsPageProps> = ({ navigate }) =>
                   <h3 className="font-bold text-slate-900 text-base">
                     {detailCourierSummary.courier.full_name}
                   </h3>
-                  <div className="flex items-center gap-2 text-xs text-slate-500 mt-0.5">
+                  <div className="flex items-center gap-2 text-xs text-slate-500 font-medium mt-0.5">
                     <span className="font-mono font-semibold bg-slate-200 px-1.5 py-0.2 rounded text-slate-700">
                       {detailCourierSummary.courier.employee_id}
                     </span>
@@ -1053,7 +1053,7 @@ export const CollectionsPage: React.FC<CollectionsPageProps> = ({ navigate }) =>
               </div>
 
               <div className="flex sm:flex-col items-center sm:items-end justify-between sm:justify-center border-t sm:border-t-0 pt-2 sm:pt-0 border-slate-200">
-                <span className="text-xs text-slate-500 font-semibold">التحصيلات المعلقة حالياً</span>
+                <span className="text-xs text-slate-500 font-medium font-semibold">التحصيلات المعلقة حالياً</span>
                 <span className={`text-xl font-black ${detailCourierSummary.current_outstanding_balance > 0 ? 'text-amber-800' : 'text-emerald-700'}`}>
                   {detailCourierSummary.current_outstanding_balance.toLocaleString()} {t.currency}
                 </span>
@@ -1068,7 +1068,7 @@ export const CollectionsPage: React.FC<CollectionsPageProps> = ({ navigate }) =>
                 className={`pb-2.5 px-2 text-xs font-bold border-b-2 flex items-center gap-1.5 transition-colors ${
                   detailTab === 'orders'
                     ? 'border-blue-600 text-blue-600'
-                    : 'border-transparent text-slate-500 hover:text-slate-800'
+                    : 'border-transparent text-slate-500 font-medium hover:text-slate-800'
                 }`}
               >
                 <Receipt className="w-3.5 h-3.5" />
@@ -1081,7 +1081,7 @@ export const CollectionsPage: React.FC<CollectionsPageProps> = ({ navigate }) =>
                 className={`pb-2.5 px-2 text-xs font-bold border-b-2 flex items-center gap-1.5 transition-colors ${
                   detailTab === 'settlements'
                     ? 'border-blue-600 text-blue-600'
-                    : 'border-transparent text-slate-500 hover:text-slate-800'
+                    : 'border-transparent text-slate-500 font-medium hover:text-slate-800'
                 }`}
               >
                 <History className="w-3.5 h-3.5" />
@@ -1093,7 +1093,7 @@ export const CollectionsPage: React.FC<CollectionsPageProps> = ({ navigate }) =>
             {detailTab === 'orders' && (
               <div className="space-y-2">
                 {detailCourierSummary.delivered_cod_orders.length === 0 ? (
-                  <div className="py-8 text-center text-xs text-slate-500">
+                  <div className="py-8 text-center text-xs text-slate-500 font-medium">
                     {t.noDeliveredCodOrders || 'لا توجد شحنات مسلمة بمبالغ تحصيل مسجلة لهذا المندوب.'}
                   </div>
                 ) : (
@@ -1139,7 +1139,7 @@ export const CollectionsPage: React.FC<CollectionsPageProps> = ({ navigate }) =>
                   const courierSettlements = settlements.filter(s => s.courier_id === detailCourierSummary.courier_id);
                   if (courierSettlements.length === 0) {
                     return (
-                      <div className="py-8 text-center text-xs text-slate-500">
+                      <div className="py-8 text-center text-xs text-slate-500 font-medium">
                         {t.neverSettled || 'لا توجد تسويات سابقة مسجلة لهذا المندوب.'}
                       </div>
                     );
@@ -1175,7 +1175,7 @@ export const CollectionsPage: React.FC<CollectionsPageProps> = ({ navigate }) =>
                               <td className="py-2.5 px-3 text-slate-700">
                                 {item.settled_by}
                               </td>
-                              <td className="py-2.5 px-3 text-slate-500 text-[11px]">
+                              <td className="py-2.5 px-3 text-slate-500 font-medium text-[11px]">
                                 {new Date(item.created_at).toLocaleDateString('ar-EG')}
                               </td>
                             </tr>
@@ -1198,7 +1198,7 @@ export const CollectionsPage: React.FC<CollectionsPageProps> = ({ navigate }) =>
                       setIsDetailsModalOpen(false);
                       handleOpenSettleModal(detailCourierSummary);
                     }}
-                    className="flex items-center gap-1.5 px-4 py-2 text-xs font-bold text-white bg-blue-600 hover:bg-blue-700 rounded-xl transition-colors cursor-pointer"
+                    className="flex items-center gap-1.5 px-4 py-2 text-xs font-bold text-white bg-[#2563EB] hover:bg-[#1D4ED8] shadow-[0_4px_12px_rgba(37,99,235,0.2)] hover:shadow-[0_4px_16px_rgba(37,99,235,0.3)] hover:-translate-y-0.5 transition-all duration-200 rounded-xl transition-colors cursor-pointer"
                   >
                     <Coins className="w-4 h-4" />
                     <span>{t.settleCollectionsButton || 'تسوية التحصيلات الآن'}</span>
@@ -1217,7 +1217,7 @@ export const CollectionsPage: React.FC<CollectionsPageProps> = ({ navigate }) =>
                   }}
                   className="flex items-center gap-1 px-3 py-2 text-xs font-bold text-slate-700 bg-slate-100 hover:bg-slate-200 border border-slate-200 rounded-xl transition-colors cursor-pointer"
                 >
-                  <Printer className="w-4 h-4 text-slate-500" />
+                  <Printer className="w-4 h-4 text-slate-500 font-medium" />
                   <span>طباعة كشف المديونية</span>
                 </button>
               </div>

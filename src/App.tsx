@@ -7,6 +7,7 @@ import { usePlatformTracker } from './utils/platformTracker';
 import { Header } from './components/common/Header';
 import { Sidebar } from './components/common/Sidebar';
 import { AdminRouteGuard } from './components/auth/AdminRouteGuard';
+import { PermissionGuard } from './components/auth/PermissionGuard';
 import { CourierRouteGuard } from './components/auth/CourierRouteGuard';
 import { ErrorBoundary } from './components/common/ErrorBoundary';
 import { safeFetchJson } from './utils/apiClient';
@@ -30,6 +31,7 @@ import { MaintenanceModeView } from './components/MaintenanceModeView';
 
 // Regular Shipping Company & Courier Pages
 import { LandingPage } from './pages/LandingPage';
+import { PricingPage } from './pages/public/PricingPage';
 import { RegisterCompanyPage } from './pages/auth/RegisterCompanyPage';
 import { AdminLoginPage } from './pages/auth/AdminLoginPage';
 import { CourierLoginPage } from './pages/auth/CourierLoginPage';
@@ -39,13 +41,16 @@ import { AdminDashboardPage } from './pages/admin/AdminDashboardPage';
 import { MerchantsPage } from './pages/admin/MerchantsPage';
 import { CouriersPage } from './pages/admin/CouriersPage';
 import { OrdersFoundationPage } from './pages/admin/OrdersFoundationPage';
+import { ShipmentImportsPage } from './pages/admin/ShipmentImportsPage';
 import { ReturnsPage } from './pages/admin/ReturnsPage';
 import { ReportsPage } from './pages/admin/ReportsPage';
 import { ActivityLogPage } from './pages/admin/ActivityLogPage';
+import { EmployeesPage } from './pages/admin/EmployeesPage';
 import { CollectionsPage } from './pages/admin/CollectionsPage';
 import { SettingsPage } from './pages/admin/SettingsPage';
 import { CourierDashboardPage } from './pages/courier/CourierDashboardPage';
 import { CourierOrdersPage } from './pages/courier/CourierOrdersPage';
+import { CourierQRHandler } from './pages/courier/CourierQRHandler';
 import { CourierOrderDetailPage } from './pages/courier/CourierOrderDetailPage';
 
 const AppRouter: React.FC = () => {
@@ -172,8 +177,8 @@ const AppRouter: React.FC = () => {
     return (
       <div className="min-h-screen bg-slate-50 flex items-center justify-center">
         <div className="flex flex-col items-center gap-3">
-          <div className="w-10 h-10 border-3 border-blue-600 border-t-transparent rounded-full animate-spin" />
-          <span className="text-xs font-bold text-slate-500">جاري تحميل نظام Delixa...</span>
+          <div className="w-10 h-10 border-3 border-blue-600 border-t-transparent rounded-xl animate-spin" />
+          <span className="text-xs font-bold text-slate-500 font-medium">جاري تحميل نظام Delixa...</span>
         </div>
       </div>
     );
@@ -198,9 +203,12 @@ const AppRouter: React.FC = () => {
     return <CustomerShipmentPage token="" navigate={navigate} />;
   }
 
-  // 2. Landing & Registration Pages
+  // 2. Landing, Pricing & Registration Pages
   if (currentPath === '/' || currentPath === '') {
     return <LandingPage navigate={navigate} />;
+  }
+  if (currentPath === '/pricing') {
+    return <PricingPage navigate={navigate} />;
   }
   if (currentPath === '/register' || currentPath === '/register-company') {
     return <RegisterCompanyPage navigate={navigate} />;
@@ -240,25 +248,41 @@ const AppRouter: React.FC = () => {
           {/* Admin Routes with Strict AdminRouteGuard */}
           {(currentPath === '/dashboard' || currentPath === '/admin/dashboard' || currentPath === '/admin') && (
             <AdminRouteGuard navigate={navigate}>
-              <AdminDashboardPage navigate={navigate} />
+              <PermissionGuard permission="dashboard.view">
+                <AdminDashboardPage navigate={navigate} />
+              </PermissionGuard>
             </AdminRouteGuard>
           )}
 
           {(currentPath === '/merchants' || currentPath === '/admin/merchants') && (
             <AdminRouteGuard navigate={navigate}>
-              <MerchantsPage />
+              <PermissionGuard permission={["merchants.view", "merchant_settlements.view"]}>
+                <MerchantsPage />
+              </PermissionGuard>
             </AdminRouteGuard>
           )}
 
           {(currentPath === '/couriers' || currentPath === '/admin/couriers') && (
             <AdminRouteGuard navigate={navigate}>
-              <CouriersPage />
+              <PermissionGuard permission="couriers.view">
+                <CouriersPage />
+              </PermissionGuard>
             </AdminRouteGuard>
           )}
 
           {(currentPath === '/orders' || currentPath === '/admin/orders') && (
             <AdminRouteGuard navigate={navigate}>
-              <OrdersFoundationPage />
+              <PermissionGuard permission="orders.view">
+                <OrdersFoundationPage />
+              </PermissionGuard>
+            </AdminRouteGuard>
+          )}
+
+          {(currentPath === '/shipment-imports' || currentPath === '/admin/shipment-imports') && (
+            <AdminRouteGuard navigate={navigate}>
+              <PermissionGuard permission="orders.create">
+                <ShipmentImportsPage />
+              </PermissionGuard>
             </AdminRouteGuard>
           )}
 
@@ -276,35 +300,61 @@ const AppRouter: React.FC = () => {
 
           {(currentPath === '/collections' || currentPath === '/admin/collections') && (
             <AdminRouteGuard navigate={navigate}>
-              <CollectionsPage navigate={navigate} />
+              <PermissionGuard permission="courier_settlements.view">
+                <CollectionsPage navigate={navigate} />
+              </PermissionGuard>
             </AdminRouteGuard>
           )}
 
           {(currentPath === '/returns' || currentPath === '/admin/returns') && (
             <AdminRouteGuard navigate={navigate}>
-              <ReturnsPage />
+              <PermissionGuard permission="returns.view">
+                <ReturnsPage />
+              </PermissionGuard>
             </AdminRouteGuard>
           )}
 
           {(currentPath === '/reports' || currentPath === '/admin/reports') && (
             <AdminRouteGuard navigate={navigate}>
-              <ReportsPage />
+              <PermissionGuard permission="reports.view">
+                <ReportsPage />
+              </PermissionGuard>
             </AdminRouteGuard>
           )}
 
           {(currentPath === '/activity' || currentPath === '/admin/activity') && (
             <AdminRouteGuard navigate={navigate}>
-              <ActivityLogPage navigate={navigate} />
+              <PermissionGuard permission="company_settings.view">
+                <ActivityLogPage navigate={navigate} />
+              </PermissionGuard>
             </AdminRouteGuard>
           )}
 
           {(currentPath === '/settings' || currentPath === '/admin/settings') && (
             <AdminRouteGuard navigate={navigate}>
-              <SettingsPage />
+              <PermissionGuard permission="company_settings.view">
+                <SettingsPage />
+              </PermissionGuard>
+            </AdminRouteGuard>
+          )}
+          {(currentPath === '/employees' || currentPath === '/admin/employees') && (
+            <AdminRouteGuard navigate={navigate}>
+              <PermissionGuard permission="employees.view">
+                <EmployeesPage />
+              </PermissionGuard>
             </AdminRouteGuard>
           )}
 
           {/* Courier Routes with Strict CourierRouteGuard */}
+          {currentPath.startsWith('/courier/qr/') && (
+            <CourierRouteGuard navigate={navigate}>
+              <CourierQRHandler
+                token={currentPath.replace('/courier/qr/', '').split('?')[0]}
+                navigate={navigate}
+              />
+            </CourierRouteGuard>
+          )}
+  
           {(currentPath === '/courier/dashboard' || currentPath === '/courier') && (
             <CourierRouteGuard navigate={navigate}>
               <CourierDashboardPage navigate={navigate} />
@@ -319,7 +369,7 @@ const AppRouter: React.FC = () => {
 
           {currentPath === '/courier/returns' && (
             <CourierRouteGuard navigate={navigate}>
-              <ReturnsPage />
+              <CourierDashboardPage navigate={navigate} />
             </CourierRouteGuard>
           )}
 
@@ -336,6 +386,7 @@ const AppRouter: React.FC = () => {
           {![
             '/dashboard', '/admin/dashboard', '/admin',
             '/orders', '/admin/orders',
+            '/shipment-imports', '/admin/shipment-imports',
             '/merchants', '/admin/merchants',
             '/couriers', '/admin/couriers',
             '/collections', '/admin/collections',
@@ -343,6 +394,7 @@ const AppRouter: React.FC = () => {
             '/reports', '/admin/reports',
             '/activity', '/admin/activity',
             '/settings', '/admin/settings',
+            '/employees', '/admin/employees',
             '/courier', '/courier/dashboard',
             '/courier/orders', '/courier/returns'
           ].includes(currentPath) &&
@@ -351,10 +403,10 @@ const AppRouter: React.FC = () => {
             !currentPath.startsWith('/courier/orders/') && (
               <div className="min-h-[50vh] flex flex-col items-center justify-center text-center p-8 bg-white border border-slate-200 rounded-2xl">
                 <h2 className="text-xl font-bold text-slate-800 mb-2">الصفحة المطلوبة غير موجودة</h2>
-                <p className="text-sm text-slate-500 mb-6">لم يتم العثور على المسار: <code className="bg-slate-100 px-2 py-1 rounded text-blue-600">{currentPath}</code></p>
+                <p className="text-sm text-slate-500 font-medium mb-6">لم يتم العثور على المسار: <code className="bg-slate-100 px-2 py-1 rounded text-blue-600">{currentPath}</code></p>
                 <button
                   onClick={() => navigate(adminSession ? '/admin/dashboard' : courierSession ? '/courier/dashboard' : '/')}
-                  className="px-6 py-2.5 bg-blue-600 hover:bg-blue-700 text-white rounded-xl text-xs font-bold transition shadow-sm"
+                  className="px-6 py-2.5 bg-[#2563EB] hover:bg-[#1D4ED8] shadow-[0_4px_12px_rgba(37,99,235,0.2)] hover:shadow-[0_4px_16px_rgba(37,99,235,0.3)] hover:-translate-y-0.5 transition-all duration-200 text-white rounded-xl text-xs font-bold transition shadow-sm"
                 >
                   العودة إلى لوحة التحكم
                 </button>

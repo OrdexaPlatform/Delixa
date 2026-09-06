@@ -90,7 +90,7 @@ export const GlobalSearchModal: React.FC<GlobalSearchModalProps> = ({ isOpen, on
       case 'payment':
         return <DollarSign className="w-4 h-4 text-rose-600" />;
       default:
-        return <Search className="w-4 h-4 text-slate-500" />;
+        return <Search className="w-4 h-4 text-slate-500 font-medium" />;
     }
   };
 
@@ -138,7 +138,7 @@ export const GlobalSearchModal: React.FC<GlobalSearchModalProps> = ({ isOpen, on
           <button
             id="close-search-btn"
             onClick={onClose}
-            className="text-xs font-medium px-2 py-1 bg-slate-100 hover:bg-slate-200 text-slate-600 rounded-md"
+            className="text-xs font-medium px-2 py-1 bg-slate-100 hover:bg-slate-200 text-slate-600 rounded-lg"
           >
             ESC
           </button>
@@ -155,7 +155,7 @@ export const GlobalSearchModal: React.FC<GlobalSearchModalProps> = ({ isOpen, on
               جاري البحث...
             </div>
           ) : results.length === 0 ? (
-            <div className="p-8 text-center text-slate-500 text-sm">
+            <div className="p-8 text-center text-slate-500 font-medium text-sm">
               لم يتم العثور على أي نتائج مطابقة لـ &quot;{query}&quot;
             </div>
           ) : (
@@ -167,12 +167,12 @@ export const GlobalSearchModal: React.FC<GlobalSearchModalProps> = ({ isOpen, on
                   className="w-full flex items-center justify-between p-3 rounded-xl hover:bg-slate-50 text-right transition border border-transparent hover:border-slate-100"
                 >
                   <div className="flex items-center gap-3">
-                    <div className="p-2 rounded-lg bg-slate-100">
+                    <div className="p-2 rounded-xl bg-slate-100">
                       {getTypeIcon(item.type)}
                     </div>
                     <div>
                       <div className="font-semibold text-sm text-slate-900">{item.title}</div>
-                      <div className="text-xs text-slate-500">{item.subtitle}</div>
+                      <div className="text-xs text-slate-500 font-medium">{item.subtitle}</div>
                     </div>
                   </div>
                   <div className="flex items-center gap-2">

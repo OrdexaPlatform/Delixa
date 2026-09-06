@@ -4,6 +4,7 @@ import { useLanguage } from '../../contexts/LanguageContext';
 import { useToast } from '../../contexts/ToastContext';
 import { BadgeCheck, Lock, ArrowLeft, ArrowRight, UserCheck, Sparkles, Building2 } from 'lucide-react';
 import { DelixaLogo } from '../../components/common/DelixaLogo';
+import { PWAInstallButton } from '../../components/common/PWAInstallButton';
 
 interface CourierLoginPageProps {
   navigate: (path: string) => void;
@@ -22,6 +23,9 @@ export const CourierLoginPage: React.FC<CourierLoginPageProps> = ({ navigate }) 
 
   const ArrowIcon = isRTL ? ArrowLeft : ArrowRight;
 
+  const queryParams = new URLSearchParams(window.location.search);
+  const redirectPath = queryParams.get('redirect') || '/courier/dashboard';
+
   const handleCourierLogin = async (e: React.FormEvent) => {
     e.preventDefault();
     setError(null);
@@ -37,7 +41,7 @@ export const CourierLoginPage: React.FC<CourierLoginPageProps> = ({ navigate }) 
 
     if (res.success) {
       showToast('success', 'مرحباً بك يا بطل!', 'تم تسجيل دخول المندوب بنجاح');
-      navigate('/courier/dashboard');
+      navigate(redirectPath);
     } else {
       setError(res.error || 'كود الموظف أو كلمة المرور غير صحيحة');
       showToast('error', 'فشل تسجيل الدخول', res.error);
@@ -51,7 +55,7 @@ export const CourierLoginPage: React.FC<CourierLoginPageProps> = ({ navigate }) 
     setDemoLoading(null);
     if (res.success) {
       showToast('success', `مرحباً ${name}!`, `تم فتح حساب المندوب التجريبي (${empId})`);
-      navigate('/courier/dashboard');
+      navigate(redirectPath);
     } else {
       setError(res.error || 'فشل فتح حساب المندوب التجريبي');
     }
@@ -68,7 +72,7 @@ export const CourierLoginPage: React.FC<CourierLoginPageProps> = ({ navigate }) 
         <h1 className="text-2xl font-black text-slate-900 tracking-tight">
           {t.courierLoginTitle}
         </h1>
-        <p className="mt-1 text-xs sm:text-sm text-slate-500">
+        <p className="mt-1 text-xs sm:text-sm text-slate-500 font-medium">
           {t.courierLoginSubtitle}
         </p>
       </div>
@@ -78,7 +82,7 @@ export const CourierLoginPage: React.FC<CourierLoginPageProps> = ({ navigate }) 
           
           {error && (
             <div className="mb-5 p-3.5 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs font-bold flex items-center gap-2">
-              <span className="w-2 h-2 rounded-full bg-rose-600 shrink-0" />
+              <span className="w-2 h-2 rounded-xl bg-rose-600 shrink-0" />
               <span>{error}</span>
             </div>
           )}
@@ -134,7 +138,7 @@ export const CourierLoginPage: React.FC<CourierLoginPageProps> = ({ navigate }) 
               className="w-full flex items-center justify-center gap-2 py-3 px-4 rounded-xl text-sm font-bold text-white bg-emerald-600 hover:bg-emerald-700 active:scale-[0.99] shadow-md shadow-emerald-500/20 disabled:opacity-50 transition-all cursor-pointer min-h-[46px]"
             >
               {loading ? (
-                <div className="w-5 h-5 border-2 border-white border-t-transparent rounded-full animate-spin" />
+                <div className="w-5 h-5 border-2 border-white border-t-transparent rounded-xl animate-spin" />
               ) : (
                 <>
                   <span>تسجيل دخول المندوب</span>
@@ -170,7 +174,7 @@ export const CourierLoginPage: React.FC<CourierLoginPageProps> = ({ navigate }) 
                     خط سير المعادي ودار السلام (شحنات جاهزة للتسليم)
                   </p>
                 </div>
-                <span className="text-[11px] font-bold text-emerald-700 bg-white px-2.5 py-1 rounded-lg border border-emerald-200">
+                <span className="text-[11px] font-bold text-emerald-700 bg-white px-2.5 py-1 rounded-xl border border-emerald-200">
                   {demoLoading === 'CR-101' ? 'جاري الدخول...' : 'دخول ←'}
                 </span>
               </button>
@@ -191,15 +195,17 @@ export const CourierLoginPage: React.FC<CourierLoginPageProps> = ({ navigate }) 
                     خط سير مدينة نصر والتجمع الخامس
                   </p>
                 </div>
-                <span className="text-[11px] font-bold text-emerald-700 bg-white px-2.5 py-1 rounded-lg border border-emerald-200">
+                <span className="text-[11px] font-bold text-emerald-700 bg-white px-2.5 py-1 rounded-xl border border-emerald-200">
                   {demoLoading === 'CR-102' ? 'جاري الدخول...' : 'دخول ←'}
                 </span>
               </button>
             </div>
           </div>
 
+          <PWAInstallButton />
+
           {/* Footer Back Link */}
-          <div className="mt-6 pt-4 border-t border-slate-100 flex items-center justify-between text-xs text-slate-500">
+          <div className="mt-6 pt-4 border-t border-slate-100 flex items-center justify-between text-xs text-slate-500 font-medium">
             <button
               onClick={() => navigate('/login')}
               className="text-blue-700 hover:text-blue-800 font-bold hover:underline cursor-pointer flex items-center gap-1"

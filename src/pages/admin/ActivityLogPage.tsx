@@ -137,28 +137,28 @@ export const ActivityLogPage: React.FC<ActivityLogPageProps> = ({ navigate }) =>
     switch (actor) {
       case 'admin':
         return (
-          <span className="inline-flex items-center gap-1 text-[11px] font-bold text-blue-700 bg-blue-50 px-2 py-0.5 rounded-md border border-blue-200">
+          <span className="inline-flex items-center gap-1 text-[11px] font-bold text-blue-700 bg-blue-50 px-2 py-0.5 rounded-lg border border-blue-200">
             <ShieldCheck className="w-3 h-3 text-blue-600" />
             <span>الإدارة {actorName ? `(${actorName})` : ''}</span>
           </span>
         );
       case 'courier':
         return (
-          <span className="inline-flex items-center gap-1 text-[11px] font-bold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-md border border-emerald-200">
+          <span className="inline-flex items-center gap-1 text-[11px] font-bold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-lg border border-emerald-200">
             <Truck className="w-3 h-3 text-emerald-600" />
             <span>المندوب {actorName ? `(${actorName})` : ''}</span>
           </span>
         );
       case 'customer':
         return (
-          <span className="inline-flex items-center gap-1 text-[11px] font-bold text-purple-700 bg-purple-50 px-2 py-0.5 rounded-md border border-purple-200">
+          <span className="inline-flex items-center gap-1 text-[11px] font-bold text-purple-700 bg-purple-50 px-2 py-0.5 rounded-lg border border-purple-200">
             <User className="w-3 h-3 text-purple-600" />
             <span>العميل</span>
           </span>
         );
       default:
         return (
-          <span className="inline-flex items-center gap-1 text-[11px] font-medium text-slate-600 bg-slate-100 px-2 py-0.5 rounded-md">
+          <span className="inline-flex items-center gap-1 text-[11px] font-medium text-slate-600 bg-slate-100 px-2 py-0.5 rounded-lg">
             النظام
           </span>
         );
@@ -176,11 +176,11 @@ export const ActivityLogPage: React.FC<ActivityLogPageProps> = ({ navigate }) =>
               <History className="w-6 h-6 text-indigo-600" />
               <span>سجل النشاطات وتدقيق العمليات (Audit Trail)</span>
             </h1>
-            <span className="px-2.5 py-0.5 text-xs font-bold bg-indigo-50 text-indigo-700 border border-indigo-200 rounded-md">
+            <span className="px-2.5 py-0.5 text-xs font-bold bg-indigo-50 text-indigo-700 border border-indigo-200 rounded-lg">
               Live Event Stream
             </span>
           </div>
-          <p className="text-xs sm:text-sm text-slate-500 mt-1">
+          <p className="text-xs sm:text-sm text-slate-500 font-medium mt-1">
             سجل دقيق ومفصل لجميع الأحداث، التغييرات، إسنادات المناديب واستجابات العملاء الفورية.
           </p>
         </div>
@@ -314,7 +314,7 @@ export const ActivityLogPage: React.FC<ActivityLogPageProps> = ({ navigate }) =>
         <div className="overflow-x-auto">
           <table className="w-full text-start text-xs">
             <thead>
-              <tr className="border-b border-slate-200 bg-slate-50/50 text-slate-500 text-[11px] font-bold">
+              <tr className="border-b border-slate-200 bg-slate-50 text-slate-500 font-medium text-[11px] font-bold">
                 <th className="p-3 text-start">الوقت والتاريخ</th>
                 <th className="p-3 text-start">الطرف المنفذ</th>
                 <th className="p-3 text-start">نوع الحدث</th>
@@ -360,7 +360,7 @@ export const ActivityLogPage: React.FC<ActivityLogPageProps> = ({ navigate }) =>
 
                       {/* Event Type Badge */}
                       <td className="p-3 whitespace-nowrap">
-                        <span className={`inline-block px-2.5 py-0.5 rounded-full text-[10px] font-bold ${badge.bg}`}>
+                        <span className={`inline-block px-2.5 py-0.5 rounded-xl text-[10px] font-bold ${badge.bg}`}>
                           {badge.label}
                         </span>
                       </td>

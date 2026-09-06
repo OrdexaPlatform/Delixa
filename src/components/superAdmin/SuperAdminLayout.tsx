@@ -116,7 +116,7 @@ export const SuperAdminLayout: React.FC<SuperAdminLayoutProps> = ({
       path: '/super-admin/online',
       icon: Radio,
       badge: onlineCount > 0 ? `${onlineCount} نشطة` : undefined,
-      badgeColor: 'bg-emerald-500 text-white',
+      badgeColor: 'bg-emerald-500 text-slate-900',
     },
     {
       id: 'nav-analytics',
@@ -166,7 +166,7 @@ export const SuperAdminLayout: React.FC<SuperAdminLayoutProps> = ({
   };
 
   return (
-    <div id="super-admin-root" className="min-h-screen bg-slate-950 text-slate-100 font-sans flex flex-col antialiased selection:bg-blue-600 selection:text-white" dir="rtl">
+    <div id="super-admin-root" className="min-h-screen bg-slate-50 text-slate-900 font-sans flex flex-col antialiased selection:bg-blue-600 selection:text-slate-900" dir="rtl">
       {/* Maintenance Mode Alert Banner */}
       {maintenanceMode && (
         <div id="super-admin-maintenance-banner" className="bg-amber-500 text-slate-950 px-4 py-2 text-xs font-bold flex items-center justify-between shadow-md z-50">
@@ -184,12 +184,12 @@ export const SuperAdminLayout: React.FC<SuperAdminLayoutProps> = ({
       )}
 
       {/* Main Topbar */}
-      <header id="super-admin-header" className="h-16 bg-slate-900 border-b border-slate-800 flex items-center justify-between px-4 lg:px-6 sticky top-0 z-40">
+      <header id="super-admin-header" className="h-16 bg-white border-b border-slate-200 flex items-center justify-between px-4 lg:px-6 sticky top-0 z-40">
         <div className="flex items-center gap-4">
           <button
             id="super-admin-mobile-toggle"
             onClick={() => setMobileOpen(!mobileOpen)}
-            className="lg:hidden p-2 text-slate-400 hover:text-white hover:bg-slate-800 rounded-lg"
+            className="lg:hidden p-2 text-slate-500 hover:text-slate-900 hover:bg-slate-100 rounded-xl"
           >
             {mobileOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
           </button>
@@ -205,11 +205,11 @@ export const SuperAdminLayout: React.FC<SuperAdminLayoutProps> = ({
           <button
             id="super-admin-search-trigger"
             onClick={() => setSearchOpen(true)}
-            className="hidden sm:flex items-center gap-3 bg-slate-800/80 hover:bg-slate-800 text-slate-300 px-3.5 py-1.5 rounded-xl border border-slate-700/60 text-xs transition"
+            className="hidden sm:flex items-center gap-3 bg-slate-100/80 hover:bg-slate-100 text-slate-700 px-3.5 py-1.5 rounded-xl border border-slate-200/60 text-xs transition"
           >
-            <Search className="w-3.5 h-3.5 text-slate-400" />
-            <span className="text-slate-400">بحث عام في المنصة...</span>
-            <kbd className="text-[10px] bg-slate-900 px-1.5 py-0.5 rounded border border-slate-700 text-slate-400">
+            <Search className="w-3.5 h-3.5 text-slate-500" />
+            <span className="text-slate-500">بحث عام في المنصة...</span>
+            <kbd className="text-[10px] bg-white px-1.5 py-0.5 rounded border border-slate-200 text-slate-500">
               Ctrl+K
             </kbd>
           </button>
@@ -217,7 +217,7 @@ export const SuperAdminLayout: React.FC<SuperAdminLayoutProps> = ({
           <button
             id="super-admin-search-trigger-mobile"
             onClick={() => setSearchOpen(true)}
-            className="sm:hidden p-2 bg-slate-800 text-slate-300 rounded-lg border border-slate-700"
+            className="sm:hidden p-2 bg-slate-100 text-slate-700 rounded-xl border border-slate-200"
           >
             <Search className="w-4 h-4" />
           </button>
@@ -226,11 +226,11 @@ export const SuperAdminLayout: React.FC<SuperAdminLayoutProps> = ({
           <button
             id="super-admin-live-pulse-btn"
             onClick={() => onNavigate('/super-admin/online')}
-            className="flex items-center gap-2 bg-emerald-950/40 border border-emerald-800/50 text-emerald-400 px-3 py-1.5 rounded-xl text-xs font-semibold hover:bg-emerald-950/70 transition"
+            className="flex items-center gap-2 bg-emerald-950/40 border border-emerald-800/50 text-emerald-600 px-3 py-1.5 rounded-xl text-xs font-semibold hover:bg-emerald-950/70 transition"
           >
             <span className="relative flex h-2 w-2">
-              <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
-              <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-500"></span>
+              <span className="animate-ping absolute inline-flex h-full w-full rounded-xl bg-emerald-400 opacity-75"></span>
+              <span className="relative inline-flex rounded-xl h-2 w-2 bg-emerald-500"></span>
             </span>
             <span>{onlineCount} متصل</span>
           </button>
@@ -242,7 +242,7 @@ export const SuperAdminLayout: React.FC<SuperAdminLayoutProps> = ({
             target="_blank"
             rel="noopener noreferrer"
             title="فتح الواجهة العامة للمنصة في تبويب جديد"
-            className="hidden md:flex items-center gap-1.5 text-xs text-slate-400 hover:text-slate-200 px-2.5 py-1.5 rounded-lg hover:bg-slate-800/60 transition"
+            className="hidden md:flex items-center gap-1.5 text-xs text-slate-500 hover:text-slate-800 px-2.5 py-1.5 rounded-xl hover:bg-slate-100/60 transition"
           >
             <span>عرض المنصة</span>
             <ExternalLink className="w-3.5 h-3.5" />
@@ -253,35 +253,35 @@ export const SuperAdminLayout: React.FC<SuperAdminLayoutProps> = ({
             <button
               id="super-admin-profile-btn"
               onClick={() => setProfileDropdownOpen(!profileDropdownOpen)}
-              className="flex items-center gap-2.5 p-1.5 rounded-xl hover:bg-slate-800 text-right transition"
+              className="flex items-center gap-2.5 p-1.5 rounded-xl hover:bg-slate-100 text-right transition"
             >
-              <div className="w-8 h-8 rounded-lg bg-blue-600/20 border border-blue-500/30 flex items-center justify-center text-blue-400 font-bold text-sm">
-                <Shield className="w-4 h-4 text-blue-400" />
+              <div className="w-8 h-8 rounded-xl bg-blue-600/20 border border-blue-500/30 flex items-center justify-center text-blue-600 font-bold text-sm">
+                <Shield className="w-4 h-4 text-blue-600" />
               </div>
               <div className="hidden lg:block text-right">
-                <div className="text-xs font-bold text-white leading-tight">{admin?.full_name || 'مدير المنصة'}</div>
-                <div className="text-[10px] text-slate-400 leading-tight">{admin?.username}</div>
+                <div className="text-xs font-bold text-slate-900 leading-tight">{admin?.full_name || 'مدير المنصة'}</div>
+                <div className="text-[10px] text-slate-500 leading-tight">{admin?.username}</div>
               </div>
-              <ChevronDown className="w-3.5 h-3.5 text-slate-400 hidden sm:block" />
+              <ChevronDown className="w-3.5 h-3.5 text-slate-500 hidden sm:block" />
             </button>
 
             {profileDropdownOpen && (
               <div
                 id="super-admin-profile-menu"
-                className="absolute left-0 mt-2 w-56 bg-slate-900 rounded-xl shadow-2xl border border-slate-800 p-2 z-50 animate-in fade-in slide-in-from-top-2 duration-150"
+                className="absolute left-0 mt-2 w-56 bg-white rounded-xl shadow-2xl border border-slate-200 p-2 z-50 animate-in fade-in slide-in-from-top-2 duration-150"
               >
-                <div className="p-2 border-b border-slate-800 mb-1">
-                  <div className="text-xs font-bold text-white">{admin?.full_name}</div>
-                  <div className="text-[11px] text-blue-400 font-medium">{getRoleLabel(admin?.role)}</div>
+                <div className="p-2 border-b border-slate-200 mb-1">
+                  <div className="text-xs font-bold text-slate-900">{admin?.full_name}</div>
+                  <div className="text-[11px] text-blue-600 font-medium">{getRoleLabel(admin?.role)}</div>
                 </div>
                 <button
                   onClick={() => {
                     setProfileDropdownOpen(false);
                     onNavigate('/super-admin/settings');
                   }}
-                  className="w-full flex items-center gap-2 px-3 py-2 rounded-lg text-xs text-slate-300 hover:bg-slate-800 text-right transition"
+                  className="w-full flex items-center gap-2 px-3 py-2 rounded-xl text-xs text-slate-700 hover:bg-slate-100 text-right transition"
                 >
-                  <Settings className="w-3.5 h-3.5 text-slate-400" />
+                  <Settings className="w-3.5 h-3.5 text-slate-500" />
                   <span>إعدادات الحساب والمنصة</span>
                 </button>
                 <button
@@ -290,9 +290,9 @@ export const SuperAdminLayout: React.FC<SuperAdminLayoutProps> = ({
                     await logout();
                     onNavigate('/super-admin/login');
                   }}
-                  className="w-full flex items-center gap-2 px-3 py-2 rounded-lg text-xs text-rose-400 hover:bg-rose-950/40 text-right transition mt-1"
+                  className="w-full flex items-center gap-2 px-3 py-2 rounded-xl text-xs text-rose-600 hover:bg-rose-950/40 text-right transition mt-1"
                 >
-                  <LogOut className="w-3.5 h-3.5 text-rose-400" />
+                  <LogOut className="w-3.5 h-3.5 text-rose-600" />
                   <span>تسجيل الخروج</span>
                 </button>
               </div>
@@ -306,12 +306,12 @@ export const SuperAdminLayout: React.FC<SuperAdminLayoutProps> = ({
         {/* Sidebar Navigation */}
         <aside
           id="super-admin-sidebar"
-          className={`fixed lg:static inset-y-0 right-0 z-40 w-64 bg-slate-900/95 lg:bg-slate-900 border-l border-slate-800 flex flex-col transition-transform duration-200 ease-in-out ${
+          className={`fixed lg:static inset-y-0 right-0 z-40 w-64 bg-white/95 lg:bg-white border-l border-slate-200 flex flex-col transition-transform duration-200 ease-in-out ${
             mobileOpen ? 'translate-x-0' : 'translate-x-full lg:translate-x-0'
           }`}
         >
           <div className="p-4 flex-1 overflow-y-auto space-y-1">
-            <div className="text-[10px] font-bold text-slate-500 uppercase tracking-wider px-3 mb-2">
+            <div className="text-[10px] font-bold text-slate-500 font-medium uppercase tracking-wider px-3 mb-2">
               القائمة الرئيسية
             </div>
             {navItems.map((item) => {
@@ -327,16 +327,16 @@ export const SuperAdminLayout: React.FC<SuperAdminLayoutProps> = ({
                   }}
                   className={`w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-xs font-semibold transition text-right ${
                     isActive
-                      ? 'bg-blue-600 text-white shadow-lg shadow-blue-600/30'
-                      : 'text-slate-400 hover:text-white hover:bg-slate-800/80'
+                      ? 'bg-blue-600 text-slate-900 shadow-lg shadow-blue-600/30'
+                      : 'text-slate-500 hover:text-slate-900 hover:bg-slate-100/80'
                   }`}
                 >
                   <div className="flex items-center gap-3">
-                    <Icon className={`w-4 h-4 ${isActive ? 'text-white' : 'text-slate-400'}`} />
+                    <Icon className={`w-4 h-4 ${isActive ? 'text-slate-900' : 'text-slate-500'}`} />
                     <span>{item.label}</span>
                   </div>
                   {item.badge && (
-                    <span className={`text-[10px] px-2 py-0.5 rounded-full font-bold ${item.badgeColor || 'bg-slate-800 text-slate-300'}`}>
+                    <span className={`text-[10px] px-2 py-0.5 rounded-xl font-bold ${item.badgeColor || 'bg-slate-100 text-slate-700'}`}>
                       {item.badge}
                     </span>
                   )}
@@ -346,14 +346,14 @@ export const SuperAdminLayout: React.FC<SuperAdminLayoutProps> = ({
           </div>
 
           {/* Sidebar Footer */}
-          <div className="p-4 border-t border-slate-800 bg-slate-950/40">
+          <div className="p-4 border-t border-slate-200 bg-slate-50/40">
             <button
               id="super-admin-logout-sidebar-btn"
               onClick={async () => {
                 await logout();
                 onNavigate('/super-admin/login');
               }}
-              className="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-semibold text-rose-400 hover:bg-rose-950/30 transition text-right"
+              className="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-semibold text-rose-600 hover:bg-rose-950/30 transition text-right"
             >
               <LogOut className="w-4 h-4" />
               <span>تسجيل الخروج من المنصة</span>
@@ -366,12 +366,12 @@ export const SuperAdminLayout: React.FC<SuperAdminLayoutProps> = ({
           <div
             id="super-admin-mobile-backdrop"
             onClick={() => setMobileOpen(false)}
-            className="fixed inset-0 bg-slate-950/80 z-30 lg:hidden"
+            className="fixed inset-0 bg-slate-50/80 z-30 lg:hidden"
           />
         )}
 
         {/* Content Area */}
-        <main id="super-admin-main-content" className="flex-1 overflow-y-auto bg-slate-950 p-4 lg:p-8">
+        <main id="super-admin-main-content" className="flex-1 overflow-y-auto bg-slate-50 p-4 lg:p-8">
           <div className="max-w-7xl mx-auto space-y-6">
             {children}
           </div>

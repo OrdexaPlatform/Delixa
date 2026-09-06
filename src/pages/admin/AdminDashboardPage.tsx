@@ -108,7 +108,7 @@ export const AdminDashboardPage: React.FC<AdminDashboardPageProps> = ({ navigate
     return (
       <div className="min-h-[60vh] flex items-center justify-center">
         <div className="flex flex-col items-center gap-3">
-          <div className="w-10 h-10 border-4 border-blue-600 border-t-transparent rounded-full animate-spin" />
+          <div className="w-10 h-10 border-4 border-blue-600 border-t-transparent rounded-xl animate-spin" />
           <p className="text-sm font-semibold text-slate-600">جاري تحميل لوحة التحكم...</p>
         </div>
       </div>
@@ -144,15 +144,15 @@ export const AdminDashboardPage: React.FC<AdminDashboardPageProps> = ({ navigate
             <h1 className="text-xl sm:text-2xl font-black text-slate-900">
               {session.company.name}
             </h1>
-            <span className="px-2.5 py-0.5 text-xs font-bold bg-blue-50 text-blue-700 border border-blue-200 rounded-md">
+            <span className="px-2.5 py-0.5 text-xs font-bold bg-blue-50 text-blue-700 border border-blue-200 rounded-lg">
               {t.roleAdmin}
             </span>
-            <span className="px-2.5 py-0.5 text-[11px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200 rounded-md flex items-center gap-1">
+            <span className="px-2.5 py-0.5 text-[11px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200 rounded-lg flex items-center gap-1">
               <Shield className="w-3 h-3" />
               <span>مساحة معزولة Multi-Tenant</span>
             </span>
           </div>
-          <p className="text-xs sm:text-sm text-slate-500 mt-1">
+          <p className="text-xs sm:text-sm text-slate-500 font-medium mt-1">
             مرحباً {session.profile.full_name}، إليك نظرة تشغيلية شاملة وإحصائيات دقيقة لعمليات الشحن والتوصيل اليوم.
           </p>
         </div>
@@ -162,7 +162,7 @@ export const AdminDashboardPage: React.FC<AdminDashboardPageProps> = ({ navigate
           <button
             id="dash-create-order-btn"
             onClick={() => navigate('/orders')}
-            className="px-3.5 py-2 text-xs font-bold text-white bg-blue-600 hover:bg-blue-700 rounded-xl shadow-sm transition-colors flex items-center gap-1.5 cursor-pointer"
+            className="px-3.5 py-2 text-xs font-bold text-white bg-[#2563EB] hover:bg-[#1D4ED8] shadow-[0_4px_12px_rgba(37,99,235,0.2)] hover:shadow-[0_4px_16px_rgba(37,99,235,0.3)] hover:-translate-y-0.5 transition-all duration-200 rounded-xl shadow-sm transition-colors flex items-center gap-1.5 cursor-pointer"
           >
             <Plus className="w-4 h-4" />
             <span>{t.createOrderButton}</span>
@@ -216,7 +216,7 @@ export const AdminDashboardPage: React.FC<AdminDashboardPageProps> = ({ navigate
             <span className="text-2xl font-black text-slate-900 tracking-tight">
               {Number(metrics.outstandingCourierCollections ?? metrics.outstandingCollections ?? 0).toLocaleString()}
             </span>
-            <span className="text-xs font-bold text-slate-500">{t.currency}</span>
+            <span className="text-xs font-bold text-slate-500 font-medium">{t.currency}</span>
           </div>
           <div className="mt-2 text-xs text-amber-800 font-semibold flex items-center justify-between">
             <span>{metrics.couriersWithOutstandingCount ?? metrics.couriersWithDebtCount ?? 0} {t.couriersWithOutstanding || 'مندوب بحوزتهم نقدية'}</span>
@@ -231,7 +231,7 @@ export const AdminDashboardPage: React.FC<AdminDashboardPageProps> = ({ navigate
           className="bg-white p-5 rounded-2xl border border-slate-200 shadow-xs hover:border-blue-300 hover:shadow-md transition-all cursor-pointer group"
         >
           <div className="flex items-center justify-between">
-            <span className="text-xs font-bold text-slate-500">إجمالي الشحنات</span>
+            <span className="text-xs font-bold text-slate-500 font-medium">إجمالي الشحنات</span>
             <div className="p-2.5 rounded-xl bg-blue-50 text-blue-600 group-hover:scale-105 transition-transform">
               <Package className="w-5 h-5" />
             </div>
@@ -240,11 +240,11 @@ export const AdminDashboardPage: React.FC<AdminDashboardPageProps> = ({ navigate
             <span className="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight">
               {metrics.totalOrders ?? 0}
             </span>
-            <span className="text-xs font-bold px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200">
+            <span className="text-xs font-bold px-2 py-0.5 rounded-xl bg-emerald-50 text-emerald-700 border border-emerald-200">
               {metrics.deliverySuccessRate ?? 100}% تسليم
             </span>
           </div>
-          <div className="mt-2 text-xs text-slate-500 flex items-center justify-between">
+          <div className="mt-2 text-xs text-slate-500 font-medium flex items-center justify-between">
             <span>مسلّمة: {metrics.deliveredOrders ?? 0}</span>
             <span>متعثرة: {metrics.failedOrders ?? 0}</span>
           </div>
@@ -257,7 +257,7 @@ export const AdminDashboardPage: React.FC<AdminDashboardPageProps> = ({ navigate
           className="bg-white p-5 rounded-2xl border border-slate-200 shadow-xs hover:border-emerald-300 hover:shadow-md transition-all cursor-pointer group"
         >
           <div className="flex items-center justify-between">
-            <span className="text-xs font-bold text-slate-500">المبالغ المسلمة (COD)</span>
+            <span className="text-xs font-bold text-slate-500 font-medium">المبالغ المسلمة (COD)</span>
             <div className="p-2.5 rounded-xl bg-emerald-50 text-emerald-600 group-hover:scale-105 transition-transform">
               <DollarSign className="w-5 h-5" />
             </div>
@@ -265,10 +265,10 @@ export const AdminDashboardPage: React.FC<AdminDashboardPageProps> = ({ navigate
           <div className="mt-3 flex items-baseline justify-between">
             <span className="text-2xl font-extrabold text-emerald-700 tracking-tight">
               {Number(metrics.deliveredCodAmount ?? metrics.totalCodDelivered ?? 0).toLocaleString()}
-              <span className="text-xs font-bold text-slate-500 ms-1">{t.currency}</span>
+              <span className="text-xs font-bold text-slate-500 font-medium ms-1">{t.currency}</span>
             </span>
           </div>
-          <div className="mt-2 text-xs text-slate-500 flex items-center justify-between">
+          <div className="mt-2 text-xs text-slate-500 font-medium flex items-center justify-between">
             <span>إجمالي مستهدف: {Number(metrics.totalCodAmount ?? 0).toLocaleString()} {t.currency}</span>
           </div>
         </div>
@@ -280,7 +280,7 @@ export const AdminDashboardPage: React.FC<AdminDashboardPageProps> = ({ navigate
           className="bg-white p-5 rounded-2xl border border-slate-200 shadow-xs hover:border-amber-300 hover:shadow-md transition-all cursor-pointer group"
         >
           <div className="flex items-center justify-between">
-            <span className="text-xs font-bold text-slate-500">تأكيد استلام العملاء</span>
+            <span className="text-xs font-bold text-slate-500 font-medium">تأكيد استلام العملاء</span>
             <div className="p-2.5 rounded-xl bg-amber-50 text-amber-600 group-hover:scale-105 transition-transform">
               <CheckCheck className="w-5 h-5" />
             </div>
@@ -289,11 +289,11 @@ export const AdminDashboardPage: React.FC<AdminDashboardPageProps> = ({ navigate
             <span className="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight">
               {metrics.confirmationMetrics?.confirmationRate ?? 0}%
             </span>
-            <span className="text-xs font-bold px-2 py-0.5 rounded-full bg-blue-50 text-blue-700 border border-blue-200">
+            <span className="text-xs font-bold px-2 py-0.5 rounded-xl bg-blue-50 text-blue-700 border border-blue-200">
               {metrics.confirmationMetrics?.confirmed ?? 0} مؤكدة
             </span>
           </div>
-          <div className="mt-2 text-xs text-slate-500 flex items-center justify-between">
+          <div className="mt-2 text-xs text-slate-500 font-medium flex items-center justify-between">
             <span>تأجيل: {metrics.confirmationMetrics?.reschedule_requested ?? metrics.confirmationMetrics?.rescheduled ?? 0}</span>
             <span>إلغاء: {metrics.confirmationMetrics?.cancelled ?? 0}</span>
           </div>
@@ -306,7 +306,7 @@ export const AdminDashboardPage: React.FC<AdminDashboardPageProps> = ({ navigate
           className="bg-white p-5 rounded-2xl border border-slate-200 shadow-xs hover:border-purple-300 hover:shadow-md transition-all cursor-pointer group"
         >
           <div className="flex items-center justify-between">
-            <span className="text-xs font-bold text-slate-500">المرتجعات والمناديب</span>
+            <span className="text-xs font-bold text-slate-500 font-medium">المرتجعات والمناديب</span>
             <div className="p-2.5 rounded-xl bg-purple-50 text-purple-600 group-hover:scale-105 transition-transform">
               <RotateCcw className="w-5 h-5" />
             </div>
@@ -314,13 +314,13 @@ export const AdminDashboardPage: React.FC<AdminDashboardPageProps> = ({ navigate
           <div className="mt-3 flex items-baseline justify-between">
             <span className="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight">
               {metrics.totalReturns ?? 0}
-              <span className="text-xs font-medium text-slate-500 ms-1">مرتجع</span>
+              <span className="text-xs font-medium text-slate-500 font-medium ms-1">مرتجع</span>
             </span>
-            <span className="text-xs font-bold px-2 py-0.5 rounded-full bg-purple-50 text-purple-700 border border-purple-200">
+            <span className="text-xs font-bold px-2 py-0.5 rounded-xl bg-purple-50 text-purple-700 border border-purple-200">
               {metrics.activeReturns ?? 0} معلقة
             </span>
           </div>
-          <div className="mt-2 text-xs text-slate-500 flex items-center justify-between">
+          <div className="mt-2 text-xs text-slate-500 font-medium flex items-center justify-between">
             <span>المناديب: {metrics.activeCouriers ?? 0} / {metrics.totalCouriers ?? 0}</span>
             <span>متاجر: {metrics.activeMerchants ?? 0}</span>
           </div>
@@ -336,13 +336,13 @@ export const AdminDashboardPage: React.FC<AdminDashboardPageProps> = ({ navigate
               <Calendar className="w-4 h-4 text-blue-600" />
               <span>ملخص عمليات توصيل اليوم ({new Date().toLocaleDateString(isRTL ? 'ar-EG' : 'en-US', { weekday: 'long', month: 'short', day: 'numeric' })})</span>
             </h2>
-            <p className="text-xs text-slate-500 mt-0.5">
+            <p className="text-xs text-slate-500 font-medium mt-0.5">
               متابعة فورية ومباشرة لحركة التوزيع وتأكيدات العملاء لليوم الحالي
             </p>
           </div>
 
           <div className="flex items-center gap-2">
-            <span className="text-xs font-bold px-3 py-1 bg-blue-50 text-blue-800 rounded-lg border border-blue-200">
+            <span className="text-xs font-bold px-3 py-1 bg-blue-50 text-blue-800 rounded-xl border border-blue-200">
               مجدولة اليوم: {metrics.todayOverview?.totalScheduledToday ?? 0} شحنة
             </span>
             <button
@@ -359,7 +359,7 @@ export const AdminDashboardPage: React.FC<AdminDashboardPageProps> = ({ navigate
         <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
           
           <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-200 flex flex-col">
-            <span className="text-[11px] font-semibold text-slate-500">إجمالي شحنات اليوم</span>
+            <span className="text-[11px] font-semibold text-slate-500 font-medium">إجمالي شحنات اليوم</span>
             <span className="text-2xl font-black text-slate-900 mt-1">
               {metrics.todayOverview?.totalScheduledToday ?? 0}
             </span>
@@ -422,7 +422,7 @@ export const AdminDashboardPage: React.FC<AdminDashboardPageProps> = ({ navigate
                 <Truck className="w-4 h-4 text-emerald-600" />
                 <span>أداء المناديب اليوم وإجمالي التحصيلات (Couriers Performance)</span>
               </h2>
-              <p className="text-xs text-slate-500 mt-0.5">
+              <p className="text-xs text-slate-500 font-medium mt-0.5">
                 توزيع الشحنات، نسب الإنجاز والمبالغ المحصلة لكل مندوب
               </p>
             </div>
@@ -438,10 +438,10 @@ export const AdminDashboardPage: React.FC<AdminDashboardPageProps> = ({ navigate
           {(metrics.courierPerformance || []).length === 0 ? (
             <div className="text-center py-10 border border-dashed border-slate-200 rounded-xl bg-slate-50">
               <Users className="w-8 h-8 text-slate-300 mx-auto mb-2" />
-              <p className="text-xs text-slate-500 font-semibold">{t.noCouriersFound}</p>
+              <p className="text-xs text-slate-500 font-medium font-semibold">{t.noCouriersFound}</p>
               <button
                 onClick={() => navigate('/couriers')}
-                className="mt-3 px-3 py-1.5 bg-blue-600 text-white text-xs font-bold rounded-lg hover:bg-blue-700 transition-colors"
+                className="mt-3 px-3 py-1.5 bg-blue-600 text-white text-xs font-bold rounded-xl hover:bg-blue-700 transition-colors"
               >
                 {t.addCourierButton}
               </button>
@@ -482,7 +482,7 @@ export const AdminDashboardPage: React.FC<AdminDashboardPageProps> = ({ navigate
                       </td>
                       <td className="py-3 text-center">
                         <span
-                          className={`inline-block px-2 py-0.5 rounded-full text-[10px] font-bold ${
+                          className={`inline-block px-2 py-0.5 rounded-xl text-[10px] font-bold ${
                             (cp.successRate ?? 0) >= 80
                               ? 'bg-emerald-100 text-emerald-800'
                               : (cp.successRate ?? 0) >= 50
@@ -512,7 +512,7 @@ export const AdminDashboardPage: React.FC<AdminDashboardPageProps> = ({ navigate
                 <Store className="w-4 h-4 text-blue-600" />
                 <span>أعلى المتاجر شحناً</span>
               </h2>
-              <p className="text-xs text-slate-500 mt-0.5">
+              <p className="text-xs text-slate-500 font-medium mt-0.5">
                 أداء التجار وحجم الشحنات
               </p>
             </div>
@@ -538,7 +538,7 @@ export const AdminDashboardPage: React.FC<AdminDashboardPageProps> = ({ navigate
                 >
                   <div className="min-w-0 flex-1 me-2">
                     <h4 className="font-bold text-slate-900 truncate">{mp.name}</h4>
-                    <div className="flex items-center gap-2 text-[10px] text-slate-500 mt-0.5">
+                    <div className="flex items-center gap-2 text-[10px] text-slate-500 font-medium mt-0.5">
                       <span>{mp.totalOrders ?? 0} شحنة</span>
                       <span>•</span>
                       <span className="text-emerald-600 font-semibold">{mp.deliveredOrders ?? 0} مسلّمة</span>
@@ -572,7 +572,7 @@ export const AdminDashboardPage: React.FC<AdminDashboardPageProps> = ({ navigate
                 <Package className="w-4 h-4 text-blue-600" />
                 <span>أحدث الشحنات المسجلة</span>
               </h2>
-              <p className="text-xs text-slate-500 mt-0.5">
+              <p className="text-xs text-slate-500 font-medium mt-0.5">
                 شحنات الشركة والربط المباشر مع المناديب والتجار
               </p>
             </div>
@@ -588,10 +588,10 @@ export const AdminDashboardPage: React.FC<AdminDashboardPageProps> = ({ navigate
           {recentOrders.length === 0 ? (
             <div className="text-center py-10 border border-dashed border-slate-200 rounded-xl bg-slate-50">
               <Package className="w-8 h-8 text-slate-300 mx-auto mb-2" />
-              <p className="text-xs text-slate-500 font-semibold">{t.noOrdersFound}</p>
+              <p className="text-xs text-slate-500 font-medium font-semibold">{t.noOrdersFound}</p>
               <button
                 onClick={() => navigate('/orders')}
-                className="mt-3 px-3 py-1.5 bg-blue-600 text-white text-xs font-bold rounded-lg hover:bg-blue-700 transition-colors"
+                className="mt-3 px-3 py-1.5 bg-blue-600 text-white text-xs font-bold rounded-xl hover:bg-blue-700 transition-colors"
               >
                 {t.createOrderButton}
               </button>
@@ -637,7 +637,7 @@ export const AdminDashboardPage: React.FC<AdminDashboardPageProps> = ({ navigate
                         </td>
                         <td className="py-3">
                           <span
-                            className={`inline-block px-2 py-0.5 rounded-full text-[10px] font-bold ${
+                            className={`inline-block px-2 py-0.5 rounded-xl text-[10px] font-bold ${
                               order.status === 'delivered'
                                 ? 'bg-emerald-100 text-emerald-800'
                                 : order.status === 'out_for_delivery'
@@ -677,7 +677,7 @@ export const AdminDashboardPage: React.FC<AdminDashboardPageProps> = ({ navigate
                 <History className="w-4 h-4 text-indigo-600" />
                 <span>سجل النشاطات والأحداث</span>
               </h2>
-              <p className="text-xs text-slate-500 mt-0.5">
+              <p className="text-xs text-slate-500 font-medium mt-0.5">
                 تحديثات العمليات وسجل التدقيق الفوري
               </p>
             </div>

@@ -49,7 +49,7 @@ export const ForgotPasswordPage: React.FC<ForgotPasswordPageProps> = ({ navigate
         <h2 className="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight">
           {t.forgotPasswordTitle}
         </h2>
-        <p className="mt-2 text-xs sm:text-sm text-slate-500">
+        <p className="mt-2 text-xs sm:text-sm text-slate-500 font-medium">
           {t.forgotPasswordSubtitle}
         </p>
       </div>
@@ -58,7 +58,7 @@ export const ForgotPasswordPage: React.FC<ForgotPasswordPageProps> = ({ navigate
         <div className="bg-white py-8 px-6 shadow-sm rounded-2xl border border-slate-200 sm:px-10">
           {sent ? (
             <div className="text-center py-4 space-y-4">
-              <div className="w-12 h-12 rounded-full bg-emerald-50 text-emerald-600 flex items-center justify-center mx-auto">
+              <div className="w-12 h-12 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center mx-auto">
                 <CheckCircle2 className="w-6 h-6" />
               </div>
               <h3 className="font-bold text-slate-900 text-base">تم إرسال التعليمات بنجاح</h3>
@@ -67,7 +67,7 @@ export const ForgotPasswordPage: React.FC<ForgotPasswordPageProps> = ({ navigate
               </p>
               <button
                 onClick={() => navigate('/login')}
-                className="w-full py-2.5 bg-blue-600 hover:bg-blue-700 text-white font-bold text-sm rounded-xl transition-colors mt-4"
+                className="w-full py-2.5 bg-[#2563EB] hover:bg-[#1D4ED8] shadow-[0_4px_12px_rgba(37,99,235,0.2)] hover:shadow-[0_4px_16px_rgba(37,99,235,0.3)] hover:-translate-y-0.5 transition-all duration-200 text-white font-bold text-sm rounded-xl transition-colors mt-4"
               >
                 {t.backToLogin}
               </button>
@@ -103,7 +103,7 @@ export const ForgotPasswordPage: React.FC<ForgotPasswordPageProps> = ({ navigate
               <button
                 type="submit"
                 disabled={loading}
-                className="w-full py-3 bg-blue-600 hover:bg-blue-700 text-white font-bold text-sm rounded-xl shadow-md shadow-blue-600/20 transition-all flex items-center justify-center gap-2 disabled:opacity-50"
+                className="w-full py-3 bg-[#2563EB] hover:bg-[#1D4ED8] shadow-[0_4px_12px_rgba(37,99,235,0.2)] hover:shadow-[0_4px_16px_rgba(37,99,235,0.3)] hover:-translate-y-0.5 transition-all duration-200 text-white font-bold text-sm rounded-xl shadow-md shadow-blue-600/20 transition-all flex items-center justify-center gap-2 disabled:opacity-50"
               >
                 {loading ? <span>جاري الإرسال...</span> : <span>{t.sendResetLink}</span>}
               </button>
@@ -112,7 +112,7 @@ export const ForgotPasswordPage: React.FC<ForgotPasswordPageProps> = ({ navigate
                 <button
                   type="button"
                   onClick={() => navigate('/login')}
-                  className="text-xs text-slate-500 hover:text-slate-800 font-semibold"
+                  className="text-xs text-slate-500 font-medium hover:text-slate-800 font-semibold"
                 >
                   {t.backToLogin}
                 </button>

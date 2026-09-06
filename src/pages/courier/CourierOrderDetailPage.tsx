@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { useAuth } from '../../contexts/AuthContext';
+import { supabase } from '../../lib/supabase';
 import { useLanguage } from '../../contexts/LanguageContext';
 import { useToast } from '../../contexts/ToastContext';
 import { db, FAILURE_REASONS, FAILURE_REASONS_MAP, getFailureReasonLabel, subscribeOrderUpdates } from '../../lib/db';
@@ -34,6 +35,108 @@ interface CourierOrderDetailPageProps {
   navigate: (path: string) => void;
 }
 
+
+const CourierNotesSection = ({ orderId, courierSession }: { orderId: string, courierSession: any }) => {
+  const [notes, setNotes] = useState<any[]>([]);
+  const [newNote, setNewNote] = useState('');
+  const [isSubmitting, setIsSubmitting] = useState(false);
+
+  useEffect(() => {
+    fetchNotes();
+  }, [orderId]);
+
+  const fetchNotes = async () => {
+    try {
+      const { data, error } = await supabase
+        .from('order_notes')
+        .select('*')
+        .eq('order_id', orderId)
+        .order('created_at', { ascending: false });
+      if (!error && data) {
+        setNotes(data);
+      }
+    } catch (err) {
+      console.error('Error fetching notes', err);
+    }
+  };
+
+  const handleAddNote = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!newNote.trim()) return;
+    setIsSubmitting(true);
+    try {
+      const { data, error } = await supabase.from('order_notes').insert([{
+        order_id: orderId,
+        company_id: courierSession.company?.id,
+        author_id: courierSession.courier?.id || courierSession.user?.id,
+        author_type: 'courier',
+        author_name: courierSession.profile?.full_name || 'Courier',
+        text: newNote
+      }]).select().single();
+
+      if (!error && data) {
+        setNotes([data, ...notes]);
+        setNewNote('');
+        
+        // Add order event for the note
+        await supabase.from('order_events').insert([{
+          company_id: courierSession.company?.id,
+          order_id: orderId,
+          event_type: 'note_added',
+          actor: 'courier',
+          actor_name: courierSession.profile?.full_name || 'Courier',
+          details: 'أضاف ملاحظة جديدة'
+        }]);
+      }
+    } catch (err) {
+      console.error('Error adding note', err);
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+
+  return (
+    <div className="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm mb-6">
+      <h3 className="text-sm font-bold text-slate-900 mb-4 flex items-center gap-2">
+        <MessageSquare className="w-4 h-4 text-slate-500" />
+        ملاحظات المندوب
+      </h3>
+      <form onSubmit={handleAddNote} className="mb-4">
+        <textarea
+          value={newNote}
+          onChange={(e) => setNewNote(e.target.value)}
+          placeholder="أضف ملاحظة اختيارية (مثال: العميل طلب التوصيل بعد الساعة 6)"
+          className="w-full text-sm p-3 bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-emerald-600 outline-none transition-all resize-none h-20"
+        />
+        <div className="flex justify-end mt-2">
+          <button
+            type="submit"
+            disabled={isSubmitting || !newNote.trim()}
+            className="px-4 py-2 bg-slate-900 hover:bg-slate-800 text-white rounded-lg text-xs font-bold disabled:opacity-50 transition-colors"
+          >
+            {isSubmitting ? 'جاري الإضافة...' : 'إضافة الملاحظة'}
+          </button>
+        </div>
+      </form>
+      <div className="space-y-3 max-h-48 overflow-y-auto pr-1">
+        {notes.length === 0 ? (
+          <p className="text-xs text-slate-500 text-center py-2">لا توجد ملاحظات على هذه الشحنة.</p>
+        ) : (
+          notes.map(note => (
+            <div key={note.id} className="bg-slate-50 p-3 rounded-lg border border-slate-100">
+              <div className="flex justify-between items-start mb-1 text-[10px] text-slate-500">
+                <span className="font-bold">{note.author_name}</span>
+                <span>{new Date(note.created_at).toLocaleString('ar-EG')}</span>
+              </div>
+              <p className="text-xs text-slate-800 whitespace-pre-wrap">{note.text}</p>
+            </div>
+          ))
+        )}
+      </div>
+    </div>
+  );
+};
+
 export const CourierOrderDetailPage: React.FC<CourierOrderDetailPageProps> = ({ orderId, navigate }) => {
   const { session } = useAuth();
   const { isRTL } = useLanguage();
@@ -43,6 +146,7 @@ export const CourierOrderDetailPage: React.FC<CourierOrderDetailPageProps> = ({ 
   const [order, setOrder] = useState<Order | null>(null);
   const [merchant, setMerchant] = useState<Merchant | null>(null);
   const [events, setEvents] = useState<any[]>([]);
+  const [notYoursError, setNotYoursError] = useState(false);
   const [loading, setLoading] = useState(true);
 
   // Confirmation Modals
@@ -56,26 +160,34 @@ export const CourierOrderDetailPage: React.FC<CourierOrderDetailPageProps> = ({ 
   const [failureNote, setFailureNote] = useState('');
   const [isConfirmingFailure, setIsConfirmingFailure] = useState(false);
 
+  
   const loadData = async () => {
     if (!session || !session.courier) return;
     const companyId = session.company.id;
     const courierId = session.courier.id;
 
     // Security check: courier can only view assigned order
-    const courierOrders = await db.getOrders(companyId, courierId);
-    const found = courierOrders.find(o => o.id === orderId);
+    const orderData = await db.getOrderById(companyId, orderId);
     
-    if (found) {
-      setOrder(found);
-      const m = await db.getMerchantById(companyId, found.merchant_id);
-      setMerchant(m || null);
-      const evs = await db.getOrderEvents(found.id);
-      setEvents(evs);
+    if (orderData) {
+      if (orderData.courier_id !== courierId) {
+        setNotYoursError(true);
+        setOrder(null);
+      } else {
+        setNotYoursError(false);
+        setOrder(orderData);
+        const m = await db.getMerchantById(companyId, orderData.merchant_id);
+        setMerchant(m || null);
+        const evs = await db.getOrderEvents(orderData.id);
+        setEvents(evs);
+      }
     } else {
+      setNotYoursError(false);
       setOrder(null);
     }
     setLoading(false);
   };
+  
 
   useEffect(() => {
     loadData();
@@ -92,20 +204,43 @@ export const CourierOrderDetailPage: React.FC<CourierOrderDetailPageProps> = ({ 
   if (loading) {
     return (
       <div className="min-h-[50vh] flex flex-col items-center justify-center p-6 text-center">
-        <div className="w-10 h-10 border-3 border-blue-600 border-t-transparent rounded-full animate-spin mb-3" />
-        <p className="text-slate-500 font-medium text-sm">جاري تحميل تفاصيل الشحنة...</p>
+        <div className="w-10 h-10 border-3 border-blue-600 border-t-transparent rounded-xl animate-spin mb-3" />
+        <p className="text-slate-500 font-medium font-medium text-sm">جاري تحميل تفاصيل الشحنة...</p>
+      </div>
+    );
+  }
+
+  
+  if (notYoursError) {
+    return (
+      <div className="bg-white rounded-2xl p-8 text-center border border-slate-200 shadow-sm max-w-lg mx-auto my-8 mt-24">
+        <div className="w-16 h-16 bg-red-50 text-red-600 rounded-xl flex items-center justify-center mx-auto mb-4">
+          <AlertTriangle className="w-8 h-8" />
+        </div>
+        <h2 className="text-xl font-black text-slate-900 mb-2">هذه الشحنة ليست تابعة لك</h2>
+        <p className="text-sm text-slate-500 font-medium mb-6">
+          غير مصرح لك بعرض تفاصيل هذه الشحنة لأنها غير مسندة إليك.
+        </p>
+        <button
+          onClick={() => navigate('/courier/dashboard')}
+          className="px-6 py-3 bg-slate-900 hover:bg-slate-800 text-white rounded-xl text-sm font-bold transition-all shadow-md inline-flex items-center gap-2"
+        >
+          <span>العودة لصفحة المندوب</span>
+          <ArrowLeft className="w-4 h-4" />
+        </button>
       </div>
     );
   }
 
   if (!order || !session?.courier) {
+  
     return (
       <div className="bg-white rounded-2xl p-8 text-center border border-slate-200 shadow-sm max-w-lg mx-auto my-8">
-        <div className="w-16 h-16 bg-red-50 text-red-600 rounded-full flex items-center justify-center mx-auto mb-4">
+        <div className="w-16 h-16 bg-red-50 text-red-600 rounded-xl flex items-center justify-center mx-auto mb-4">
           <AlertTriangle className="w-8 h-8" />
         </div>
         <h2 className="text-xl font-bold text-slate-900 mb-2">الشحنة غير موجودة أو غير مسندة إليك</h2>
-        <p className="text-slate-500 text-sm mb-6">
+        <p className="text-slate-500 font-medium text-sm mb-6">
           لا تملك صلاحية الوصول لهذه الشحنة أو أنها لم تعد معينة لحسابك.
         </p>
         <button
@@ -228,7 +363,7 @@ export const CourierOrderDetailPage: React.FC<CourierOrderDetailPageProps> = ({ 
         </button>
 
         <div className="flex items-center gap-2">
-          <span className="text-xs text-slate-500 font-mono">#{order.order_number}</span>
+          <span className="text-xs text-slate-500 font-medium font-mono">#{order.order_number}</span>
         </div>
       </div>
 
@@ -243,31 +378,31 @@ export const CourierOrderDetailPage: React.FC<CourierOrderDetailPageProps> = ({ 
               </span>
               {/* Delivery Status Badge */}
               {isDelivered && (
-                <span className="px-2.5 py-1 rounded-lg text-xs font-bold bg-emerald-500 text-white flex items-center gap-1">
+                <span className="px-2.5 py-1 rounded-xl text-xs font-bold bg-emerald-500 text-white flex items-center gap-1">
                   <CheckCircle2 className="w-3.5 h-3.5" />
                   <span>تم التسليم بنجاح (Delivered)</span>
                 </span>
               )}
               {isOutForDelivery && (
-                <span className="px-2.5 py-1 rounded-lg text-xs font-bold bg-blue-500 text-white flex items-center gap-1 animate-pulse">
+                <span className="px-2.5 py-1 rounded-xl text-xs font-bold bg-blue-500 text-white flex items-center gap-1 animate-pulse">
                   <Truck className="w-3.5 h-3.5" />
                   <span>خرج للتوصيل (Out for Delivery)</span>
                 </span>
               )}
               {isAssigned && (
-                <span className="px-2.5 py-1 rounded-lg text-xs font-bold bg-amber-500 text-white flex items-center gap-1">
+                <span className="px-2.5 py-1 rounded-xl text-xs font-bold bg-amber-500 text-white flex items-center gap-1">
                   <Clock className="w-3.5 h-3.5" />
                   <span>معين للتوصيل (Assigned)</span>
                 </span>
               )}
               {isFailed && (
-                <span className="px-2.5 py-1 rounded-lg text-xs font-bold bg-red-500 text-white flex items-center gap-1">
+                <span className="px-2.5 py-1 rounded-xl text-xs font-bold bg-red-500 text-white flex items-center gap-1">
                   <XCircle className="w-3.5 h-3.5" />
                   <span>تعثر التسليم (Failed)</span>
                 </span>
               )}
               {isCancelled && (
-                <span className="px-2.5 py-1 rounded-lg text-xs font-bold bg-rose-700 text-white flex items-center gap-1">
+                <span className="px-2.5 py-1 rounded-xl text-xs font-bold bg-rose-700 text-white flex items-center gap-1">
                   <XCircle className="w-3.5 h-3.5" />
                   <span>ملغي (Cancelled)</span>
                 </span>
@@ -290,8 +425,8 @@ export const CourierOrderDetailPage: React.FC<CourierOrderDetailPageProps> = ({ 
         </div>
 
         {/* Customer Confirmation Status Section (Section 6 & Section 15 & Section 16) */}
-        <div className="p-5 border-b border-slate-100 bg-slate-50/50">
-          <h3 className="text-xs font-bold uppercase tracking-wider text-slate-500 mb-3 flex items-center gap-1.5">
+        <div className="p-5 border-b border-slate-100 bg-slate-50">
+          <h3 className="text-xs font-bold uppercase tracking-wider text-slate-500 font-medium mb-3 flex items-center gap-1.5">
             <UserCheck className="w-4 h-4 text-indigo-600" />
             <span>حالة تأكيد العميل (Customer Confirmation)</span>
           </h3>
@@ -299,7 +434,7 @@ export const CourierOrderDetailPage: React.FC<CourierOrderDetailPageProps> = ({ 
           {/* 1. Confirmed */}
           {order.customer_response_status === 'confirmed' && (
             <div className="bg-emerald-50 border border-emerald-200 rounded-xl p-4 flex items-start gap-3">
-              <div className="w-9 h-9 rounded-lg bg-emerald-600 text-white flex items-center justify-center shrink-0">
+              <div className="w-9 h-9 rounded-xl bg-emerald-600 text-white flex items-center justify-center shrink-0">
                 <CheckCircle2 className="w-5 h-5" />
               </div>
               <div className="flex-1">
@@ -322,20 +457,20 @@ export const CourierOrderDetailPage: React.FC<CourierOrderDetailPageProps> = ({ 
           {order.customer_response_status === 'reschedule_requested' && (
             <div className="bg-amber-50 border-2 border-amber-400 rounded-xl p-4 space-y-3">
               <div className="flex items-center gap-2">
-                <span className="w-3 h-3 rounded-full bg-amber-500 animate-ping" />
+                <span className="w-3 h-3 rounded-xl bg-amber-500 animate-ping" />
                 <h4 className="font-bold text-amber-950 text-base flex items-center gap-1.5">
                   <span>🟠 العميل طلب موعد تسليم جديد (Reschedule Requested)</span>
                 </h4>
               </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 bg-white p-3.5 rounded-lg border border-amber-200 text-sm">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 bg-white p-3.5 rounded-xl border border-amber-200 text-sm">
                 <div>
-                  <span className="text-xs text-slate-500 block">الموعد الأصلي للجدولة:</span>
+                  <span className="text-xs text-slate-500 font-medium block">الموعد الأصلي للجدولة:</span>
                   <span className="font-bold text-slate-700 line-through">
                     {order.delivery_date} ({order.delivery_from} — {order.delivery_to})
                   </span>
                 </div>
-                <div className="bg-amber-100/70 p-2 rounded-md border border-amber-300">
+                <div className="bg-amber-100/70 p-2 rounded-lg border border-amber-300">
                   <span className="text-xs font-bold text-amber-900 block">الموعد الجديد المطلوب من العميل:</span>
                   <span className="font-black text-amber-950 text-base">
                     {order.customer_selected_date || order.customer_reschedule_date} ({order.customer_selected_from || ''} — {order.customer_selected_to || ''})
@@ -344,7 +479,7 @@ export const CourierOrderDetailPage: React.FC<CourierOrderDetailPageProps> = ({ 
               </div>
 
               {(order.customer_note || order.customer_reschedule_note) && (
-                <div className="bg-amber-100/50 p-3 rounded-lg border border-amber-200/80 text-xs">
+                <div className="bg-amber-100/50 p-3 rounded-xl border border-amber-200/80 text-xs">
                   <span className="font-bold text-amber-900 block mb-1">ملاحظة العميل المرفقة:</span>
                   <p className="text-amber-950 font-medium italic">
                     "{order.customer_note || order.customer_reschedule_note}"
@@ -357,7 +492,7 @@ export const CourierOrderDetailPage: React.FC<CourierOrderDetailPageProps> = ({ 
           {/* 3. Cancelled by Customer (Section 16) */}
           {order.customer_response_status === 'cancelled' && (
             <div className="bg-rose-50 border-2 border-rose-300 rounded-xl p-4 flex items-start gap-3">
-              <div className="w-9 h-9 rounded-lg bg-rose-600 text-white flex items-center justify-center shrink-0">
+              <div className="w-9 h-9 rounded-xl bg-rose-600 text-white flex items-center justify-center shrink-0">
                 <XCircle className="w-5 h-5" />
               </div>
               <div>
@@ -376,7 +511,7 @@ export const CourierOrderDetailPage: React.FC<CourierOrderDetailPageProps> = ({ 
                 <Clock3 className="w-6 h-6 text-amber-600 shrink-0" />
                 <div>
                   <h4 className="font-bold text-slate-800 text-sm">🟡 بانتظار رد العميل (Waiting for Customer)</h4>
-                  <p className="text-xs text-slate-500">لم يقم العميل بتأكيد أو تعديل الموعد حتى الآن.</p>
+                  <p className="text-xs text-slate-500 font-medium">لم يقم العميل بتأكيد أو تعديل الموعد حتى الآن.</p>
                 </div>
               </div>
             </div>
@@ -407,7 +542,7 @@ export const CourierOrderDetailPage: React.FC<CourierOrderDetailPageProps> = ({ 
 
         {/* Customer & Delivery Location Section (Section 6 & Section 7) */}
         <div className="p-5 space-y-4">
-          <h3 className="text-xs font-bold uppercase tracking-wider text-slate-500 flex items-center gap-1.5">
+          <h3 className="text-xs font-bold uppercase tracking-wider text-slate-500 font-medium flex items-center gap-1.5">
             <MapPin className="w-4 h-4 text-blue-600" />
             <span>بيانات العميل وعنوان التوصيل</span>
           </h3>
@@ -417,12 +552,12 @@ export const CourierOrderDetailPage: React.FC<CourierOrderDetailPageProps> = ({ 
             {/* Customer Details Box */}
             <div className="bg-slate-50 p-4 rounded-xl border border-slate-200 space-y-3">
               <div>
-                <span className="text-xs text-slate-500 block">اسم المستلم:</span>
+                <span className="text-xs text-slate-500 font-medium block">اسم المستلم:</span>
                 <span className="font-black text-slate-900 text-base">{order.customer_name}</span>
               </div>
 
               <div>
-                <span className="text-xs text-slate-500 block">رقم الهاتف:</span>
+                <span className="text-xs text-slate-500 font-medium block">رقم الهاتف:</span>
                 <div className="flex items-center justify-between gap-2 mt-1">
                   <span className="font-mono font-bold text-slate-900 text-base" dir="ltr">
                     {order.customer_phone}
@@ -432,7 +567,7 @@ export const CourierOrderDetailPage: React.FC<CourierOrderDetailPageProps> = ({ 
                   <a
                     id="call-customer-btn"
                     href={`tel:${order.customer_phone}`}
-                    className="inline-flex items-center gap-1.5 px-3.5 py-1.5 bg-blue-600 hover:bg-blue-700 text-white rounded-lg font-bold text-xs shadow-sm transition-colors"
+                    className="inline-flex items-center gap-1.5 px-3.5 py-1.5 bg-[#2563EB] hover:bg-[#1D4ED8] shadow-[0_4px_12px_rgba(37,99,235,0.2)] hover:shadow-[0_4px_16px_rgba(37,99,235,0.3)] hover:-translate-y-0.5 transition-all duration-200 text-white rounded-xl font-bold text-xs shadow-sm transition-colors"
                   >
                     <Phone className="w-3.5 h-3.5" />
                     <span>اتصال بالعميل</span>
@@ -444,7 +579,7 @@ export const CourierOrderDetailPage: React.FC<CourierOrderDetailPageProps> = ({ 
             {/* Address Details Box */}
             <div className="bg-slate-50 p-4 rounded-xl border border-slate-200 space-y-2">
               <div>
-                <span className="text-xs text-slate-500 block">عنوان التوصيل:</span>
+                <span className="text-xs text-slate-500 font-medium block">عنوان التوصيل:</span>
                 <p className="font-bold text-slate-900 text-sm mt-0.5 leading-relaxed">
                   {order.customer_address}
                 </p>
@@ -457,7 +592,7 @@ export const CourierOrderDetailPage: React.FC<CourierOrderDetailPageProps> = ({ 
 
               {order.customer_landmark && (
                 <div className="pt-2 border-t border-slate-200">
-                  <span className="text-xs text-slate-500 block">علامة مميزة:</span>
+                  <span className="text-xs text-slate-500 font-medium block">علامة مميزة:</span>
                   <span className="text-xs font-semibold text-slate-800">
                     {order.customer_landmark}
                   </span>
@@ -479,7 +614,7 @@ export const CourierOrderDetailPage: React.FC<CourierOrderDetailPageProps> = ({ 
               </div>
             </div>
             {order.notes && (
-              <div className="text-xs text-slate-600 bg-white px-3 py-1.5 rounded-lg border border-blue-200">
+              <div className="text-xs text-slate-600 bg-white px-3 py-1.5 rounded-xl border border-blue-200">
                 <strong>ملاحظات المتجر:</strong> {order.notes}
               </div>
             )}
@@ -511,7 +646,7 @@ export const CourierOrderDetailPage: React.FC<CourierOrderDetailPageProps> = ({ 
 
       {/* Audit Trail & Events Timeline (Section 22) */}
       <div className="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
-        <h3 className="text-xs font-bold uppercase tracking-wider text-slate-500 mb-4 flex items-center gap-1.5">
+        <h3 className="text-xs font-bold uppercase tracking-wider text-slate-500 font-medium mb-4 flex items-center gap-1.5">
           <FileText className="w-4 h-4 text-slate-600" />
           <span>سجل حركات الشحنة (Activity Timeline)</span>
         </h3>
@@ -522,7 +657,7 @@ export const CourierOrderDetailPage: React.FC<CourierOrderDetailPageProps> = ({ 
           <div className="space-y-3 relative before:absolute before:inset-0 before:start-3.5 before:w-0.5 before:bg-slate-200">
             {events.map((ev) => (
               <div key={ev.id} className="relative flex items-start gap-3 ps-8">
-                <div className="absolute start-2 top-1.5 w-3 h-3 rounded-full bg-blue-600 border-2 border-white shadow-sm" />
+                <div className="absolute start-2 top-1.5 w-3 h-3 rounded-xl bg-blue-600 border-2 border-white shadow-sm" />
                 <div className="bg-slate-50 p-3 rounded-xl border border-slate-200/80 flex-1 text-xs">
                   <div className="flex items-center justify-between gap-2 mb-1">
                     <span className="font-bold text-slate-800">
@@ -533,7 +668,7 @@ export const CourierOrderDetailPage: React.FC<CourierOrderDetailPageProps> = ({ 
                     </span>
                   </div>
                   {ev.actor_name && (
-                    <span className="text-[10px] text-slate-500">
+                    <span className="text-[10px] text-slate-500 font-medium">
                       بواسطة: {ev.actor_name} ({ev.actor})
                     </span>
                   )}
@@ -568,7 +703,7 @@ export const CourierOrderDetailPage: React.FC<CourierOrderDetailPageProps> = ({ 
             <button
               id="start-delivery-btn"
               onClick={() => setIsStartDeliveryModalOpen(true)}
-              className="w-full flex items-center justify-center gap-2 py-3.5 px-6 bg-blue-600 hover:bg-blue-700 active:bg-blue-800 text-white rounded-xl font-black text-base shadow-md shadow-blue-600/30 transition-all cursor-pointer"
+              className="w-full flex items-center justify-center gap-2 py-3.5 px-6 bg-[#2563EB] hover:bg-[#1D4ED8] shadow-[0_4px_12px_rgba(37,99,235,0.2)] hover:shadow-[0_4px_16px_rgba(37,99,235,0.3)] hover:-translate-y-0.5 transition-all duration-200 active:bg-blue-800 text-white rounded-xl font-black text-base shadow-md shadow-blue-600/30 transition-all cursor-pointer"
             >
               <Truck className="w-5 h-5" />
               <span>🚚 بدء التوصيل (Start Delivery)</span>
@@ -625,14 +760,14 @@ export const CourierOrderDetailPage: React.FC<CourierOrderDetailPageProps> = ({ 
         size="sm"
       >
         <div className="space-y-4 text-center">
-          <div className="w-14 h-14 rounded-full bg-blue-100 text-blue-600 flex items-center justify-center mx-auto">
+          <div className="w-14 h-14 rounded-xl bg-blue-100 text-blue-600 flex items-center justify-center mx-auto">
             <Truck className="w-7 h-7" />
           </div>
           <div>
             <h3 className="text-lg font-bold text-slate-900 mb-1">
               هل تريد بدء توصيل هذه الشحنة الآن؟
             </h3>
-            <p className="text-xs text-slate-500">
+            <p className="text-xs text-slate-500 font-medium">
               سيتم تغيير حالة الشحنة إلى (خرج للتوصيل - Out for Delivery) وتحديث لوحة الإدارة فوراً.
             </p>
           </div>
@@ -647,7 +782,7 @@ export const CourierOrderDetailPage: React.FC<CourierOrderDetailPageProps> = ({ 
             <button
               id="confirm-start-delivery-btn"
               onClick={confirmStartDelivery}
-              className="flex-1 py-3 px-4 bg-blue-600 hover:bg-blue-700 text-white rounded-xl font-bold text-sm shadow-md transition-all"
+              className="flex-1 py-3 px-4 bg-[#2563EB] hover:bg-[#1D4ED8] shadow-[0_4px_12px_rgba(37,99,235,0.2)] hover:shadow-[0_4px_16px_rgba(37,99,235,0.3)] hover:-translate-y-0.5 transition-all duration-200 text-white rounded-xl font-bold text-sm shadow-md transition-all"
             >
               بدء التوصيل (Start Delivery)
             </button>
@@ -669,14 +804,14 @@ export const CourierOrderDetailPage: React.FC<CourierOrderDetailPageProps> = ({ 
         size="sm"
       >
         <div className="space-y-4 text-center">
-          <div className="w-14 h-14 rounded-full bg-emerald-100 text-emerald-600 flex items-center justify-center mx-auto">
+          <div className="w-14 h-14 rounded-xl bg-emerald-100 text-emerald-600 flex items-center justify-center mx-auto">
             <CheckCircle2 className="w-7 h-7" />
           </div>
           <div>
             <h3 className="text-lg font-bold text-slate-900 mb-1">
               تأكيد تسليم الشحنة وتحصيل المبلغ؟
             </h3>
-            <p className="text-xs text-slate-500">
+            <p className="text-xs text-slate-500 font-medium">
               يرجى التأكد من تسليم الطرد للعميل واستلام مبلغ التحصيل المطلوب كاملاً.
             </p>
           </div>
@@ -717,7 +852,7 @@ export const CourierOrderDetailPage: React.FC<CourierOrderDetailPageProps> = ({ 
         size="md"
       >
         <div className="text-center py-4 space-y-4">
-          <div className="w-20 h-20 bg-emerald-100 text-emerald-600 rounded-full flex items-center justify-center mx-auto shadow-lg shadow-emerald-500/20">
+          <div className="w-20 h-20 bg-emerald-100 text-emerald-600 rounded-xl flex items-center justify-center mx-auto shadow-lg shadow-emerald-500/20">
             <Check className="w-10 h-10 stroke-[3]" />
           </div>
 
@@ -725,32 +860,32 @@ export const CourierOrderDetailPage: React.FC<CourierOrderDetailPageProps> = ({ 
             <h3 className="text-2xl font-black text-slate-900">
               ✅ تم تسليم الشحنة بنجاح!
             </h3>
-            <p className="text-slate-500 text-xs mt-1">
+            <p className="text-slate-500 font-medium text-xs mt-1">
               تم تحديث حالة الشحنة وحسابات التحصيل في نظام الشركة فوراً.
             </p>
           </div>
 
           <div className="bg-slate-50 p-4 rounded-xl border border-slate-200 text-xs text-start space-y-2 max-w-sm mx-auto">
             <div className="flex justify-between">
-              <span className="text-slate-500">رقم الشحنة:</span>
+              <span className="text-slate-500 font-medium">رقم الشحنة:</span>
               <strong className="font-mono text-slate-900 font-bold">#{order.order_number}</strong>
             </div>
             <div className="flex justify-between">
-              <span className="text-slate-500">العميل المستلم:</span>
+              <span className="text-slate-500 font-medium">العميل المستلم:</span>
               <strong className="text-slate-900 font-bold">{order.customer_name}</strong>
             </div>
             <div className="flex justify-between">
-              <span className="text-slate-500">المتجر الشاحن:</span>
+              <span className="text-slate-500 font-medium">المتجر الشاحن:</span>
               <strong className="text-slate-900 font-bold">{merchant?.store_name || session.company.name}</strong>
             </div>
             <div className="flex justify-between">
-              <span className="text-slate-500">وقت التسليم الفعلي:</span>
+              <span className="text-slate-500 font-medium">وقت التسليم الفعلي:</span>
               <strong className="font-mono text-slate-900 font-bold">
                 {new Date().toLocaleTimeString(isRTL ? 'ar-EG' : 'en-US', { hour: '2-digit', minute: '2-digit' })}
               </strong>
             </div>
             <div className="flex justify-between">
-              <span className="text-slate-500">مندوب التوصيل:</span>
+              <span className="text-slate-500 font-medium">مندوب التوصيل:</span>
               <strong className="text-slate-900 font-bold">{session.courier.full_name} ({session.courier.employee_id})</strong>
             </div>
             <div className="flex justify-between pt-2 border-t border-slate-200 text-emerald-800">
@@ -846,14 +981,14 @@ export const CourierOrderDetailPage: React.FC<CourierOrderDetailPageProps> = ({ 
         ) : (
           /* Confirmation Step (Section 14) */
           <div className="space-y-4 text-center py-2">
-            <div className="w-14 h-14 rounded-full bg-red-100 text-red-600 flex items-center justify-center mx-auto">
+            <div className="w-14 h-14 rounded-xl bg-red-100 text-red-600 flex items-center justify-center mx-auto">
               <AlertTriangle className="w-7 h-7" />
             </div>
             <div>
               <h3 className="text-lg font-bold text-slate-900 mb-1">
                 هل أنت متأكد من تسجيل تعثر تسليم هذه الشحنة؟
               </h3>
-              <p className="text-xs text-slate-500">
+              <p className="text-xs text-slate-500 font-medium">
                 سيتم حفظ سبب التعثر وإشعار إدارة الشركة والمتجر فوراً.
               </p>
             </div>

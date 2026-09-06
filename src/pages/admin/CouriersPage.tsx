@@ -303,7 +303,7 @@ export const CouriersPage: React.FC = () => {
             <Users className="w-6 h-6 text-emerald-600" />
             <span>{t.couriersTitle}</span>
           </h1>
-          <p className="text-xs sm:text-sm text-slate-500 mt-1">
+          <p className="text-xs sm:text-sm text-slate-500 font-medium mt-1">
             {t.couriersSubtitle}
           </p>
         </div>
@@ -338,11 +338,11 @@ export const CouriersPage: React.FC = () => {
 
         {/* Status Filter */}
         <div className="flex items-center gap-2 w-full md:w-auto">
-          <span className="text-xs font-bold text-slate-500 shrink-0">{t.courierStatus}:</span>
+          <span className="text-xs font-bold text-slate-500 font-medium shrink-0">{t.courierStatus}:</span>
           <div className="flex rounded-xl bg-slate-100 p-1 border border-slate-200 text-xs">
             <button
               onClick={() => setStatusFilter('all')}
-              className={`px-3 py-1 rounded-lg font-semibold transition-colors cursor-pointer ${
+              className={`px-3 py-1 rounded-xl font-semibold transition-colors cursor-pointer ${
                 statusFilter === 'all' ? 'bg-white text-emerald-700 shadow-xs' : 'text-slate-600 hover:text-slate-900'
               }`}
             >
@@ -350,7 +350,7 @@ export const CouriersPage: React.FC = () => {
             </button>
             <button
               onClick={() => setStatusFilter('active')}
-              className={`px-3 py-1 rounded-lg font-semibold transition-colors cursor-pointer ${
+              className={`px-3 py-1 rounded-xl font-semibold transition-colors cursor-pointer ${
                 statusFilter === 'active' ? 'bg-white text-emerald-600 shadow-xs' : 'text-slate-600 hover:text-slate-900'
               }`}
             >
@@ -358,7 +358,7 @@ export const CouriersPage: React.FC = () => {
             </button>
             <button
               onClick={() => setStatusFilter('inactive')}
-              className={`px-3 py-1 rounded-lg font-semibold transition-colors cursor-pointer ${
+              className={`px-3 py-1 rounded-xl font-semibold transition-colors cursor-pointer ${
                 statusFilter === 'inactive' ? 'bg-white text-slate-700 shadow-xs' : 'text-slate-600 hover:text-slate-900'
               }`}
             >
@@ -374,7 +374,7 @@ export const CouriersPage: React.FC = () => {
         <div className="bg-white rounded-2xl border border-slate-200 p-12 text-center shadow-sm">
           <Users className="w-12 h-12 text-slate-300 mx-auto mb-3" />
           <h3 className="font-bold text-slate-900 text-base mb-1">{t.noCouriersFound}</h3>
-          <p className="text-xs text-slate-500 max-w-sm mx-auto mb-6">
+          <p className="text-xs text-slate-500 font-medium max-w-sm mx-auto mb-6">
             {t.addFirstCourier}
           </p>
           <button
@@ -389,7 +389,7 @@ export const CouriersPage: React.FC = () => {
           <div className="overflow-x-auto">
             <table className="w-full text-start text-xs">
               <thead className="bg-slate-50 border-b border-slate-200">
-                <tr className="text-slate-500 font-bold">
+                <tr className="text-slate-500 font-medium font-bold">
                   <th className="py-3.5 px-4 text-start">{t.employeeId}</th>
                   <th className="py-3.5 px-4 text-start">{t.courierName}</th>
                   <th className="py-3.5 px-4 text-start">{t.phoneLabel}</th>
@@ -411,7 +411,7 @@ export const CouriersPage: React.FC = () => {
                     >
                       {/* Employee ID */}
                       <td className="py-3.5 px-4">
-                        <span className="font-mono font-bold px-2.5 py-1 rounded-lg bg-emerald-50 text-emerald-800 border border-emerald-200/60 inline-flex items-center gap-1 group-hover:border-emerald-400 transition-colors">
+                        <span className="font-mono font-bold px-2.5 py-1 rounded-xl bg-emerald-50 text-emerald-800 border border-emerald-200/60 inline-flex items-center gap-1 group-hover:border-emerald-400 transition-colors">
                           <BadgeCheck className="w-3 h-3 text-emerald-600" />
                           {c.employee_id}
                         </span>
@@ -441,14 +441,14 @@ export const CouriersPage: React.FC = () => {
                       {/* Assigned Orders Stats */}
                       <td className="py-3.5 px-4">
                         <div className="flex items-center gap-1.5 font-bold">
-                          <span className="px-2 py-0.5 rounded-md bg-blue-50 text-blue-700 border border-blue-100 text-[11px]" title="نشط">
+                          <span className="px-2 py-0.5 rounded-lg bg-blue-50 text-blue-700 border border-blue-100 text-[11px]" title="نشط">
                             {stats.active}
                           </span>
-                          <span className="px-2 py-0.5 rounded-md bg-emerald-50 text-emerald-700 border border-emerald-100 text-[11px]" title="تم التسليم">
+                          <span className="px-2 py-0.5 rounded-lg bg-emerald-50 text-emerald-700 border border-emerald-100 text-[11px]" title="تم التسليم">
                             {stats.delivered}
                           </span>
                           {stats.failed > 0 && (
-                            <span className="px-2 py-0.5 rounded-md bg-rose-50 text-rose-700 border border-rose-100 text-[11px]" title="تعذر التسليم">
+                            <span className="px-2 py-0.5 rounded-lg bg-rose-50 text-rose-700 border border-rose-100 text-[11px]" title="تعذر التسليم">
                               {stats.failed}
                             </span>
                           )}
@@ -460,10 +460,10 @@ export const CouriersPage: React.FC = () => {
                         <div className="flex items-center gap-1">
                           <button
                             onClick={(e) => handleOpenCredentials(c, e)}
-                            className="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 font-mono text-[11px] transition-colors border border-slate-200 cursor-pointer"
+                            className="inline-flex items-center gap-1 px-2 py-1 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-mono text-[11px] transition-colors border border-slate-200 cursor-pointer"
                             title="عرض بيانات الدخول"
                           >
-                            <Key className="w-3 h-3 text-slate-500" />
+                            <Key className="w-3 h-3 text-slate-500 font-medium" />
                             <span>{t.courierCredentials}</span>
                           </button>
                         </div>
@@ -474,7 +474,7 @@ export const CouriersPage: React.FC = () => {
                         <button
                           type="button"
                           onClick={(e) => handleToggleStatus(c, e)}
-                          className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full font-bold text-[11px] transition-colors cursor-pointer ${
+                          className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-xl font-bold text-[11px] transition-colors cursor-pointer ${
                             c.status === 'active'
                               ? 'bg-emerald-50 text-emerald-700 border border-emerald-200 hover:bg-emerald-100'
                               : 'bg-slate-100 text-slate-600 border border-slate-200 hover:bg-slate-200'
@@ -500,7 +500,7 @@ export const CouriersPage: React.FC = () => {
                           <button
                             id={`view-courier-${c.id}`}
                             onClick={() => handleOpenDetails(c)}
-                            className="p-1.5 text-slate-500 hover:text-emerald-600 hover:bg-emerald-50 rounded-lg transition-colors cursor-pointer"
+                            className="p-1.5 text-slate-500 font-medium hover:text-emerald-600 hover:bg-emerald-50 rounded-xl transition-colors cursor-pointer"
                             title={t.viewCourier}
                           >
                             <Eye className="w-4 h-4" />
@@ -508,7 +508,7 @@ export const CouriersPage: React.FC = () => {
                           <button
                             id={`reset-pwd-${c.id}`}
                             onClick={(e) => handleOpenResetPassword(c, e)}
-                            className="p-1.5 text-slate-500 hover:text-amber-600 hover:bg-amber-50 rounded-lg transition-colors cursor-pointer"
+                            className="p-1.5 text-slate-500 font-medium hover:text-amber-600 hover:bg-amber-50 rounded-xl transition-colors cursor-pointer"
                             title={t.resetCourierPassword}
                           >
                             <RotateCcw className="w-4 h-4" />
@@ -516,7 +516,7 @@ export const CouriersPage: React.FC = () => {
                           <button
                             id={`edit-courier-${c.id}`}
                             onClick={(e) => handleOpenEdit(c, e)}
-                            className="p-1.5 text-slate-500 hover:text-emerald-600 hover:bg-emerald-50 rounded-lg transition-colors cursor-pointer"
+                            className="p-1.5 text-slate-500 font-medium hover:text-emerald-600 hover:bg-emerald-50 rounded-xl transition-colors cursor-pointer"
                             title={t.editCourier}
                           >
                             <Edit2 className="w-4 h-4" />
@@ -524,7 +524,7 @@ export const CouriersPage: React.FC = () => {
                           <button
                             id={`delete-courier-${c.id}`}
                             onClick={(e) => handleOpenDelete(c, e)}
-                            className="p-1.5 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-lg transition-colors cursor-pointer"
+                            className="p-1.5 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-xl transition-colors cursor-pointer"
                             title={t.deleteCourier}
                           >
                             <Trash2 className="w-4 h-4" />
@@ -564,12 +564,12 @@ export const CouriersPage: React.FC = () => {
                       <span className="font-mono font-bold text-emerald-800 bg-emerald-200/60 px-2 py-0.5 rounded text-[11px]">
                         {currentCourier.employee_id}
                       </span>
-                      <span className="text-slate-500 font-sans">{currentCourier.area}</span>
+                      <span className="text-slate-500 font-medium font-sans">{currentCourier.area}</span>
                     </div>
                   </div>
                 </div>
 
-                <span className={`px-2.5 py-1 rounded-full text-xs font-bold self-start sm:self-auto ${
+                <span className={`px-2.5 py-1 rounded-xl text-xs font-bold self-start sm:self-auto ${
                   currentCourier.status === 'active' ? 'bg-emerald-200 text-emerald-900' : 'bg-slate-200 text-slate-700'
                 }`}>
                   {currentCourier.status === 'active' ? t.activeStatus : t.inactiveStatus}
@@ -605,19 +605,19 @@ export const CouriersPage: React.FC = () => {
                       <span>أداء اليوم (Today's Performance):</span>
                     </h5>
                     <div className="grid grid-cols-4 gap-2 text-center">
-                      <div className="p-2 bg-blue-50/80 border border-blue-100 rounded-lg">
+                      <div className="p-2 bg-blue-50/80 border border-blue-100 rounded-xl">
                         <span className="text-[9px] text-blue-700 font-bold block">شحنات اليوم</span>
                         <span className="text-base font-black text-blue-900 font-mono">{stats.todayAssigned}</span>
                       </div>
-                      <div className="p-2 bg-emerald-50/80 border border-emerald-100 rounded-lg">
+                      <div className="p-2 bg-emerald-50/80 border border-emerald-100 rounded-xl">
                         <span className="text-[9px] text-emerald-700 font-bold block">سُلمت اليوم</span>
                         <span className="text-base font-black text-emerald-900 font-mono">{stats.todayDelivered}</span>
                       </div>
-                      <div className="p-2 bg-red-50/80 border border-red-100 rounded-lg">
+                      <div className="p-2 bg-red-50/80 border border-red-100 rounded-xl">
                         <span className="text-[9px] text-red-700 font-bold block">تعثرت اليوم</span>
                         <span className="text-base font-black text-red-900 font-mono">{stats.todayFailed}</span>
                       </div>
-                      <div className="p-2 bg-rose-50/80 border border-rose-100 rounded-lg">
+                      <div className="p-2 bg-rose-50/80 border border-rose-100 rounded-xl">
                         <span className="text-[9px] text-rose-700 font-bold block">ملغاة اليوم</span>
                         <span className="text-base font-black text-rose-900 font-mono">{stats.todayCancelled}</span>
                       </div>
@@ -631,19 +631,19 @@ export const CouriersPage: React.FC = () => {
                       <span>الأداء الإجمالي (Overall Performance):</span>
                     </h5>
                     <div className="grid grid-cols-4 gap-2 text-center">
-                      <div className="p-2 bg-white border border-slate-200 rounded-lg">
+                      <div className="p-2 bg-white border border-slate-200 rounded-xl">
                         <span className="text-[9px] text-slate-600 font-bold block">إجمالي المعين</span>
                         <span className="text-base font-black text-slate-900 font-mono">{stats.totalAssigned}</span>
                       </div>
-                      <div className="p-2 bg-emerald-100/70 border border-emerald-300 rounded-lg">
+                      <div className="p-2 bg-emerald-100/70 border border-emerald-300 rounded-xl">
                         <span className="text-[9px] text-emerald-800 font-bold block">إجمالي التسليم</span>
                         <span className="text-base font-black text-emerald-950 font-mono">{stats.totalDelivered}</span>
                       </div>
-                      <div className="p-2 bg-rose-100/70 border border-rose-300 rounded-lg">
+                      <div className="p-2 bg-rose-100/70 border border-rose-300 rounded-xl">
                         <span className="text-[9px] text-rose-800 font-bold block">إجمالي التعثر</span>
                         <span className="text-base font-black text-rose-950 font-mono">{stats.totalFailed}</span>
                       </div>
-                      <div className="p-2 bg-amber-50 border border-amber-200 rounded-lg">
+                      <div className="p-2 bg-amber-50 border border-amber-200 rounded-xl">
                         <span className="text-[9px] text-amber-800 font-bold block">تحصيل COD</span>
                         <span className="text-xs font-black text-amber-950 font-mono">{Number(stats.totalCodDelivered).toLocaleString()} ج.م</span>
                       </div>
@@ -665,7 +665,7 @@ export const CouriersPage: React.FC = () => {
                 const cOrders = getCourierOrders(currentCourier.id);
                 if (cOrders.length === 0) {
                   return (
-                    <div className="p-6 bg-slate-50 border border-slate-200 rounded-xl text-center text-slate-500">
+                    <div className="p-6 bg-slate-50 border border-slate-200 rounded-xl text-center text-slate-500 font-medium">
                       {t.noCourierOrders}
                     </div>
                   );
@@ -691,7 +691,7 @@ export const CouriersPage: React.FC = () => {
                             <td className="p-2 text-slate-600 truncate max-w-[130px]">{o.customer_address}</td>
                             <td className="p-2 font-bold text-emerald-700">{Number(o.cod_amount).toLocaleString()} {t.currency}</td>
                             <td className="p-2">
-                              <span className={`px-2 py-0.5 rounded-md font-bold text-[10px] ${
+                              <span className={`px-2 py-0.5 rounded-lg font-bold text-[10px] ${
                                 o.status === 'delivered' ? 'bg-emerald-100 text-emerald-800' :
                                 o.status === 'out_for_delivery' ? 'bg-blue-100 text-blue-800' :
                                 o.status === 'failed' ? 'bg-rose-100 text-rose-800' : 'bg-amber-100 text-amber-800'

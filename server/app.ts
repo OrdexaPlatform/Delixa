@@ -60,6 +60,284 @@ export function createExpressApp(): express.Express {
   const supabaseServiceKey = process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.SUPABASE_SERVICE_KEY || '';
 
   // 1. Health check endpoint
+  
+const requirePermission = (permission: string) => {
+  return async (req: express.Request, res: express.Response, next: express.NextFunction) => {
+    try {
+      const authHeader = req.headers.authorization;
+      const token = authHeader?.startsWith('Bearer ') ? authHeader.substring(7) : null;
+      if (!token || !supabaseUrl || !supabaseAnonKey) {
+        return res.status(401).json({ success: false, error: 'غير مصرح' });
+      }
+      const callerClient = createClient(supabaseUrl, supabaseAnonKey, { auth: { persistSession: false, autoRefreshToken: false } });
+      const { data: userData, error: userError } = await callerClient.auth.getUser(token);
+      
+      if (userError || !userData?.user) {
+        return res.status(401).json({ success: false, error: 'جلسة منتهية' });
+      }
+
+      // We need to fetch the profile
+      const { data: profile } = await callerClient.from('profiles').select('*').eq('auth_user_id', userData.user.id).single();
+      
+      if (!profile) {
+         return res.status(401).json({ success: false, error: 'حساب غير صالح' });
+      }
+
+      // Allow super admin or company owner
+      if (profile.role === 'super_admin' || (profile.role === 'admin' && profile.is_owner !== false)) {
+        (req as any).userProfile = profile;
+        return next();
+      }
+
+      // Check specific permission
+      if (profile.role === 'admin') {
+         const perms = profile.permissions || [];
+         if (perms.includes(permission)) {
+           (req as any).userProfile = profile;
+           return next();
+         } else {
+           return res.status(403).json({ success: false, error: 'عفواً، لا تملك الصلاحية للقيام بهذه العملية' });
+         }
+      }
+
+      return res.status(403).json({ success: false, error: 'عفواً، لا تملك الصلاحية' });
+    } catch(e) {
+       return res.status(500).json({ success: false, error: 'خطأ داخلي' });
+    }
+  };
+};
+
+  
+  
+  app.post('/api/auth/employee-login', async (req, res) => {
+    try {
+      const { username, password } = req.body;
+      if (!username || !password) {
+        return res.status(400).json({ success: false, error: 'اسم المستخدم وكلمة المرور مطلوبة' });
+      }
+      
+      const adminAuthClient = createClient(supabaseUrl, supabaseServiceKey, {
+        auth: { autoRefreshToken: false, persistSession: false },
+      });
+      
+      const normalizedUsername = username.trim().toLowerCase();
+      
+      // Query profile by username directly
+      const { data: profiles, error: profileError } = await adminAuthClient
+        .from('profiles')
+        .select('*')
+        .eq('username', normalizedUsername)
+        .eq('role', 'admin')
+        .not('username', 'is', null);
+        
+      if (profileError) {
+        console.error('Error finding profile by username:', profileError);
+        return res.status(500).json({ success: false, error: 'حدث خطأ أثناء تسجيل الدخول' });
+      }
+      
+      if (!profiles || profiles.length === 0) {
+        // Fallback: Check if it's an email (owner login)
+        if (normalizedUsername.includes('@')) {
+           const { data: authData, error: authError } = await adminAuthClient.auth.signInWithPassword({
+             email: normalizedUsername,
+             password
+           });
+           
+           if (authError || !authData.session) {
+             return res.status(401).json({ success: false, error: 'البريد الإلكتروني أو كلمة المرور غير صحيحة' });
+           }
+           
+           return res.json({ success: true, session: authData.session });
+        }
+        return res.status(401).json({ success: false, error: 'المستخدم غير موجود' });
+      }
+      
+      // If we found profiles with this username, try to log in to each one
+      for (const profile of profiles) {
+        if (profile.status === 'disabled') {
+           continue; // Skip disabled profiles
+        }
+        
+        // We need to find the user's email from Auth Admin
+        const { data: userResp } = await adminAuthClient.auth.admin.getUserById(profile.auth_user_id);
+        if (userResp?.user?.email) {
+          // Attempt to login
+          const { data: authData, error: authError } = await adminAuthClient.auth.signInWithPassword({
+            email: userResp.user.email,
+            password
+          });
+          
+          if (!authError && authData.session) {
+            return res.json({ success: true, session: authData.session });
+          }
+        }
+      }
+      
+      // If all failed
+      return res.status(401).json({ success: false, error: 'بيانات الدخول غير صحيحة أو الحساب معطل' });
+      
+    } catch (e: any) {
+      console.error(e);
+      return res.status(500).json({ success: false, error: 'حدث خطأ داخلي' });
+    }
+  });
+
+
+  // ==========================================
+  // EMPLOYEES MANAGEMENT
+  // ==========================================
+  app.post('/api/admin/create-employee', requirePermission('employees.create'), async (req: any, res) => {
+    try {
+      const { email, password, full_name, phone, role, permissions, company_id, username } = req.body;
+      const callerProfile = req.userProfile;
+
+      if (!company_id || company_id !== callerProfile.company_id) {
+         return res.status(403).json({ success: false, error: 'لا يمكن إضافة موظف لشركة أخرى' });
+      }
+
+      if (!password) {
+        return res.status(400).json({ success: false, error: 'كلمة المرور مطلوبة' });
+      }
+
+      // Create auth user using service role
+      const adminAuthClient = createClient(supabaseUrl, supabaseServiceKey, {
+        auth: { autoRefreshToken: false, persistSession: false },
+      });
+
+      
+      const normalizedUsername = username.trim().toLowerCase();
+      // Generate a valid email format for Supabase Auth using Hex encoding of the username
+      const encodedUsername = Buffer.from(normalizedUsername).toString('hex');
+      const actualEmail = email ? email.trim().toLowerCase() : `${company_id.substring(0,8)}_${encodedUsername}@employee.delixa.app`;
+
+
+      const { data: authData, error: authError } = await adminAuthClient.auth.admin.createUser({
+        email: actualEmail,
+        password,
+        email_confirm: true,
+        user_metadata: { full_name, phone, company_id }
+      });
+
+      if (authError || !authData.user) {
+        return res.status(400).json({ success: false, error: authError?.message || 'فشل إنشاء المستخدم في نظام المصادقة' });
+      }
+
+      // When auth user is created, a database trigger automatically creates a profile.
+      // We need to fetch it to see if a dummy company was created.
+      const { data: triggerProfile } = await adminAuthClient.from('profiles').select('company_id').eq('auth_user_id', authData.user.id).single();
+      const dummyCompanyId = triggerProfile?.company_id;
+
+      // Update the profile instead of insert, to prevent unique constraint violation
+      const { data: profile, error: profileError } = await adminAuthClient.from('profiles').update({
+        company_id,
+        username: normalizedUsername,
+        full_name,
+        phone: phone || '',
+        role: 'admin',
+        is_owner: false,
+        permissions: permissions || [],
+        status: 'active'
+      }).eq('auth_user_id', authData.user.id).select().single();
+
+      // Cleanup dummy company if the trigger created one
+      if (dummyCompanyId && dummyCompanyId !== company_id) {
+         await adminAuthClient.from('companies').delete().eq('id', dummyCompanyId);
+      }
+
+      if (profileError) {
+        // Rollback
+        await adminAuthClient.auth.admin.deleteUser(authData.user.id);
+        console.error("Profile creation error:", profileError); return res.status(400).json({ success: false, error: profileError.message || "فشل إنشاء ملف الموظف" });
+      }
+
+      return res.json({ success: true, employee: profile });
+
+    } catch (e: any) {
+      console.error(e);
+      return res.status(500).json({ success: false, error: 'حدث خطأ داخلي' });
+    }
+  });
+
+  app.put('/api/admin/update-employee/:id', requirePermission('employees.edit'), async (req: any, res) => {
+    try {
+      const { full_name, phone, status, permissions, username, email } = req.body;
+      const callerProfile = req.userProfile;
+      const employeeId = req.params.id;
+
+      const adminAuthClient = createClient(supabaseUrl, supabaseServiceKey, {
+        auth: { autoRefreshToken: false, persistSession: false },
+      });
+
+      // Verify employee belongs to same company
+      const { data: emp } = await adminAuthClient.from('profiles').select('*').eq('id', employeeId).single();
+      if (!emp || emp.company_id !== callerProfile.company_id) {
+         return res.status(403).json({ success: false, error: 'الموظف غير موجود أو غير تابع لك' });
+      }
+      
+      // Prevent editing owner
+      if (emp.is_owner) {
+         return res.status(403).json({ success: false, error: 'لا يمكن تعديل الحساب الرئيسي للشركة بهذه الطريقة' });
+      }
+
+      const updates: any = { updated_at: new Date().toISOString() };
+      if (full_name !== undefined) updates.full_name = full_name;
+      if (phone !== undefined) updates.phone = phone;
+      if (status !== undefined && req.userProfile.permissions?.includes('employees.disable') || req.userProfile.is_owner) updates.status = status;
+      if (permissions !== undefined && req.userProfile.permissions?.includes('employees.permissions') || req.userProfile.is_owner) updates.permissions = permissions;
+
+      const { data: profile, error: profileError } = await adminAuthClient.from('profiles').update(updates).eq('id', employeeId).select().single();
+
+      if (profileError) {
+        return res.status(400).json({ success: false, error: profileError.message });
+      }
+
+      return res.json({ success: true, employee: profile });
+
+    } catch (e: any) {
+      return res.status(500).json({ success: false, error: 'حدث خطأ داخلي' });
+    }
+  });
+
+  app.post('/api/admin/reset-employee-password/:id', requirePermission('employees.reset_password'), async (req: any, res) => {
+    try {
+      const { password } = req.body;
+      const callerProfile = req.userProfile;
+      const employeeId = req.params.id;
+
+      if (!password) {
+        return res.status(400).json({ success: false, error: 'كلمة المرور مطلوبة' });
+      }
+
+      const adminAuthClient = createClient(supabaseUrl, supabaseServiceKey, { auth: { autoRefreshToken: false, persistSession: false } });
+
+      const { data: emp } = await adminAuthClient.from('profiles').select('*').eq('id', employeeId).single();
+      if (!emp || emp.company_id !== callerProfile.company_id) {
+         return res.status(403).json({ success: false, error: 'الموظف غير موجود أو غير تابع لك' });
+      }
+      
+      if (emp.is_owner) {
+         return res.status(403).json({ success: false, error: 'لا يمكن إعادة تعيين كلمة مرور الحساب الرئيسي' });
+      }
+
+      if (!emp.auth_user_id) {
+        return res.status(400).json({ success: false, error: 'الموظف غير مرتبط بحساب مصادقة' });
+      }
+
+      const { error: authError } = await adminAuthClient.auth.admin.updateUserById(emp.auth_user_id, {
+        password: password
+      });
+
+      if (authError) {
+        return res.status(400).json({ success: false, error: authError.message });
+      }
+
+      return res.json({ success: true });
+
+    } catch (e: any) {
+      return res.status(500).json({ success: false, error: 'حدث خطأ داخلي' });
+    }
+  });
+  
   app.get('/api/health', (_req, res) => {
     res.json({
       status: 'ok',
@@ -67,6 +345,134 @@ export function createExpressApp(): express.Express {
       timestamp: new Date().toISOString(),
     });
   });
+
+  
+  // GET /api/courier/resolve-token/:token -> Resolves a public token to an order ID for couriers
+  app.get('/api/courier/resolve-token/:token', async (req, res) => {
+    try {
+      const rawToken = (req.params.token || '').trim();
+      const authHeader = req.headers.authorization;
+      const token = authHeader?.startsWith('Bearer ') ? authHeader.substring(7) : null;
+      if (!token || !supabaseUrl || !supabaseAnonKey) {
+        return res.status(401).json({ success: false, error: 'Unauthorized' });
+      }
+
+      const callerClient = createClient(supabaseUrl, supabaseAnonKey, { auth: { persistSession: false, autoRefreshToken: false } });
+      const { data: userData } = await callerClient.auth.getUser(token);
+      if (!userData?.user) return res.status(401).json({ success: false, error: 'Invalid session' });
+
+      const dbClient = createClient(supabaseUrl, supabaseServiceKey || supabaseAnonKey, { auth: { persistSession: false, autoRefreshToken: false } });
+      
+      const { data: profile } = await dbClient.from('profiles').select('role, company_id').eq('auth_user_id', userData.user.id).maybeSingle();
+      if (!profile || profile.role !== 'courier') return res.status(403).json({ success: false, error: 'Not a courier' });
+
+      const { data: courierRec } = await dbClient.from('couriers').select('id').eq('auth_user_id', userData.user.id).maybeSingle();
+      if (!courierRec) return res.status(403).json({ success: false, error: 'Courier profile not found' });
+
+      let { data: order } = await dbClient.from('orders').select('id, company_id, courier_id').eq('confirmation_token', rawToken).maybeSingle();
+      if (!order && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(rawToken)) {
+        const { data: byId } = await dbClient.from('orders').select('id, company_id, courier_id').eq('id', rawToken).maybeSingle();
+        if (byId) order = byId;
+      }
+
+      if (!order) return res.status(404).json({ success: false, error: 'Order not found' });
+      if (order.company_id !== profile.company_id) return res.status(403).json({ success: false, error: 'Order belongs to another company' });
+      if (order.courier_id !== courierRec.id) return res.status(403).json({ success: false, error: 'Order is not assigned to you' });
+
+      return res.json({ success: true, order_id: order.id });
+    } catch (err: any) {
+      return res.status(500).json({ success: false, error: err.message });
+    }
+  });
+
+
+  
+  // GET /api/orders/:id/notes -> Get order notes
+  app.get('/api/orders/:id/notes', async (req, res) => {
+    try {
+      const authHeader = req.headers.authorization;
+      const token = authHeader?.startsWith('Bearer ') ? authHeader.substring(7) : null;
+      if (!token || !supabaseUrl || !supabaseAnonKey) {
+        return res.status(401).json({ success: false, error: 'Unauthorized' });
+      }
+
+      const callerClient = createClient(supabaseUrl, supabaseAnonKey, { auth: { persistSession: false, autoRefreshToken: false } });
+      const { data: userData } = await callerClient.auth.getUser(token);
+      if (!userData?.user) return res.status(401).json({ success: false, error: 'Invalid session' });
+
+      const dbClient = createClient(supabaseUrl, supabaseServiceKey || supabaseAnonKey, { auth: { persistSession: false, autoRefreshToken: false } });
+      const { data: notes, error } = await dbClient.from('order_notes').select('*').eq('order_id', req.params.id).order('created_at', { ascending: false });
+      
+      if (error) {
+        // Fallback if table doesn't exist yet
+        return res.json({ success: true, notes: [] });
+      }
+      return res.json({ success: true, notes: notes || [] });
+    } catch (err: any) {
+      return res.status(500).json({ success: false, error: err.message });
+    }
+  });
+
+  // POST /api/orders/:id/notes -> Add a new note
+  app.post('/api/orders/:id/notes', async (req, res) => {
+    try {
+      const authHeader = req.headers.authorization;
+      const token = authHeader?.startsWith('Bearer ') ? authHeader.substring(7) : null;
+      if (!token || !supabaseUrl || !supabaseAnonKey) {
+        return res.status(401).json({ success: false, error: 'Unauthorized' });
+      }
+
+      const callerClient = createClient(supabaseUrl, supabaseAnonKey, { auth: { persistSession: false, autoRefreshToken: false } });
+      const { data: userData } = await callerClient.auth.getUser(token);
+      if (!userData?.user) return res.status(401).json({ success: false, error: 'Invalid session' });
+
+      const { text, company_id, author_type, author_name } = req.body;
+      if (!text || !company_id) return res.status(400).json({ success: false, error: 'Missing note data' });
+
+      const dbClient = createClient(supabaseUrl, supabaseServiceKey || supabaseAnonKey, { auth: { persistSession: false, autoRefreshToken: false } });
+      
+      // Security Check: If courier, verify order assignment
+      if (author_type === 'courier') {
+        const { data: profile } = await dbClient.from('profiles').select('role, company_id').eq('auth_user_id', userData.user.id).maybeSingle();
+        if (!profile || profile.role !== 'courier') return res.status(403).json({ success: false, error: 'Not a courier' });
+        const { data: courierRec } = await dbClient.from('couriers').select('id').eq('auth_user_id', userData.user.id).maybeSingle();
+        if (!courierRec) return res.status(403).json({ success: false, error: 'Courier profile not found' });
+        const { data: order } = await dbClient.from('orders').select('courier_id, company_id').eq('id', req.params.id).maybeSingle();
+        if (!order || order.company_id !== profile.company_id || order.courier_id !== courierRec.id) {
+          return res.status(403).json({ success: false, error: 'Order not assigned to this courier' });
+        }
+      }
+
+      const { data: note, error } = await dbClient.from('order_notes').insert([{
+        order_id: req.params.id,
+        company_id,
+        author_id: userData.user.id,
+        author_type: author_type || 'system',
+        author_name: author_name || 'System',
+        text
+      }]).select().single();
+
+      if (error) {
+        console.warn('Could not insert into order_notes, it might not exist yet.', error);
+        return res.status(500).json({ success: false, error: 'Table might not exist yet. Run migration.' });
+      }
+
+      // Record event if possible
+      await dbClient.from('order_events').insert([{
+        company_id,
+        order_id: req.params.id,
+        event_type: 'status_changed', // Fallback
+        actor: author_type,
+        actor_name: author_name,
+        details: `تم إضافة ملاحظة: ${text}`
+      }]);
+
+      return res.json({ success: true, note });
+    } catch (err: any) {
+      return res.status(500).json({ success: false, error: err.message });
+    }
+  });
+
 
   // ============================================================================
   // CUSTOMER SHIPMENT CONFIRMATION & SELF-SERVICE PUBLIC API ENDPOINTS
@@ -101,8 +507,6 @@ export function createExpressApp(): express.Express {
       merchant: merchant ? {
         store_name: merchant.store_name,
         brand_name: merchant.brand_name || null,
-        phone: merchant.phone || null,
-        whatsapp: merchant.whatsapp || null,
         logo_url: merchant.logo_url || null,
       } : null,
       company: company ? {
@@ -460,6 +864,28 @@ export function createExpressApp(): express.Express {
     }
   });
 
+  // Helper: Enforce Subscription Validation & Read-Only Mode for Expired/Suspended Companies
+  function checkCompanyWriteAccess(companyRecord: any): { allowed: boolean; error?: string } {
+    if (!companyRecord) return { allowed: true };
+    if (companyRecord.status === 'suspended' || companyRecord.status === 'disabled') {
+      return {
+        allowed: false,
+        error: 'حساب شركتك موقوف حاليًا. يرجى التواصل مع إدارة منصة DELIXA.',
+      };
+    }
+    if (companyRecord.subscription_end_date) {
+      const end = new Date(companyRecord.subscription_end_date);
+      const endOfDay = new Date(end.getFullYear(), end.getMonth(), end.getDate(), 23, 59, 59, 999);
+      if (new Date() > endOfDay) {
+        return {
+          allowed: false,
+          error: 'انتهت فترة اشتراك شركتك. بياناتك وسجلاتك محفوظة بالكامل وتعمل بنمط القراءة فقط (Read-Only). يرجى تجديد الاشتراك لمتابعة إنشاء وتسجيل عمليات جديدة.',
+        };
+      }
+    }
+    return { allowed: true };
+  }
+
   // 2. Admin Create Courier Endpoint
   app.post('/api/admin/create-courier', async (req, res) => {
     try {
@@ -508,14 +934,15 @@ export function createExpressApp(): express.Express {
 
       const { data: companyRecord } = await dbClient
         .from('companies')
-        .select('id, name, status')
+        .select('id, name, status, subscription_end_date, plan_name')
         .eq('id', companyId)
         .maybeSingle();
 
-      if (companyRecord && (companyRecord.status === 'suspended' || companyRecord.status === 'disabled')) {
+      const accessCheck = checkCompanyWriteAccess(companyRecord);
+      if (!accessCheck.allowed) {
         return res.status(403).json({
           success: false,
-          error: 'حساب شركتك موقوف حاليًا. يرجى التواصل مع إدارة DELIXA.',
+          error: accessCheck.error,
         });
       }
 
@@ -691,7 +1118,7 @@ export function createExpressApp(): express.Express {
   });
 
   // 3. Admin Create Merchant Endpoint
-  app.post('/api/admin/create-merchant', async (req, res) => {
+  app.post('/api/admin/create-merchant', requirePermission('merchants.create'), async (req, res) => {
     try {
       const authHeader = req.headers.authorization;
       const token = authHeader?.startsWith('Bearer ') ? authHeader.substring(7) : null;
@@ -736,14 +1163,15 @@ export function createExpressApp(): express.Express {
 
       const { data: companyRecord } = await dbClient
         .from('companies')
-        .select('id, name, status')
+        .select('id, name, status, subscription_end_date, plan_name')
         .eq('id', companyId)
         .maybeSingle();
 
-      if (companyRecord && (companyRecord.status === 'suspended' || companyRecord.status === 'disabled')) {
+      const accessCheck = checkCompanyWriteAccess(companyRecord);
+      if (!accessCheck.allowed) {
         return res.status(403).json({
           success: false,
-          error: 'حساب شركتك موقوف حاليًا. يرجى التواصل مع إدارة DELIXA.',
+          error: accessCheck.error,
         });
       }
 
@@ -797,7 +1225,7 @@ export function createExpressApp(): express.Express {
   });
 
   // 4. Admin Update Merchant Endpoint
-  app.put('/api/admin/update-merchant/:id', async (req, res) => {
+  app.put('/api/admin/update-merchant/:id', requirePermission('merchants.edit'), async (req, res) => {
     try {
       const authHeader = req.headers.authorization;
       const token = authHeader?.startsWith('Bearer ') ? authHeader.substring(7) : null;
@@ -897,7 +1325,7 @@ export function createExpressApp(): express.Express {
   });
 
   // 4b. Admin Create Order Endpoint
-  app.post('/api/admin/create-order', async (req, res) => {
+  app.post('/api/admin/create-order', requirePermission('orders.create'), async (req, res) => {
     try {
       const authHeader = req.headers.authorization;
       const token = authHeader?.startsWith('Bearer ') ? authHeader.substring(7) : null;
@@ -946,21 +1374,12 @@ export function createExpressApp(): express.Express {
         .eq('id', companyId)
         .maybeSingle();
 
-      if (companyRecord && (companyRecord.status === 'suspended' || companyRecord.status === 'disabled')) {
+      const accessCheck = checkCompanyWriteAccess(companyRecord);
+      if (!accessCheck.allowed) {
         return res.status(403).json({
           success: false,
-          error: 'حساب شركتك موقوف حاليًا. يرجى التواصل مع إدارة DELIXA.',
+          error: accessCheck.error,
         });
-      }
-
-      if (companyRecord && companyRecord.subscription_end_date) {
-        const isExpired = new Date(companyRecord.subscription_end_date) < new Date();
-        if (isExpired && companyRecord.status === 'expired') {
-          return res.status(403).json({
-            success: false,
-            error: 'انتهت فترة اشتراك شركتك. يرجى تجديد الاشتراك لمتابعة إنشاء الشحنات.',
-          });
-        }
       }
 
       const body = req.body || {};
@@ -1149,14 +1568,15 @@ export function createExpressApp(): express.Express {
 
       const { data: companyRecord } = await dbClient
         .from('companies')
-        .select('id, name, status')
+        .select('id, name, status, subscription_end_date, plan_name')
         .eq('id', companyId)
         .maybeSingle();
 
-      if (companyRecord && (companyRecord.status === 'suspended' || companyRecord.status === 'disabled')) {
+      const accessCheck = checkCompanyWriteAccess(companyRecord);
+      if (!accessCheck.allowed) {
         return res.status(403).json({
           success: false,
-          error: 'حساب شركتك موقوف حاليًا. يرجى التواصل مع إدارة DELIXA.',
+          error: accessCheck.error,
         });
       }
 
@@ -1323,6 +1743,514 @@ export function createExpressApp(): express.Express {
         company: company || null,
         isSuspended,
       });
+    } catch (err: any) {
+      return res.status(500).json({ success: false, error: err.message });
+    }
+  });
+
+  // ============================================================================
+  // 6. SMART BULK SHIPMENTS & EXCEL IMPORT API ENDPOINTS
+  // ============================================================================
+
+  // 6.1 Create Import Batch with Rows
+  app.post('/api/admin/import/create-batch', async (req, res) => {
+    try {
+      const authHeader = req.headers.authorization;
+      const token = authHeader?.startsWith('Bearer ') ? authHeader.substring(7) : null;
+
+      if (!token || !supabaseUrl || !supabaseAnonKey) {
+        return res.status(401).json({ success: false, error: 'غير مصرح: يرجى تسجيل الدخول أولاً' });
+      }
+
+      const callerClient = createClient(supabaseUrl, supabaseAnonKey, {
+        auth: { persistSession: false, autoRefreshToken: false },
+      });
+      const { data: userData, error: userError } = await callerClient.auth.getUser(token);
+      if (userError || !userData?.user) {
+        return res.status(401).json({ success: false, error: 'جلسة تسجيل الدخول غير صالحة' });
+      }
+
+      const dbClient = createClient(supabaseUrl, supabaseServiceKey || supabaseAnonKey, {
+        auth: { persistSession: false, autoRefreshToken: false },
+      });
+
+      const { data: adminProfile } = await dbClient
+        .from('profiles')
+        .select('*')
+        .eq('auth_user_id', userData.user.id)
+        .maybeSingle();
+
+      if (!adminProfile || (adminProfile.role !== 'admin' && adminProfile.role !== 'merchant')) {
+        return res.status(403).json({ success: false, error: 'غير مصرح: صلاحيات غير كافية لرفع الشحنات' });
+      }
+
+      const companyId = adminProfile.company_id;
+
+      const { data: companyRecord } = await dbClient
+        .from('companies')
+        .select('id, name, status, subscription_end_date, plan_name')
+        .eq('id', companyId)
+        .maybeSingle();
+
+      const accessCheck = checkCompanyWriteAccess(companyRecord);
+      if (!accessCheck.allowed) {
+        return res.status(403).json({ success: false, error: accessCheck.error });
+      }
+
+      const { merchant_id, filename, file_size_bytes, mapping_used, notes, rows } = req.body;
+
+      if (!merchant_id || !rows || !Array.isArray(rows) || rows.length === 0) {
+        return res.status(400).json({ success: false, error: 'بيانات الدفعة غير مكتملة أو لا توجد صفوف' });
+      }
+
+      const now = new Date().toISOString();
+      const batchNumber = `DLX-B-${Date.now().toString().slice(-6)}`;
+
+      let validCount = 0;
+      let errorCount = 0;
+      let warningCount = 0;
+      let dupCount = 0;
+
+      rows.forEach((r: any) => {
+        if (r.status === 'valid') validCount++;
+        else if (r.status === 'error') errorCount++;
+        else if (r.status === 'warning') warningCount++;
+        if (r.is_duplicate) dupCount++;
+      });
+
+      // Insert Batch
+      const { data: createdBatch, error: batchErr } = await dbClient
+        .from('shipment_import_batches')
+        .insert([{
+          company_id: companyId,
+          merchant_id,
+          batch_number: batchNumber,
+          uploaded_by_profile_id: adminProfile.id,
+          uploaded_by_name: adminProfile.full_name || 'مدير النظام',
+          uploaded_by_role: adminProfile.role,
+          filename: filename || 'shipments.xlsx',
+          file_size_bytes: file_size_bytes || 0,
+          total_rows: rows.length,
+          valid_rows: validCount + warningCount,
+          warning_rows: warningCount,
+          error_rows: errorCount,
+          duplicate_rows: dupCount,
+          imported_rows: 0,
+          status: 'under_review',
+          submitted_at: now,
+          mapping_used: mapping_used || {},
+          auto_assigned: false,
+          notes: notes || '',
+          created_at: now,
+          updated_at: now,
+        }])
+        .select()
+        .single();
+
+      if (batchErr || !createdBatch) {
+        return res.status(400).json({ success: false, error: batchErr?.message || 'فشل حفظ دفعة الشحنات' });
+      }
+
+      // Insert Rows
+      const rowsToInsert = rows.map((r: any, idx: number) => ({
+        batch_id: createdBatch.id,
+        company_id: companyId,
+        merchant_id,
+        row_index: idx + 1,
+        external_order_id: r.external_order_id || null,
+        customer_name: r.customer_name || 'بدون اسم',
+        customer_phone: r.customer_phone || '',
+        alternative_phone: r.alternative_phone || null,
+        governorate: r.governorate || 'القاهرة (Cairo)',
+        city_area: r.city_area || 'المدينة',
+        customer_address: r.customer_address || '',
+        customer_landmark: r.customer_landmark || null,
+        cod_amount: Number(r.cod_amount) || 0,
+        shipping_fee: Number(r.shipping_fee) || 0,
+        delivery_date: r.delivery_date || now.split('T')[0],
+        delivery_from: r.delivery_from || '10:00',
+        delivery_to: r.delivery_to || '18:00',
+        notes: r.notes || null,
+        status: r.status || 'valid',
+        validation_errors: r.validation_errors || [],
+        validation_warnings: r.validation_warnings || [],
+        is_duplicate: Boolean(r.is_duplicate),
+        duplicate_reason: r.duplicate_reason || null,
+        raw_data: r.raw_data || {},
+        created_at: now,
+        updated_at: now,
+      }));
+
+      const { error: rowsErr } = await dbClient
+        .from('shipment_import_rows')
+        .insert(rowsToInsert);
+
+      if (rowsErr) {
+        console.warn('Error inserting batch rows in supabase:', rowsErr);
+      }
+
+      return res.json({
+        success: true,
+        batch: {
+          ...createdBatch,
+          rows: rowsToInsert,
+        },
+      });
+    } catch (err: any) {
+      console.error('API create-batch exception:', err);
+      return res.status(500).json({ success: false, error: err.message || 'حدث خطأ في معالجة الدفعة' });
+    }
+  });
+
+  // 6.2 Approve and Import Batch (Transforms Rows to Real Orders)
+  app.post('/api/admin/import/batch/:batchId/approve', async (req, res) => {
+    try {
+      const authHeader = req.headers.authorization;
+      const token = authHeader?.startsWith('Bearer ') ? authHeader.substring(7) : null;
+
+      if (!token || !supabaseUrl || !supabaseAnonKey) {
+        return res.status(401).json({ success: false, error: 'غير مصرح' });
+      }
+
+      const callerClient = createClient(supabaseUrl, supabaseAnonKey, {
+        auth: { persistSession: false, autoRefreshToken: false },
+      });
+      const { data: userData } = await callerClient.auth.getUser(token);
+      if (!userData?.user) return res.status(401).json({ success: false, error: 'جلسة منتهية' });
+
+      const dbClient = createClient(supabaseUrl, supabaseServiceKey || supabaseAnonKey, {
+        auth: { persistSession: false, autoRefreshToken: false },
+      });
+
+      const { data: adminProfile } = await dbClient
+        .from('profiles')
+        .select('*')
+        .eq('auth_user_id', userData.user.id)
+        .maybeSingle();
+
+      if (!adminProfile || adminProfile.role !== 'admin') {
+        return res.status(403).json({ success: false, error: 'غير مصرح: صلاحيات مدير الشركة مطلوبة لاعتماد الدفعات' });
+      }
+
+      const companyId = adminProfile.company_id;
+      const batchId = req.params.batchId;
+      const { autoAssign, ignoreDuplicates } = req.body;
+
+      // Get Batch
+      const { data: batch } = await dbClient
+        .from('shipment_import_batches')
+        .select('*')
+        .eq('id', batchId)
+        .eq('company_id', companyId)
+        .maybeSingle();
+
+      if (!batch) return res.status(404).json({ success: false, error: 'الدفعة غير موجودة' });
+
+      // Get Company details for shipping pricing
+      const { data: companyData } = await dbClient
+        .from('companies')
+        .select('shipping_pricing')
+        .eq('id', companyId)
+        .maybeSingle();
+      
+      const shippingPricing = companyData?.shipping_pricing || {
+        pricing_model: 'unified',
+        default_shipping_fee: 50,
+        governorate_rates: {}
+      };
+
+      // We use shipping_fee and cod_amount directly from the imported rows,
+      // as they have already been calculated and validated by the client-side excel engine.
+      
+      // Get Rows
+      const { data: rows } = await dbClient
+        .from('shipment_import_rows')
+        .select('*')
+        .eq('batch_id', batchId)
+        .eq('company_id', companyId);
+
+      const validRows = (rows || []).filter((r: any) => {
+        if (r.status === 'error') return false;
+        if (r.status === 'imported') return false;
+        if (r.is_duplicate && !ignoreDuplicates) return false;
+        return true;
+      });
+
+      if (validRows.length === 0) {
+        return res.status(400).json({ success: false, error: 'لا توجد شحنات صالحة للاستيراد في هذه الدفعة' });
+      }
+
+      // Fetch active couriers for auto-assignment if requested
+      let activeCouriers: any[] = [];
+      if (autoAssign) {
+        const { data: cList } = await dbClient
+          .from('couriers')
+          .select('*')
+          .eq('company_id', companyId)
+          .eq('status', 'active');
+        activeCouriers = cList || [];
+      }
+
+      const now = new Date().toISOString();
+      const createdOrders: any[] = [];
+      let courierIdx = 0;
+
+      for (const row of validRows) {
+        let assignedCourierId: string | null = null;
+        if (autoAssign && activeCouriers.length > 0) {
+          const matching = activeCouriers.find((c: any) =>
+            (c.area && row.customer_address && row.customer_address.includes(c.area)) ||
+            (c.area && row.city_area && row.city_area.includes(c.area))
+          );
+          if (matching) {
+            assignedCourierId = matching.id;
+          } else {
+            assignedCourierId = activeCouriers[courierIdx % activeCouriers.length].id;
+            courierIdx++;
+          }
+        }
+
+        const uniqueStr = Math.random().toString(36).substring(2, 6).toUpperCase();
+        const orderNumber = `DLX-${Date.now().toString(36).toUpperCase()}-${uniqueStr}`;
+        const confirmationToken = `tok_${Date.now().toString(36)}_${Math.random().toString(36).substring(2, 8)}`;
+
+        const calcShipping = Number(row.shipping_fee) || 0;
+        const calcCod = Number(row.cod_amount) || 0;
+
+        const { data: newOrder, error: orderErr } = await dbClient
+          .from('orders')
+          .insert([{
+            company_id: companyId,
+            merchant_id: batch.merchant_id,
+            courier_id: assignedCourierId,
+            order_number: orderNumber,
+            merchant_order_number: row.external_order_id || null,
+            source: 'excel_import',
+            import_batch_id: batch.id,
+            customer_name: row.customer_name,
+            customer_phone: row.customer_phone,
+            governorate: row.governorate,
+            city_area: row.city_area,
+            customer_address: row.customer_address,
+            customer_landmark: row.customer_landmark,
+            cod_amount: calcCod,
+            shipping_fee: calcShipping,
+            delivery_date: row.delivery_date,
+            delivery_from: row.delivery_from,
+            delivery_to: row.delivery_to,
+            notes: row.notes,
+            status: assignedCourierId ? 'assigned' : 'pending',
+            assigned_at: assignedCourierId ? now : null,
+            confirmation_token: confirmationToken,
+            customer_response_status: 'pending',
+            created_at: now,
+            updated_at: now,
+          }])
+          .select()
+          .single();
+
+        if (!orderErr && newOrder) {
+          createdOrders.push(newOrder);
+
+          // Update row
+          await dbClient
+            .from('shipment_import_rows')
+            .update({
+              status: 'imported',
+              created_order_id: newOrder.id,
+              created_order_number: newOrder.order_number,
+              assigned_courier_id: assignedCourierId,
+              updated_at: now,
+            })
+            .eq('id', row.id);
+
+          // Audit Event
+          try {
+            await dbClient.from('order_events').insert([{
+              company_id: companyId,
+              order_id: newOrder.id,
+              event_type: 'created',
+              actor: 'admin',
+              actor_name: adminProfile.full_name || 'مدير النظام',
+              details: `تم إنشاء الشحنة رقم ${newOrder.order_number} عبر استيراد دفعة Excel (${batch.batch_number})`,
+              created_at: now,
+            }]);
+          } catch (_) {}
+        }
+      }
+
+      // Update Batch Record
+      const { data: updatedBatch } = await dbClient
+        .from('shipment_import_batches')
+        .update({
+          status: 'imported',
+          reviewed_at: now,
+          reviewed_by: adminProfile.full_name || 'مدير النظام',
+          approved_at: now,
+          imported_rows: (batch.imported_rows || 0) + createdOrders.length,
+          auto_assigned: Boolean(autoAssign),
+          updated_at: now,
+        })
+        .eq('id', batchId)
+        .select()
+        .single();
+
+      return res.json({
+        success: true,
+        batch: updatedBatch || batch,
+        importedCount: createdOrders.length,
+        createdOrders,
+      });
+    } catch (err: any) {
+      console.error('API approve-batch exception:', err);
+      return res.status(500).json({ success: false, error: err.message || 'حدث خطأ أثناء اعتماد الدفعة' });
+    }
+  });
+
+  // 6.3 Reject Import Batch
+  app.post('/api/admin/import/batch/:batchId/reject', async (req, res) => {
+    try {
+      const authHeader = req.headers.authorization;
+      const token = authHeader?.startsWith('Bearer ') ? authHeader.substring(7) : null;
+      if (!token || !supabaseUrl || !supabaseAnonKey) {
+        return res.status(401).json({ success: false, error: 'غير مصرح' });
+      }
+
+      const callerClient = createClient(supabaseUrl, supabaseAnonKey, {
+        auth: { persistSession: false, autoRefreshToken: false },
+      });
+      const { data: userData } = await callerClient.auth.getUser(token);
+      if (!userData?.user) return res.status(401).json({ success: false, error: 'جلسة منتهية' });
+
+      const dbClient = createClient(supabaseUrl, supabaseServiceKey || supabaseAnonKey, {
+        auth: { persistSession: false, autoRefreshToken: false },
+      });
+
+      const { data: adminProfile } = await dbClient
+        .from('profiles')
+        .select('*')
+        .eq('auth_user_id', userData.user.id)
+        .maybeSingle();
+
+      if (!adminProfile || adminProfile.role !== 'admin') {
+        return res.status(403).json({ success: false, error: 'غير مصرح' });
+      }
+
+      const { reason } = req.body;
+      const now = new Date().toISOString();
+
+      const { data: updatedBatch, error } = await dbClient
+        .from('shipment_import_batches')
+        .update({
+          status: 'rejected',
+          rejection_reason: reason || 'تم رفض الدفعة من قبل إدارة شركة الشحن',
+          reviewed_at: now,
+          reviewed_by: adminProfile.full_name || 'مدير النظام',
+          updated_at: now,
+        })
+        .eq('id', req.params.batchId)
+        .eq('company_id', adminProfile.company_id)
+        .select()
+        .single();
+
+      if (error) return res.status(400).json({ success: false, error: error.message });
+
+      return res.json({ success: true, batch: updatedBatch });
+    } catch (err: any) {
+      return res.status(500).json({ success: false, error: err.message });
+    }
+  });
+
+  // 6.4 Auto-Assign Batch Orders
+  app.post('/api/admin/import/batch/:batchId/auto-assign', async (req, res) => {
+    try {
+      const authHeader = req.headers.authorization;
+      const token = authHeader?.startsWith('Bearer ') ? authHeader.substring(7) : null;
+      if (!token || !supabaseUrl || !supabaseAnonKey) {
+        return res.status(401).json({ success: false, error: 'غير مصرح' });
+      }
+
+      const callerClient = createClient(supabaseUrl, supabaseAnonKey, {
+        auth: { persistSession: false, autoRefreshToken: false },
+      });
+      const { data: userData } = await callerClient.auth.getUser(token);
+      if (!userData?.user) return res.status(401).json({ success: false, error: 'جلسة منتهية' });
+
+      const dbClient = createClient(supabaseUrl, supabaseServiceKey || supabaseAnonKey, {
+        auth: { persistSession: false, autoRefreshToken: false },
+      });
+
+      const { data: adminProfile } = await dbClient
+        .from('profiles')
+        .select('*')
+        .eq('auth_user_id', userData.user.id)
+        .maybeSingle();
+
+      if (!adminProfile || adminProfile.role !== 'admin') {
+        return res.status(403).json({ success: false, error: 'غير مصرح' });
+      }
+
+      const companyId = adminProfile.company_id;
+      const batchId = req.params.batchId;
+
+      // Get Active Couriers
+      const { data: couriers } = await dbClient
+        .from('couriers')
+        .select('*')
+        .eq('company_id', companyId)
+        .eq('status', 'active');
+
+      if (!couriers || couriers.length === 0) {
+        return res.status(400).json({ success: false, error: 'لا يوجد مناديب متاحين للتعيين التلقائي' });
+      }
+
+      // Get unassigned rows with created_order_id
+      const { data: rows } = await dbClient
+        .from('shipment_import_rows')
+        .select('*')
+        .eq('batch_id', batchId)
+        .eq('company_id', companyId)
+        .not('created_order_id', 'is', null)
+        .is('assigned_courier_id', null);
+
+      let assignedCount = 0;
+      let idx = 0;
+      const now = new Date().toISOString();
+
+      for (const row of rows || []) {
+        const courier = couriers[idx % couriers.length];
+        idx++;
+
+        await dbClient
+          .from('orders')
+          .update({
+            courier_id: courier.id,
+            status: 'assigned',
+            assigned_at: now,
+            updated_at: now,
+          })
+          .eq('id', row.created_order_id);
+
+        await dbClient
+          .from('shipment_import_rows')
+          .update({
+            assigned_courier_id: courier.id,
+            updated_at: now,
+          })
+          .eq('id', row.id);
+
+        assignedCount++;
+      }
+
+      await dbClient
+        .from('shipment_import_batches')
+        .update({
+          auto_assigned: true,
+          updated_at: now,
+        })
+        .eq('id', batchId);
+
+      return res.json({ success: true, assignedCount });
     } catch (err: any) {
       return res.status(500).json({ success: false, error: err.message });
     }

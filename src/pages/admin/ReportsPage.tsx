@@ -550,11 +550,11 @@ export const ReportsPage: React.FC = () => {
               <BarChart3 className="w-6 h-6 text-blue-600" />
               <span>{t.navReports}</span>
             </h1>
-            <span className="px-2.5 py-0.5 text-xs font-bold bg-blue-50 text-blue-700 border border-blue-200 rounded-md">
+            <span className="px-2.5 py-0.5 text-xs font-bold bg-blue-50 text-blue-700 border border-blue-200 rounded-lg">
               Operational Reporting Engine
             </span>
           </div>
-          <p className="text-xs sm:text-sm text-slate-500 mt-1">
+          <p className="text-xs sm:text-sm text-slate-500 font-medium mt-1">
             تقارير تشغيلية فورية، كشوف حسابات المتاجر، نسب الإنجاز وتصدير ملفات Excel / CSV
           </p>
         </div>
@@ -707,7 +707,7 @@ export const ReportsPage: React.FC = () => {
               className={`flex items-center gap-2 px-4 py-3 text-xs font-bold border-b-2 transition-all shrink-0 cursor-pointer ${
                 isActive
                   ? 'border-blue-600 text-blue-600 bg-blue-50/50 rounded-t-xl'
-                  : 'border-transparent text-slate-500 hover:text-slate-900 hover:bg-slate-50'
+                  : 'border-transparent text-slate-500 font-medium hover:text-slate-900 hover:bg-slate-50'
               }`}
             >
               <Icon className={`w-4 h-4 ${isActive ? 'text-blue-600' : 'text-slate-400'}`} />
@@ -723,7 +723,7 @@ export const ReportsPage: React.FC = () => {
           {/* Order Metrics Summary Cards */}
           <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
             <div className="p-4 rounded-2xl bg-white border border-slate-200 shadow-xs">
-              <span className="text-[11px] font-semibold text-slate-500">إجمالي الشحنات</span>
+              <span className="text-[11px] font-semibold text-slate-500 font-medium">إجمالي الشحنات</span>
               <p className="text-2xl font-black text-slate-900 mt-1">{orderMetrics.total}</p>
             </div>
             <div className="p-4 rounded-2xl bg-white border border-emerald-200 shadow-xs bg-emerald-50/30">
@@ -740,7 +740,7 @@ export const ReportsPage: React.FC = () => {
               <p className="text-2xl font-black text-blue-800 mt-1">{orderMetrics.outForDelivery}</p>
             </div>
             <div className="p-4 rounded-2xl bg-white border border-slate-200 shadow-xs">
-              <span className="text-[11px] font-semibold text-slate-500">مبالغ التحصيل COD</span>
+              <span className="text-[11px] font-semibold text-slate-500 font-medium">مبالغ التحصيل COD</span>
               <p className="text-xl font-black text-slate-900 mt-1 font-mono">
                 {orderMetrics.totalCod.toLocaleString()} <span className="text-xs font-normal">ج.م</span>
               </p>
@@ -764,7 +764,7 @@ export const ReportsPage: React.FC = () => {
             <div className="overflow-x-auto">
               <table className="w-full text-start text-xs">
                 <thead>
-                  <tr className="border-b border-slate-200 bg-slate-50/50 text-slate-500 text-[11px] font-bold">
+                  <tr className="border-b border-slate-200 bg-slate-50 text-slate-500 font-medium text-[11px] font-bold">
                     <th className="p-3 text-start">رقم الشحنة</th>
                     <th className="p-3 text-start">العميل والهاتف</th>
                     <th className="p-3 text-start">المتجر</th>
@@ -812,7 +812,7 @@ export const ReportsPage: React.FC = () => {
                           </td>
                           <td className="p-3 text-center">
                             <span
-                              className={`inline-block px-2.5 py-0.5 rounded-full text-[10px] font-bold ${
+                              className={`inline-block px-2.5 py-0.5 rounded-xl text-[10px] font-bold ${
                                 order.status === 'delivered'
                                   ? 'bg-emerald-100 text-emerald-800'
                                   : order.status === 'failed'
@@ -829,14 +829,14 @@ export const ReportsPage: React.FC = () => {
                           </td>
                           <td className="p-3 text-center">
                             <span
-                              className={`inline-block px-2 py-0.5 rounded-md text-[10px] font-semibold ${
+                              className={`inline-block px-2 py-0.5 rounded-lg text-[10px] font-semibold ${
                                 order.customer_response_status === 'confirmed'
                                   ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
                                   : order.customer_response_status === 'reschedule_requested'
                                   ? 'bg-amber-50 text-amber-700 border border-amber-200'
                                   : order.customer_response_status === 'cancelled'
                                   ? 'bg-rose-50 text-rose-700 border border-rose-200'
-                                  : 'bg-slate-100 text-slate-500'
+                                  : 'bg-slate-100 text-slate-500 font-medium'
                               }`}
                             >
                               {order.customer_response_status === 'confirmed'
@@ -867,7 +867,7 @@ export const ReportsPage: React.FC = () => {
         <div className="space-y-6">
           <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
             <div className="p-4 rounded-2xl bg-white border border-slate-200 shadow-xs">
-              <span className="text-[11px] font-semibold text-slate-500">إجمالي شحنات الرابط</span>
+              <span className="text-[11px] font-semibold text-slate-500 font-medium">إجمالي شحنات الرابط</span>
               <p className="text-2xl font-black text-slate-900 mt-1">{confirmationMetrics.total}</p>
             </div>
             <div className="p-4 rounded-2xl bg-emerald-50 border border-emerald-200 shadow-xs">
@@ -899,7 +899,7 @@ export const ReportsPage: React.FC = () => {
             <div className="overflow-x-auto">
               <table className="w-full text-start text-xs">
                 <thead>
-                  <tr className="border-b border-slate-200 bg-slate-50/50 text-slate-500 text-[11px] font-bold">
+                  <tr className="border-b border-slate-200 bg-slate-50 text-slate-500 font-medium text-[11px] font-bold">
                     <th className="p-3 text-start">الشحنة</th>
                     <th className="p-3 text-start">العميل</th>
                     <th className="p-3 text-center">الاستجابة</th>
@@ -929,7 +929,7 @@ export const ReportsPage: React.FC = () => {
                           </td>
                           <td className="p-3 text-center">
                             <span
-                              className={`inline-block px-2.5 py-0.5 rounded-full text-[10px] font-bold ${
+                              className={`inline-block px-2.5 py-0.5 rounded-xl text-[10px] font-bold ${
                                 order.customer_response_status === 'confirmed'
                                   ? 'bg-emerald-100 text-emerald-800'
                                   : order.customer_response_status === 'reschedule_requested'
@@ -948,7 +948,7 @@ export const ReportsPage: React.FC = () => {
                             {order.customer_selected_date ? (
                               <div className="font-bold text-indigo-900">
                                 {order.customer_selected_date}
-                                <span className="text-[10px] text-slate-500 block">
+                                <span className="text-[10px] text-slate-500 font-medium block">
                                   ({order.customer_selected_from} - {order.customer_selected_to})
                                 </span>
                               </div>
@@ -959,7 +959,7 @@ export const ReportsPage: React.FC = () => {
                           <td className="p-3 text-slate-700">
                             {order.customer_note || <span className="text-slate-400 italic">لا توجد ملاحظة</span>}
                           </td>
-                          <td className="p-3 text-end font-mono text-slate-500 text-[11px]">
+                          <td className="p-3 text-end font-mono text-slate-500 font-medium text-[11px]">
                             {order.customer_responded_at
                               ? new Date(order.customer_responded_at).toLocaleString(isRTL ? 'ar-EG' : 'en-US')
                               : '-'}
@@ -987,7 +987,7 @@ export const ReportsPage: React.FC = () => {
             <div className="overflow-x-auto">
               <table className="w-full text-start text-xs">
                 <thead>
-                  <tr className="border-b border-slate-200 bg-slate-50/50 text-slate-500 text-[11px] font-bold">
+                  <tr className="border-b border-slate-200 bg-slate-50 text-slate-500 font-medium text-[11px] font-bold">
                     <th className="p-3 text-start">المندوب</th>
                     <th className="p-3 text-start">المنطقة</th>
                     <th className="p-3 text-center">المسندة</th>
@@ -1016,7 +1016,7 @@ export const ReportsPage: React.FC = () => {
                       <td className="p-3 text-center font-bold text-rose-600">{c.failed}</td>
                       <td className="p-3 text-center">
                         <span
-                          className={`inline-block px-2.5 py-0.5 rounded-full text-[10px] font-bold ${
+                          className={`inline-block px-2.5 py-0.5 rounded-xl text-[10px] font-bold ${
                             c.successRate >= 80
                               ? 'bg-emerald-100 text-emerald-800'
                               : c.successRate >= 50
@@ -1055,7 +1055,7 @@ export const ReportsPage: React.FC = () => {
             <div className="overflow-x-auto">
               <table className="w-full text-start text-xs">
                 <thead>
-                  <tr className="border-b border-slate-200 bg-slate-50/50 text-slate-500 text-[11px] font-bold">
+                  <tr className="border-b border-slate-200 bg-slate-50 text-slate-500 font-medium text-[11px] font-bold">
                     <th className="p-3 text-start">اسم المتجر</th>
                     <th className="p-3 text-start">المالك والهاتف</th>
                     <th className="p-3 text-center">إجمالي الشحنات</th>
@@ -1100,7 +1100,7 @@ export const ReportsPage: React.FC = () => {
         <div className="space-y-6">
           <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
             <div className="p-4 rounded-2xl bg-white border border-slate-200 shadow-xs">
-              <span className="text-[11px] font-semibold text-slate-500">إجمالي المرتجعات</span>
+              <span className="text-[11px] font-semibold text-slate-500 font-medium">إجمالي المرتجعات</span>
               <p className="text-2xl font-black text-slate-900 mt-1">{returnMetrics.total}</p>
             </div>
             <div className="p-4 rounded-2xl bg-purple-50 border border-purple-200 shadow-xs">
@@ -1112,7 +1112,7 @@ export const ReportsPage: React.FC = () => {
               <p className="text-2xl font-black text-emerald-800 mt-1">{returnMetrics.returned}</p>
             </div>
             <div className="p-4 rounded-2xl bg-white border border-slate-200 shadow-xs">
-              <span className="text-[11px] font-semibold text-slate-500">إجمالي مبالغ المرتجعات</span>
+              <span className="text-[11px] font-semibold text-slate-500 font-medium">إجمالي مبالغ المرتجعات</span>
               <p className="text-xl font-black text-slate-900 mt-1 font-mono">
                 {returnMetrics.totalAmount.toLocaleString()} <span className="text-xs font-normal">ج.م</span>
               </p>
@@ -1136,7 +1136,7 @@ export const ReportsPage: React.FC = () => {
             <div className="overflow-x-auto">
               <table className="w-full text-start text-xs">
                 <thead>
-                  <tr className="border-b border-slate-200 bg-slate-50/50 text-slate-500 text-[11px] font-bold">
+                  <tr className="border-b border-slate-200 bg-slate-50 text-slate-500 font-medium text-[11px] font-bold">
                     <th className="p-3 text-start">رقم الإرجاع</th>
                     <th className="p-3 text-start">العميل والهاتف</th>
                     <th className="p-3 text-start">المتجر</th>
@@ -1183,7 +1183,7 @@ export const ReportsPage: React.FC = () => {
                           </td>
                           <td className="p-3 text-center">
                             <span
-                              className={`inline-block px-2.5 py-0.5 rounded-full text-[10px] font-bold ${
+                              className={`inline-block px-2.5 py-0.5 rounded-xl text-[10px] font-bold ${
                                 r.status === 'returned'
                                   ? 'bg-emerald-100 text-emerald-800'
                                   : r.status === 'with_courier'

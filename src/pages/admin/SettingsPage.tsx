@@ -529,11 +529,11 @@ CREATE POLICY "Strict Tenant Isolation for Returns"
               <Settings className="w-6 h-6 text-slate-700" />
               <span>{t.navSettings}</span>
             </h1>
-            <span className="px-2.5 py-0.5 text-xs font-bold bg-blue-50 text-blue-700 border border-blue-200 rounded-md">
+            <span className="px-2.5 py-0.5 text-xs font-bold bg-blue-50 text-blue-700 border border-blue-200 rounded-lg">
               {session.company.name}
             </span>
           </div>
-          <p className="text-xs sm:text-sm text-slate-500 mt-1">
+          <p className="text-xs sm:text-sm text-slate-500 font-medium mt-1">
             إدارة الملف التعريفي للشركة، نوافذ التوصيل الزمنية، الحسابات والأمان
           </p>
         </div>
@@ -562,7 +562,7 @@ CREATE POLICY "Strict Tenant Isolation for Returns"
               className={`flex items-center gap-2 px-4 py-3 text-xs font-bold border-b-2 transition-all shrink-0 cursor-pointer ${
                 isActive
                   ? 'border-blue-600 text-blue-600 bg-blue-50/50 rounded-t-xl'
-                  : 'border-transparent text-slate-500 hover:text-slate-900 hover:bg-slate-50'
+                  : 'border-transparent text-slate-500 font-medium hover:text-slate-900 hover:bg-slate-50'
               }`}
             >
               <Icon className={`w-4 h-4 ${isActive ? 'text-blue-600' : 'text-slate-400'}`} />
@@ -574,13 +574,46 @@ CREATE POLICY "Strict Tenant Isolation for Returns"
 
       {/* 3. Tab 1: Company Profile Form */}
       {activeTab === 'company' && (
-        <div className="bg-white rounded-2xl border border-slate-200 shadow-sm p-6 sm:p-8 max-w-3xl">
-          <div className="mb-6 pb-4 border-b border-slate-100">
+        <div className="bg-white rounded-2xl border border-slate-200 shadow-sm p-6 sm:p-8 max-w-3xl space-y-6">
+          {/* Subscription Status Card */}
+          <div className="p-4 sm:p-5 rounded-2xl bg-gradient-to-br from-blue-50/80 via-indigo-50/50 to-white border border-blue-100 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div className="flex items-center gap-3">
+              <div className="p-2.5 rounded-xl bg-blue-600 text-white shadow-md shadow-blue-500/20">
+                <ShieldCheck className="w-5 h-5" />
+              </div>
+              <div>
+                <div className="flex items-center gap-2">
+                  <h3 className="text-sm font-bold text-slate-900">
+                    {session.company.plan_name || 'باقة 6 شهور'}
+                  </h3>
+                  <span className={`px-2 py-0.5 rounded-lg text-[11px] font-bold ${
+                    session.company.is_trial ? 'bg-amber-100 text-amber-800' : 'bg-emerald-100 text-emerald-800'
+                  }`}>
+                    {session.company.is_trial ? 'فترة تجريبية' : 'اشتراك رسمي نشط'}
+                  </span>
+                </div>
+                <p className="text-xs text-slate-500 font-medium mt-0.5">
+                  تاريخ انتهاء الصلاحية: {session.company.subscription_end_date ? new Date(session.company.subscription_end_date).toLocaleDateString('ar-EG', { year: 'numeric', month: 'long', day: 'numeric' }) : 'غير محدد'}
+                </p>
+              </div>
+            </div>
+
+            <a
+              href="/pricing"
+              target="_blank"
+              rel="noreferrer"
+              className="px-4 py-2 bg-white hover:bg-slate-50 text-blue-600 border border-blue-200 rounded-xl text-xs font-bold transition shadow-sm text-center shrink-0"
+            >
+              عرض الباقات والأسعار
+            </a>
+          </div>
+
+          <div className="pb-4 border-b border-slate-100">
             <h2 className="text-base font-bold text-slate-900 flex items-center gap-2">
               <Building2 className="w-5 h-5 text-blue-600" />
               <span>بيانات ملف الشركة</span>
             </h2>
-            <p className="text-xs text-slate-500 mt-1">
+            <p className="text-xs text-slate-500 font-medium mt-1">
               البيانات الأساسية التي تظهر في فواتير الشحن وبوالص التوصيل ورسائل العملاء
             </p>
           </div>
@@ -676,7 +709,7 @@ CREATE POLICY "Strict Tenant Isolation for Returns"
                 type="submit"
                 id="save-company-btn"
                 disabled={savingCompany}
-                className="px-6 py-2.5 bg-blue-600 hover:bg-blue-700 text-white font-bold rounded-xl shadow-sm transition-colors flex items-center gap-2 cursor-pointer disabled:opacity-50"
+                className="px-6 py-2.5 bg-[#2563EB] hover:bg-[#1D4ED8] shadow-[0_4px_12px_rgba(37,99,235,0.2)] hover:shadow-[0_4px_16px_rgba(37,99,235,0.3)] hover:-translate-y-0.5 transition-all duration-200 text-white font-bold rounded-xl shadow-sm transition-colors flex items-center gap-2 cursor-pointer disabled:opacity-50"
               >
                 <Save className="w-4 h-4" />
                 <span>{savingCompany ? 'جاري الحفظ...' : t.saveChanges}</span>
@@ -696,7 +729,7 @@ CREATE POLICY "Strict Tenant Isolation for Returns"
                 <Coins className="w-5 h-5 text-emerald-600" />
                 <span>نظام تسعير مصاريف الشحن (Shipping Pricing System)</span>
               </h2>
-              <p className="text-xs text-slate-500 mt-1">
+              <p className="text-xs text-slate-500 font-medium mt-1">
                 تحديد طريقة احتساب تكلفة الشحن (سعر موحد أو مخصص لكل محافظة)، وتطبيقها تلقائياً عند إنشاء الشحنات وتأثيرها على مستحقات المتاجر.
               </p>
             </div>
@@ -736,16 +769,16 @@ CREATE POLICY "Strict Tenant Isolation for Returns"
                 >
                   <div className="flex items-center justify-between">
                     <div className="flex items-center gap-2">
-                      <div className={`w-4 h-4 rounded-full border flex items-center justify-center ${
+                      <div className={`w-4 h-4 rounded-xl border flex items-center justify-center ${
                         shippingPricing.pricing_model === 'unified' ? 'border-emerald-600 bg-emerald-600' : 'border-slate-300'
                       }`}>
-                        {shippingPricing.pricing_model === 'unified' && <div className="w-1.5 h-1.5 rounded-full bg-white" />}
+                        {shippingPricing.pricing_model === 'unified' && <div className="w-1.5 h-1.5 rounded-xl bg-white" />}
                       </div>
                       <span className="font-bold text-xs text-slate-900">سعر موحد لكل المحافظات (Unified Rate)</span>
                     </div>
-                    <span className="text-[10px] px-2 py-0.5 rounded-full font-bold bg-emerald-100 text-emerald-800">بسيط & سريع</span>
+                    <span className="text-[10px] px-2 py-0.5 rounded-xl font-bold bg-emerald-100 text-emerald-800">بسيط & سريع</span>
                   </div>
-                  <p className="text-[11px] text-slate-500 ps-6">
+                  <p className="text-[11px] text-slate-500 font-medium ps-6">
                     يتم تطبيق نفس تكلفة الشحن على جميع الشحنات بغض النظر عن المحافظة المختارة.
                   </p>
                 </label>
@@ -761,16 +794,16 @@ CREATE POLICY "Strict Tenant Isolation for Returns"
                 >
                   <div className="flex items-center justify-between">
                     <div className="flex items-center gap-2">
-                      <div className={`w-4 h-4 rounded-full border flex items-center justify-center ${
+                      <div className={`w-4 h-4 rounded-xl border flex items-center justify-center ${
                         shippingPricing.pricing_model === 'governorate' ? 'border-emerald-600 bg-emerald-600' : 'border-slate-300'
                       }`}>
-                        {shippingPricing.pricing_model === 'governorate' && <div className="w-1.5 h-1.5 rounded-full bg-white" />}
+                        {shippingPricing.pricing_model === 'governorate' && <div className="w-1.5 h-1.5 rounded-xl bg-white" />}
                       </div>
                       <span className="font-bold text-xs text-slate-900">سعر مخصص لكل محافظة (Per-Governorate)</span>
                     </div>
-                    <span className="text-[10px] px-2 py-0.5 rounded-full font-bold bg-blue-100 text-blue-800">دقيق & مرن</span>
+                    <span className="text-[10px] px-2 py-0.5 rounded-xl font-bold bg-blue-100 text-blue-800">دقيق & مرن</span>
                   </div>
-                  <p className="text-[11px] text-slate-500 ps-6">
+                  <p className="text-[11px] text-slate-500 font-medium ps-6">
                     تحديد سعر شحن مستقل لكل محافظة من محافظات مصر الـ 27 تلقائياً.
                   </p>
                 </label>
@@ -826,13 +859,13 @@ CREATE POLICY "Strict Tenant Isolation for Returns"
                       step="5"
                       value={bulkRateValue}
                       onChange={e => setBulkRateValue(Number(e.target.value) || 0)}
-                      className="w-24 px-2.5 py-1.5 bg-white rounded-lg border border-blue-300 font-bold text-blue-900 text-xs text-center"
+                      className="w-24 px-2.5 py-1.5 bg-white rounded-xl border border-blue-300 font-bold text-blue-900 text-xs text-center"
                     />
                     <span className="text-xs font-bold text-blue-900">ج.م</span>
                     <button
                       type="button"
                       onClick={handleApplyBulkRate}
-                      className="px-3 py-1.5 bg-blue-600 hover:bg-blue-700 text-white rounded-lg text-xs font-bold transition-colors cursor-pointer"
+                      className="px-3 py-1.5 bg-[#2563EB] hover:bg-[#1D4ED8] shadow-[0_4px_12px_rgba(37,99,235,0.2)] hover:shadow-[0_4px_16px_rgba(37,99,235,0.3)] hover:-translate-y-0.5 transition-all duration-200 text-white rounded-xl text-xs font-bold transition-colors cursor-pointer"
                     >
                       تطبيق على الكل
                     </button>
@@ -850,7 +883,7 @@ CREATE POLICY "Strict Tenant Isolation for Returns"
                     {EGYPT_GOVERNORATES.map(gov => {
                       const rate = shippingPricing.governorate_rates?.[gov] ?? shippingPricing.default_shipping_fee ?? 50;
                       return (
-                        <div key={gov} className="flex items-center justify-between px-3 py-2 hover:bg-slate-50 rounded-lg transition-colors">
+                        <div key={gov} className="flex items-center justify-between px-3 py-2 hover:bg-slate-50 rounded-xl transition-colors">
                           <span className="text-xs font-medium text-slate-800">{gov}</span>
                           <div className="flex items-center gap-1.5">
                             <input
@@ -859,7 +892,7 @@ CREATE POLICY "Strict Tenant Isolation for Returns"
                               step="5"
                               value={rate}
                               onChange={e => handleGovernorateRateChange(gov, Number(e.target.value) || 0)}
-                              className="w-24 px-2.5 py-1 bg-slate-50 hover:bg-white border border-slate-200 focus:border-emerald-500 rounded-lg text-xs font-bold text-emerald-800 text-center focus:outline-none focus:ring-1 focus:ring-emerald-500"
+                              className="w-24 px-2.5 py-1 bg-slate-50 hover:bg-white border border-slate-200 focus:border-emerald-500 rounded-xl text-xs font-bold text-emerald-800 text-center focus:outline-none focus:ring-1 focus:ring-emerald-500"
                             />
                             <span className="text-[11px] text-slate-400 font-bold">ج.م</span>
                           </div>
@@ -898,7 +931,7 @@ CREATE POLICY "Strict Tenant Isolation for Returns"
                 <Clock className="w-5 h-5 text-indigo-600" />
                 <span>إعدادات وتخصيص نوافذ التوصيل (Delivery Time Slots)</span>
               </h2>
-              <p className="text-xs text-slate-500 mt-1">
+              <p className="text-xs text-slate-500 font-medium mt-1">
                 الفترات الزمنية المتاحة للتوصيل والتي يختار منها العميل أو مسؤول الشحن عند إنشاء الشحنة
               </p>
             </div>
@@ -1006,7 +1039,7 @@ CREATE POLICY "Strict Tenant Isolation for Returns"
                     <td className="py-3 text-center">
                       <button
                         onClick={() => handleToggleSlot(slot.id)}
-                        className={`px-2.5 py-0.5 rounded-full text-[10px] font-bold cursor-pointer transition-colors ${
+                        className={`px-2.5 py-0.5 rounded-xl text-[10px] font-bold cursor-pointer transition-colors ${
                           slot.is_active
                             ? 'bg-emerald-100 text-emerald-800 hover:bg-emerald-200'
                             : 'bg-slate-200 text-slate-600 hover:bg-slate-300'
@@ -1018,7 +1051,7 @@ CREATE POLICY "Strict Tenant Isolation for Returns"
                     <td className="py-3 text-end">
                       <button
                         onClick={() => handleDeleteSlot(slot.id)}
-                        className="p-1.5 text-rose-500 hover:text-rose-700 hover:bg-rose-50 rounded-lg transition-colors cursor-pointer"
+                        className="p-1.5 text-rose-500 hover:text-rose-700 hover:bg-rose-50 rounded-xl transition-colors cursor-pointer"
                         title="حذف النافذة"
                       >
                         <Trash2 className="w-4 h-4" />
@@ -1040,7 +1073,7 @@ CREATE POLICY "Strict Tenant Isolation for Returns"
               <Lock className="w-5 h-5 text-indigo-600" />
               <span>إعدادات حساب المسؤول وكلمة المرور</span>
             </h2>
-            <p className="text-xs text-slate-500 mt-1">
+            <p className="text-xs text-slate-500 font-medium mt-1">
               تعديل بيانات الحساب الشخصي وتغيير كلمة مرور الدخول
             </p>
           </div>
@@ -1074,7 +1107,7 @@ CREATE POLICY "Strict Tenant Isolation for Returns"
 
             <div className="pt-4 border-t border-slate-100">
               <h3 className="font-bold text-slate-900 mb-3 flex items-center gap-1.5">
-                <Lock className="w-4 h-4 text-slate-500" />
+                <Lock className="w-4 h-4 text-slate-500 font-medium" />
                 <span>تغيير كلمة المرور (اختياري)</span>
               </h3>
 
@@ -1127,7 +1160,7 @@ CREATE POLICY "Strict Tenant Isolation for Returns"
                 <Database className="w-5 h-5 text-indigo-600" />
                 <span>مخطط قاعدة بيانات PostgreSQL وسياسات العزل (RLS Architecture)</span>
               </h2>
-              <p className="text-xs text-slate-500 mt-1">
+              <p className="text-xs text-slate-500 font-medium mt-1">
                 كود SQL الكامل متوافق مع Supabase لتنفيذ العزل التام بين شركات الشحن والمناديب
               </p>
             </div>
@@ -1148,7 +1181,7 @@ CREATE POLICY "Strict Tenant Isolation for Returns"
                 <ShieldCheck className="w-4 h-4 text-emerald-600" />
                 <span>عزل متعدد الشركات (Multi-Tenancy)</span>
               </div>
-              <p className="text-[11px] text-slate-500 leading-relaxed">
+              <p className="text-[11px] text-slate-500 font-medium leading-relaxed">
                 كل جدول يحتوي على <code className="text-indigo-600 font-bold">company_id</code> إلزامي مع سياسة RLS لضمان عدم رؤية أي شركة لبيانات غيرها.
               </p>
             </div>
@@ -1158,7 +1191,7 @@ CREATE POLICY "Strict Tenant Isolation for Returns"
                 <Lock className="w-4 h-4 text-blue-600" />
                 <span>أمان المناديب والتتبع</span>
               </div>
-              <p className="text-[11px] text-slate-500 leading-relaxed">
+              <p className="text-[11px] text-slate-500 font-medium leading-relaxed">
                 المناديب مقيدون برؤية الشحنات والمرتجعات المسندة إليهم فقط في نطاق شركتهم.
               </p>
             </div>
@@ -1168,7 +1201,7 @@ CREATE POLICY "Strict Tenant Isolation for Returns"
                 <Layers className="w-4 h-4 text-purple-600" />
                 <span>توليد التوكنات العامة</span>
               </div>
-              <p className="text-[11px] text-slate-500 leading-relaxed">
+              <p className="text-[11px] text-slate-500 font-medium leading-relaxed">
                 روابط تأكيد العملاء تستخدم <code className="text-purple-600 font-bold">confirmation_token</code> فريد وآمن بدون كشف بيانات حساسة.
               </p>
             </div>

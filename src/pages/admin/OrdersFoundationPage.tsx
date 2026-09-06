@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { useAuth } from '../../contexts/AuthContext';
+import { hasPermission } from '../../lib/permissions';
 import { useLanguage } from '../../contexts/LanguageContext';
 import { useToast } from '../../contexts/ToastContext';
 import { db, FAILURE_REASONS, getFailureReasonLabel, calculateShippingFee, DEFAULT_SHIPPING_PRICING, subscribeOrderUpdates } from '../../lib/db';
@@ -8,6 +9,8 @@ import { Order, OrderStatus, Merchant, Courier, DeliveryFailureReason, CustomerR
 import { Modal } from '../../components/common/Modal';
 import { ReturnInvoiceModal } from '../../components/returns/ReturnInvoiceModal';
 import { CreateReturnModal } from '../../components/returns/CreateReturnModal';
+import { ExcelImportWizard } from '../../components/admin/import/ExcelImportWizard';
+import { OrderPrintModal } from '../../components/orders/OrderPrintModal';
 import { 
   Package, 
   Plus, 
@@ -38,7 +41,8 @@ import {
   Sparkles,
   History,
   Send,
-  Printer
+  Printer,
+  FileSpreadsheet
 } from 'lucide-react';
 
 const EGYPT_GOVERNORATES = [
@@ -102,6 +106,10 @@ export const OrdersFoundationPage: React.FC<OrdersFoundationPageProps> = ({ init
   const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);
   const [isCreateReturnModalOpen, setIsCreateReturnModalOpen] = useState(false);
   const [isReturnInvoiceModalOpen, setIsReturnInvoiceModalOpen] = useState(false);
+  const [isExcelWizardOpen, setIsExcelWizardOpen] = useState(false);
+
+  const [isPrintModalOpen, setIsPrintModalOpen] = useState(false);
+  const [printingOrder, setPrintingOrder] = useState<Order | null>(null);
 
   const [currentOrder, setCurrentOrder] = useState<Order | null>(null);
   const [currentOrderReturn, setCurrentOrderReturn] = useState<ReturnRecord | null>(null);
@@ -216,6 +224,12 @@ export const OrdersFoundationPage: React.FC<OrdersFoundationPageProps> = ({ init
     showToast('success', isRTL ? 'تم نسخ رابط العميل بنجاح!' : 'Customer link copied to clipboard!', link);
   };
 
+  const handlePrintOrder = (order: Order, e?: React.MouseEvent) => {
+    e?.stopPropagation();
+    setPrintingOrder(order);
+    setIsPrintModalOpen(true);
+  };
+
   const resetForm = async () => {
     if (!session) return;
     const nextNo = await db.getNextOrderNumber(session.company.id);
@@ -261,8 +275,9 @@ export const OrdersFoundationPage: React.FC<OrdersFoundationPageProps> = ({ init
     setCityArea(order.city_area || '');
     setCustomerAddress(order.customer_address);
     setCustomerLandmark(order.customer_landmark || '');
-    setCodAmount(Number(order.cod_amount) || 0);
-    setShippingFee(order.shipping_fee !== undefined && order.shipping_fee !== null ? Number(order.shipping_fee) : calculateShippingFee(shippingPricing, ordGov));
+    const currentShipping = order.shipping_fee !== undefined && order.shipping_fee !== null ? Number(order.shipping_fee) : calculateShippingFee(shippingPricing, ordGov);
+    setShippingFee(currentShipping);
+    setCodAmount((Number(order.cod_amount) || 0) - currentShipping);
     setDeliveryDate(order.delivery_date || new Date().toISOString().split('T')[0]);
     setDeliveryFrom(order.delivery_from || '10:00');
     setDeliveryTo(order.delivery_to || '18:00');
@@ -332,7 +347,7 @@ export const OrdersFoundationPage: React.FC<OrdersFoundationPageProps> = ({ init
         city_area: cityArea.trim(),
         customer_address: customerAddress.trim(),
         customer_landmark: customerLandmark.trim(),
-        cod_amount: Number(codAmount) || 0,
+        cod_amount: (Number(codAmount) || 0) + (Number(shippingFee) || 0),
         shipping_fee: Number(shippingFee) || 0,
         delivery_date: deliveryDate,
         delivery_from: deliveryFrom,
@@ -363,7 +378,7 @@ export const OrdersFoundationPage: React.FC<OrdersFoundationPageProps> = ({ init
         city_area: cityArea.trim(),
         customer_address: customerAddress.trim(),
         customer_landmark: customerLandmark.trim(),
-        cod_amount: Number(codAmount) || 0,
+        cod_amount: (Number(codAmount) || 0) + (Number(shippingFee) || 0),
         shipping_fee: Number(shippingFee) || 0,
         delivery_date: deliveryDate,
         delivery_from: deliveryFrom,
@@ -485,18 +500,18 @@ export const OrdersFoundationPage: React.FC<OrdersFoundationPageProps> = ({ init
   const getStatusBadge = (status: OrderStatus) => {
     switch (status) {
       case 'delivered':
-        return <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-bold bg-emerald-100 text-emerald-800"><CheckCircle2 className="w-3 h-3 text-emerald-600" />{t.statusDelivered}</span>;
+        return <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-xl text-xs font-bold bg-emerald-100 text-emerald-800"><CheckCircle2 className="w-3 h-3 text-emerald-600" />{t.statusDelivered}</span>;
       case 'out_for_delivery':
-        return <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-bold bg-blue-100 text-blue-800"><Truck className="w-3 h-3 text-blue-600" />{t.statusOutForDelivery}</span>;
+        return <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-xl text-xs font-bold bg-blue-100 text-blue-800"><Truck className="w-3 h-3 text-blue-600" />{t.statusOutForDelivery}</span>;
       case 'assigned':
-        return <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-bold bg-indigo-100 text-indigo-800"><UserCheck className="w-3 h-3 text-indigo-600" />{t.statusAssigned}</span>;
+        return <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-xl text-xs font-bold bg-indigo-100 text-indigo-800"><UserCheck className="w-3 h-3 text-indigo-600" />{t.statusAssigned}</span>;
       case 'failed':
-        return <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-bold bg-rose-100 text-rose-800"><AlertTriangle className="w-3 h-3 text-rose-600" />{t.statusFailed}</span>;
+        return <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-xl text-xs font-bold bg-rose-100 text-rose-800"><AlertTriangle className="w-3 h-3 text-rose-600" />{t.statusFailed}</span>;
       case 'cancelled':
-        return <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-bold bg-slate-200 text-slate-700"><Ban className="w-3 h-3 text-slate-500" />{t.statusCancelled}</span>;
+        return <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-xl text-xs font-bold bg-slate-200 text-slate-700"><Ban className="w-3 h-3 text-slate-500 font-medium" />{t.statusCancelled}</span>;
       case 'pending':
       default:
-        return <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-bold bg-amber-100 text-amber-800"><Clock className="w-3 h-3 text-amber-600" />{t.statusPending}</span>;
+        return <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-xl text-xs font-bold bg-amber-100 text-amber-800"><Clock className="w-3 h-3 text-amber-600" />{t.statusPending}</span>;
     }
   };
 
@@ -504,21 +519,21 @@ export const OrdersFoundationPage: React.FC<OrdersFoundationPageProps> = ({ init
     switch (responseStatus) {
       case 'confirmed':
         return (
-          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-800 border border-emerald-200">
+          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-xl text-[10px] font-bold bg-emerald-100 text-emerald-800 border border-emerald-200">
             <CheckCircle2 className="w-3 h-3 text-emerald-600" />
             <span>{t.customerResponseConfirmed}</span>
           </span>
         );
       case 'reschedule_requested':
         return (
-          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 text-amber-900 border border-amber-200">
+          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-xl text-[10px] font-bold bg-amber-100 text-amber-900 border border-amber-200">
             <CalendarClock className="w-3 h-3 text-amber-700" />
             <span>{t.customerResponseRescheduled}</span>
           </span>
         );
       case 'cancelled':
         return (
-          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-rose-100 text-rose-800 border border-rose-200">
+          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-xl text-[10px] font-bold bg-rose-100 text-rose-800 border border-rose-200">
             <XCircle className="w-3 h-3 text-rose-600" />
             <span>{t.customerResponseCancelled}</span>
           </span>
@@ -526,7 +541,7 @@ export const OrdersFoundationPage: React.FC<OrdersFoundationPageProps> = ({ init
       case 'pending':
       default:
         return (
-          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-medium bg-slate-100 text-slate-600 border border-slate-200">
+          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-xl text-[10px] font-medium bg-slate-100 text-slate-600 border border-slate-200">
             <Clock className="w-3 h-3 text-slate-400" />
             <span>{t.customerResponsePending}</span>
           </span>
@@ -544,19 +559,30 @@ export const OrdersFoundationPage: React.FC<OrdersFoundationPageProps> = ({ init
             <Package className="w-6 h-6 text-amber-600" />
             <span>{t.ordersTitle}</span>
           </h1>
-          <p className="text-xs sm:text-sm text-slate-500 mt-1">
+          <p className="text-xs sm:text-sm text-slate-500 font-medium mt-1">
             {t.ordersSubtitle}
           </p>
         </div>
 
-        <button
-          id="create-order-btn"
-          onClick={handleOpenAdd}
-          className="px-4 py-2.5 bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold rounded-xl shadow-sm transition-all flex items-center justify-center gap-2 cursor-pointer"
-        >
-          <Plus className="w-4 h-4" />
-          <span>{t.createOrderButton}</span>
-        </button>
+        <div className="flex items-center gap-2">
+          <button
+            id="import-excel-btn"
+            onClick={() => setIsExcelWizardOpen(true)}
+            className="px-3.5 py-2.5 bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 text-xs font-bold rounded-xl shadow-2xs transition-all flex items-center justify-center gap-2 cursor-pointer"
+          >
+            <FileSpreadsheet className="w-4 h-4 text-indigo-600" />
+            <span>استيراد ملف Excel</span>
+          </button>
+
+          <button
+            id="create-order-btn"
+            onClick={handleOpenAdd}
+            className="px-4 py-2.5 bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold rounded-xl shadow-sm transition-all flex items-center justify-center gap-2 cursor-pointer"
+          >
+            <Plus className="w-4 h-4" />
+            <span>{t.createOrderButton}</span>
+          </button>
+        </div>
       </div>
 
       {/* Search & Multi-Filters Toolbar */}
@@ -583,7 +609,7 @@ export const OrdersFoundationPage: React.FC<OrdersFoundationPageProps> = ({ init
             <div className="flex rounded-xl bg-slate-100 p-1 border border-slate-200 text-xs shrink-0">
               <button
                 onClick={() => setStatusFilter('all')}
-                className={`px-3 py-1 rounded-lg font-semibold transition-colors cursor-pointer ${
+                className={`px-3 py-1 rounded-xl font-semibold transition-colors cursor-pointer ${
                   statusFilter === 'all' ? 'bg-white text-amber-800 shadow-xs' : 'text-slate-600 hover:text-slate-900'
                 }`}
               >
@@ -591,7 +617,7 @@ export const OrdersFoundationPage: React.FC<OrdersFoundationPageProps> = ({ init
               </button>
               <button
                 onClick={() => setStatusFilter('pending')}
-                className={`px-2.5 py-1 rounded-lg font-semibold transition-colors cursor-pointer ${
+                className={`px-2.5 py-1 rounded-xl font-semibold transition-colors cursor-pointer ${
                   statusFilter === 'pending' ? 'bg-white text-amber-700 shadow-xs' : 'text-slate-600 hover:text-slate-900'
                 }`}
               >
@@ -599,7 +625,7 @@ export const OrdersFoundationPage: React.FC<OrdersFoundationPageProps> = ({ init
               </button>
               <button
                 onClick={() => setStatusFilter('assigned')}
-                className={`px-2.5 py-1 rounded-lg font-semibold transition-colors cursor-pointer ${
+                className={`px-2.5 py-1 rounded-xl font-semibold transition-colors cursor-pointer ${
                   statusFilter === 'assigned' ? 'bg-white text-indigo-700 shadow-xs' : 'text-slate-600 hover:text-slate-900'
                 }`}
               >
@@ -607,7 +633,7 @@ export const OrdersFoundationPage: React.FC<OrdersFoundationPageProps> = ({ init
               </button>
               <button
                 onClick={() => setStatusFilter('out_for_delivery')}
-                className={`px-2.5 py-1 rounded-lg font-semibold transition-colors cursor-pointer ${
+                className={`px-2.5 py-1 rounded-xl font-semibold transition-colors cursor-pointer ${
                   statusFilter === 'out_for_delivery' ? 'bg-white text-blue-700 shadow-xs' : 'text-slate-600 hover:text-slate-900'
                 }`}
               >
@@ -615,7 +641,7 @@ export const OrdersFoundationPage: React.FC<OrdersFoundationPageProps> = ({ init
               </button>
               <button
                 onClick={() => setStatusFilter('delivered')}
-                className={`px-2.5 py-1 rounded-lg font-semibold transition-colors cursor-pointer ${
+                className={`px-2.5 py-1 rounded-xl font-semibold transition-colors cursor-pointer ${
                   statusFilter === 'delivered' ? 'bg-white text-emerald-700 shadow-xs' : 'text-slate-600 hover:text-slate-900'
                 }`}
               >
@@ -623,7 +649,7 @@ export const OrdersFoundationPage: React.FC<OrdersFoundationPageProps> = ({ init
               </button>
               <button
                 onClick={() => setStatusFilter('failed')}
-                className={`px-2.5 py-1 rounded-lg font-semibold transition-colors cursor-pointer ${
+                className={`px-2.5 py-1 rounded-xl font-semibold transition-colors cursor-pointer ${
                   statusFilter === 'failed' ? 'bg-white text-rose-700 shadow-xs' : 'text-slate-600 hover:text-slate-900'
                 }`}
               >
@@ -713,7 +739,7 @@ export const OrdersFoundationPage: React.FC<OrdersFoundationPageProps> = ({ init
         <div className="bg-white rounded-2xl border border-slate-200 p-12 text-center shadow-sm">
           <Package className="w-12 h-12 text-slate-300 mx-auto mb-3" />
           <h3 className="font-bold text-slate-900 text-base mb-1">{t.noOrdersFound}</h3>
-          <p className="text-xs text-slate-500 max-w-sm mx-auto mb-6">
+          <p className="text-xs text-slate-500 font-medium max-w-sm mx-auto mb-6">
             {t.createFirstOrder}
           </p>
           <button
@@ -728,14 +754,14 @@ export const OrdersFoundationPage: React.FC<OrdersFoundationPageProps> = ({ init
           <div className="overflow-x-auto">
             <table className="w-full text-start text-xs">
               <thead className="bg-slate-50 border-b border-slate-200">
-                <tr className="text-slate-500 font-bold">
+                <tr className="text-slate-500 font-medium font-bold">
                   <th className="py-3.5 px-4 text-start">{t.orderNumber}</th>
                   <th className="py-3.5 px-4 text-start">{t.merchant}</th>
                   <th className="py-3.5 px-4 text-start">{t.customerName}</th>
                   <th className="py-3.5 px-4 text-start">{t.customerAddress}</th>
                   <th className="py-3.5 px-4 text-start">{t.assignedCourier}</th>
                   <th className="py-3.5 px-4 text-start">{t.customerResponseTitle}</th>
-                  <th className="py-3.5 px-4 text-start">{t.codAmount}</th>
+                  <th className="py-3.5 px-4 text-start">{t.codAmount} (شامل الشحن)</th>
                   <th className="py-3.5 px-4 text-start">{t.orderStatus}</th>
                   <th className="py-3.5 px-4 text-end">{t.actions}</th>
                 </tr>
@@ -772,7 +798,7 @@ export const OrdersFoundationPage: React.FC<OrdersFoundationPageProps> = ({ init
                       {/* Customer Info */}
                       <td className="py-3.5 px-4">
                         <div className="font-bold text-slate-900">{order.customer_name}</div>
-                        <div className="text-[10px] text-slate-500 font-mono flex items-center gap-1 mt-0.5">
+                        <div className="text-[10px] text-slate-500 font-medium font-mono flex items-center gap-1 mt-0.5">
                           <Phone className="w-3 h-3 text-slate-400" />
                           <span dir="ltr">{order.customer_phone}</span>
                         </div>
@@ -796,7 +822,7 @@ export const OrdersFoundationPage: React.FC<OrdersFoundationPageProps> = ({ init
                           <button
                             type="button"
                             onClick={(e) => handleOpenAssign(order, e)}
-                            className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200/60 font-semibold text-[11px] transition-colors cursor-pointer"
+                            className="inline-flex items-center gap-1 px-2 py-0.5 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200/60 font-semibold text-[11px] transition-colors cursor-pointer"
                             title="تغيير المندوب"
                           >
                             <Truck className="w-3 h-3 text-emerald-600" />
@@ -806,7 +832,7 @@ export const OrdersFoundationPage: React.FC<OrdersFoundationPageProps> = ({ init
                           <button
                             type="button"
                             onClick={(e) => handleOpenAssign(order, e)}
-                            className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 font-semibold text-[11px] transition-colors cursor-pointer"
+                            className="inline-flex items-center gap-1 px-2 py-0.5 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 font-semibold text-[11px] transition-colors cursor-pointer"
                           >
                             <Plus className="w-3 h-3 text-amber-600" />
                             <span>تعيين مندوب</span>
@@ -828,7 +854,10 @@ export const OrdersFoundationPage: React.FC<OrdersFoundationPageProps> = ({ init
 
                       {/* COD Amount */}
                       <td className="py-3.5 px-4 font-extrabold text-slate-900">
-                        {Number(order.cod_amount).toLocaleString()} {t.currency}
+                        <div>{Number(order.cod_amount).toLocaleString()} {t.currency}</div>
+                        <div className="text-[10px] text-slate-500 font-normal mt-0.5 whitespace-nowrap">
+                          {Number(order.shipping_fee || 0).toLocaleString()} {t.currency} شحن
+                        </div>
                       </td>
 
                       {/* Status Selector */}
@@ -837,7 +866,7 @@ export const OrdersFoundationPage: React.FC<OrdersFoundationPageProps> = ({ init
                           value={order.status}
                           disabled={order.status === 'delivered' || order.status === 'cancelled'}
                           onChange={e => handleStatusChangeRequest(order, e.target.value as OrderStatus)}
-                          className={`px-2 py-1 rounded-lg text-[11px] font-bold border cursor-pointer ${
+                          className={`px-2 py-1 rounded-xl text-[11px] font-bold border cursor-pointer ${
                             order.status === 'delivered'
                               ? 'bg-emerald-50 text-emerald-800 border-emerald-200 cursor-not-allowed opacity-90'
                               : order.status === 'out_for_delivery'
@@ -863,11 +892,21 @@ export const OrdersFoundationPage: React.FC<OrdersFoundationPageProps> = ({ init
                       {/* Actions */}
                       <td className="py-3.5 px-4 text-end" onClick={e => e.stopPropagation()}>
                         <div className="flex items-center justify-end gap-1">
+                          {/* Print Button */}
+                          <button
+                            type="button"
+                            onClick={(e) => handlePrintOrder(order, e)}
+                            className="p-1.5 text-slate-500 font-medium hover:text-blue-600 hover:bg-blue-50 rounded-xl transition-colors cursor-pointer"
+                            title="طباعة الشحنة"
+                          >
+                            <Printer className="w-4 h-4" />
+                          </button>
+
                           {/* WhatsApp Button */}
                           <button
                             type="button"
                             onClick={(e) => handleSendWhatsApp(order, e)}
-                            className="p-1.5 text-emerald-600 hover:text-emerald-700 hover:bg-emerald-50 rounded-lg transition-colors cursor-pointer"
+                            className="p-1.5 text-emerald-600 hover:text-emerald-700 hover:bg-emerald-50 rounded-xl transition-colors cursor-pointer"
                             title={t.sendWhatsAppPrompt}
                           >
                             <MessageSquare className="w-4 h-4" />
@@ -877,7 +916,7 @@ export const OrdersFoundationPage: React.FC<OrdersFoundationPageProps> = ({ init
                           <button
                             type="button"
                             onClick={(e) => handleCopyLink(order, e)}
-                            className="p-1.5 text-slate-500 hover:text-blue-600 hover:bg-blue-50 rounded-lg transition-colors cursor-pointer"
+                            className="p-1.5 text-slate-500 font-medium hover:text-blue-600 hover:bg-blue-50 rounded-xl transition-colors cursor-pointer"
                             title={t.copyCustomerLink}
                           >
                             <Copy className="w-4 h-4" />
@@ -885,14 +924,14 @@ export const OrdersFoundationPage: React.FC<OrdersFoundationPageProps> = ({ init
 
                           <button
                             onClick={() => handleOpenDetails(order)}
-                            className="p-1.5 text-slate-500 hover:text-amber-600 hover:bg-amber-50 rounded-lg transition-colors cursor-pointer"
+                            className="p-1.5 text-slate-500 font-medium hover:text-amber-600 hover:bg-amber-50 rounded-xl transition-colors cursor-pointer"
                             title={t.viewOrder}
                           >
                             <Eye className="w-4 h-4" />
                           </button>
                           <button
                             onClick={(e) => handleOpenEdit(order, e)}
-                            className="p-1.5 text-slate-500 hover:text-blue-600 hover:bg-blue-50 rounded-lg transition-colors cursor-pointer"
+                            className="p-1.5 text-slate-500 font-medium hover:text-blue-600 hover:bg-blue-50 rounded-xl transition-colors cursor-pointer"
                             title={t.editOrder}
                           >
                             <Edit2 className="w-4 h-4" />
@@ -900,7 +939,7 @@ export const OrdersFoundationPage: React.FC<OrdersFoundationPageProps> = ({ init
                           {order.status !== 'cancelled' && order.status !== 'delivered' && (
                             <button
                               onClick={(e) => handleOpenCancel(order, e)}
-                              className="p-1.5 text-slate-400 hover:text-amber-600 hover:bg-amber-50 rounded-lg transition-colors cursor-pointer"
+                              className="p-1.5 text-slate-400 hover:text-amber-600 hover:bg-amber-50 rounded-xl transition-colors cursor-pointer"
                               title={t.cancelOrder}
                             >
                               <Ban className="w-4 h-4" />
@@ -908,7 +947,7 @@ export const OrdersFoundationPage: React.FC<OrdersFoundationPageProps> = ({ init
                           )}
                           <button
                             onClick={(e) => handleOpenDelete(order, e)}
-                            className="p-1.5 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-lg transition-colors cursor-pointer"
+                            className="p-1.5 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-xl transition-colors cursor-pointer"
                             title="حذف"
                           >
                             <Trash2 className="w-4 h-4" />
@@ -944,6 +983,11 @@ export const OrdersFoundationPage: React.FC<OrdersFoundationPageProps> = ({ init
                 <div>
                   <span className="text-[10px] text-slate-400 block font-mono">رقم الشحنة / Waybill</span>
                   <div className="text-lg font-black text-amber-400 font-mono">{currentOrder.order_number}</div>
+                  {currentOrder.merchant_order_number && (
+                    <span className="text-[11px] text-slate-300 block">
+                      رقم طلب المتجر: {currentOrder.merchant_order_number}
+                    </span>
+                  )}
                   <span className="text-[11px] text-slate-300">
                     تاريخ الإنشاء: {new Date(currentOrder.created_at).toLocaleString('ar-EG')}
                   </span>
@@ -1011,7 +1055,7 @@ export const OrdersFoundationPage: React.FC<OrdersFoundationPageProps> = ({ init
                       {currentOrder.customer_address}
                     </span>
                     {currentOrder.customer_landmark && (
-                      <span className="text-[11px] text-slate-500 block mt-0.5">
+                      <span className="text-[11px] text-slate-500 font-medium block mt-0.5">
                         علامة مميزة: {currentOrder.customer_landmark}
                       </span>
                     )}
@@ -1028,7 +1072,7 @@ export const OrdersFoundationPage: React.FC<OrdersFoundationPageProps> = ({ init
                   <div>
                     <span className="text-[10px] text-slate-400 block">{t.storeName}</span>
                     <span className="font-bold text-slate-900">{merchant?.store_name || 'غير معروف'}</span>
-                    <span className="text-[11px] text-slate-500 block">المسؤول: {merchant?.owner_name}</span>
+                    <span className="text-[11px] text-slate-500 font-medium block">المسؤول: {merchant?.owner_name}</span>
                   </div>
 
                   <div>
@@ -1054,18 +1098,24 @@ export const OrdersFoundationPage: React.FC<OrdersFoundationPageProps> = ({ init
               </div>
 
               {/* Financial COD card */}
-              <div className="p-3.5 bg-emerald-50 border border-emerald-200 rounded-xl flex items-center justify-between">
-                <div>
-                  <span className="text-[10px] text-emerald-800 font-bold block">{t.paymentInfoSection}</span>
-                  <span className="text-lg font-black text-emerald-900">
-                    {Number(currentOrder.cod_amount).toLocaleString()} {t.currency}
+              <div className="p-3.5 bg-emerald-50 border border-emerald-200 rounded-xl flex flex-col gap-3">
+                <div className="flex items-center justify-between">
+                  <div>
+                    <span className="text-[10px] text-emerald-800 font-bold block">{t.paymentInfoSection} (الإجمالي المستحق)</span>
+                    <span className="text-xl font-black text-emerald-900">
+                      {Number(currentOrder.cod_amount).toLocaleString()} {t.currency}
+                    </span>
+                  </div>
+                  <span className={`px-2.5 py-1 rounded-xl text-xs font-bold ${
+                    currentOrder.status === 'delivered' ? 'bg-emerald-600 text-white' : 'bg-emerald-200/60 text-emerald-900'
+                  }`}>
+                    {currentOrder.status === 'delivered' ? 'تم التحصيل الفعلي' : 'مطلوب تحصيلها عند التسليم'}
                   </span>
                 </div>
-                <span className={`px-2.5 py-1 rounded-lg text-xs font-bold ${
-                  currentOrder.status === 'delivered' ? 'bg-emerald-600 text-white' : 'bg-emerald-200/60 text-emerald-900'
-                }`}>
-                  {currentOrder.status === 'delivered' ? 'تم التحصيل الفعلي' : 'مطلوب تحصيلها عند التسليم'}
-                </span>
+                <div className="flex items-center gap-4 text-xs font-medium border-t border-emerald-200/60 pt-2 text-emerald-800/80">
+                  <div>قيمة المنتجات: <span className="font-bold text-emerald-900">{Math.max(0, Number(currentOrder.cod_amount) - Number(currentOrder.shipping_fee || 0)).toLocaleString()} {t.currency}</span></div>
+                  <div>مصاريف الشحن: <span className="font-bold text-emerald-900">{Number(currentOrder.shipping_fee || 0).toLocaleString()} {t.currency}</span></div>
+                </div>
               </div>
 
               {/* Failure details section (if failed) */}
@@ -1077,7 +1127,7 @@ export const OrdersFoundationPage: React.FC<OrdersFoundationPageProps> = ({ init
                       <span>{t.failureReasonDetails}</span>
                     </div>
                     {currentOrder.failed_at && (
-                      <span className="text-[10px] text-rose-700 font-mono bg-rose-100/80 px-2 py-0.5 rounded-md">
+                      <span className="text-[10px] text-rose-700 font-mono bg-rose-100/80 px-2 py-0.5 rounded-lg">
                         {new Date(currentOrder.failed_at).toLocaleString(isRTL ? 'ar-EG' : 'en-US')}
                       </span>
                     )}
@@ -1085,7 +1135,7 @@ export const OrdersFoundationPage: React.FC<OrdersFoundationPageProps> = ({ init
 
                   <div className="space-y-1 text-xs">
                     <div className="flex items-center gap-1.5">
-                      <span className="text-slate-500 font-medium">سبب التعثر:</span>
+                      <span className="text-slate-500 font-medium font-medium">سبب التعثر:</span>
                       <span className="font-bold text-rose-900">
                         {getFailureReasonLabel(currentOrder.failure_reason, isRTL)}
                       </span>
@@ -1126,7 +1176,7 @@ export const OrdersFoundationPage: React.FC<OrdersFoundationPageProps> = ({ init
                       <h4 className="font-black text-slate-900 text-xs sm:text-sm">
                         {t.customerResponseTitle}
                       </h4>
-                      <p className="text-[10px] text-slate-500">
+                      <p className="text-[10px] text-slate-500 font-medium">
                         رابط آمن ومباشر للعميل لتأكيد الاستلام أو طلب تغيير الموعد
                       </p>
                     </div>
@@ -1149,7 +1199,7 @@ export const OrdersFoundationPage: React.FC<OrdersFoundationPageProps> = ({ init
                       )}
                     </div>
                     {currentOrder.customer_reschedule_note && (
-                      <p className="text-[11px] text-amber-800 bg-white/70 p-2 rounded-lg border border-amber-200">
+                      <p className="text-[11px] text-amber-800 bg-white/70 p-2 rounded-xl border border-amber-200">
                         <strong>{t.customerNote}:</strong> {currentOrder.customer_reschedule_note}
                       </p>
                     )}
@@ -1158,14 +1208,14 @@ export const OrdersFoundationPage: React.FC<OrdersFoundationPageProps> = ({ init
 
                 {/* Customer Short Link & Quick Actions */}
                 <div className="bg-white p-3 rounded-xl border border-slate-200 flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-2">
-                  <div className="flex-1 font-mono text-[11px] text-slate-600 truncate px-2 py-1 bg-slate-50 rounded-lg border border-slate-200" dir="ltr">
+                  <div className="flex-1 font-mono text-[11px] text-slate-600 truncate px-2 py-1 bg-slate-50 rounded-xl border border-slate-200" dir="ltr">
                     {getConfirmationUrl(currentOrder.confirmation_token || currentOrder.id)}
                   </div>
                   <div className="flex items-center gap-1.5 shrink-0">
                     <button
                       type="button"
                       onClick={() => handleCopyLink(currentOrder)}
-                      className="px-2.5 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-800 rounded-lg font-bold text-xs flex items-center gap-1 transition-colors cursor-pointer"
+                      className="px-2.5 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-800 rounded-xl font-bold text-xs flex items-center gap-1 transition-colors cursor-pointer"
                     >
                       <Copy className="w-3.5 h-3.5" />
                       <span>{t.copyCustomerLink}</span>
@@ -1174,7 +1224,7 @@ export const OrdersFoundationPage: React.FC<OrdersFoundationPageProps> = ({ init
                       href={getConfirmationUrl(currentOrder.confirmation_token || currentOrder.id)}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="px-2.5 py-1.5 bg-blue-50 hover:bg-blue-100 text-blue-700 rounded-lg font-bold text-xs flex items-center gap-1 transition-colors cursor-pointer"
+                      className="px-2.5 py-1.5 bg-blue-50 hover:bg-blue-100 text-blue-700 rounded-xl font-bold text-xs flex items-center gap-1 transition-colors cursor-pointer"
                     >
                       <ExternalLink className="w-3.5 h-3.5" />
                       <span>{t.openCustomerLink}</span>
@@ -1194,7 +1244,7 @@ export const OrdersFoundationPage: React.FC<OrdersFoundationPageProps> = ({ init
                   </button>
 
                   {currentOrder.whatsapp_sent_at && (
-                    <span className="text-[10px] text-slate-500 font-mono flex items-center gap-1">
+                    <span className="text-[10px] text-slate-500 font-medium font-mono flex items-center gap-1">
                       <Clock className="w-3 h-3 text-slate-400" />
                       <span>آخر إرسال واتساب: {new Date(currentOrder.whatsapp_sent_at).toLocaleString('ar-EG')}</span>
                     </span>
@@ -1214,7 +1264,7 @@ export const OrdersFoundationPage: React.FC<OrdersFoundationPageProps> = ({ init
                 ) : (
                   <div className="space-y-2 max-h-48 overflow-y-auto pr-1">
                     {orderEvents.map(evt => (
-                      <div key={evt.id} className="p-2 bg-white rounded-lg border border-slate-200 flex items-start justify-between gap-2 text-[11px]">
+                      <div key={evt.id} className="p-2 bg-white rounded-xl border border-slate-200 flex items-start justify-between gap-2 text-[11px]">
                         <div>
                           <div className="font-bold text-slate-800">
                             {evt.event_type === 'link_generated' ? 'إنشاء رابط التتبع' :
@@ -1253,7 +1303,7 @@ export const OrdersFoundationPage: React.FC<OrdersFoundationPageProps> = ({ init
                       <h4 className="font-black text-slate-900 text-xs sm:text-sm">
                         {t.returnsTitle}
                       </h4>
-                      <p className="text-[10px] text-slate-500">
+                      <p className="text-[10px] text-slate-500 font-medium">
                         {t.futureReturnsDesc}
                       </p>
                     </div>
@@ -1265,7 +1315,7 @@ export const OrdersFoundationPage: React.FC<OrdersFoundationPageProps> = ({ init
                     <div className="flex items-center justify-between">
                       <div className="flex items-center gap-2">
                         <span className="font-mono font-black text-rose-700 text-xs">{currentOrderReturn.return_number}</span>
-                        <span className="text-[10px] px-2 py-0.5 rounded-full font-bold bg-rose-100 text-rose-800">
+                        <span className="text-[10px] px-2 py-0.5 rounded-xl font-bold bg-rose-100 text-rose-800">
                           {currentOrderReturn.status}
                         </span>
                       </div>
@@ -1275,13 +1325,13 @@ export const OrdersFoundationPage: React.FC<OrdersFoundationPageProps> = ({ init
                     </div>
 
                     <div className="text-[11px] text-slate-600 flex items-center justify-between border-t border-slate-100 pt-2">
-                      <span className="text-slate-500">
+                      <span className="text-slate-500 font-medium">
                         السبب: <strong>{currentOrderReturn.return_reason}</strong>
                       </span>
                       <button
                         type="button"
                         onClick={() => setIsReturnInvoiceModalOpen(true)}
-                        className="px-3 py-1 bg-rose-600 hover:bg-rose-700 text-white text-[11px] font-bold rounded-lg flex items-center gap-1.5 shadow-xs transition-colors cursor-pointer"
+                        className="px-3 py-1 bg-rose-600 hover:bg-rose-700 text-white text-[11px] font-bold rounded-xl flex items-center gap-1.5 shadow-xs transition-colors cursor-pointer"
                       >
                         <Printer className="w-3.5 h-3.5" />
                         <span>{t.printReturnInvoice}</span>
@@ -1294,7 +1344,7 @@ export const OrdersFoundationPage: React.FC<OrdersFoundationPageProps> = ({ init
                       <div className="text-xs font-bold text-slate-800">
                         {['delivered', 'failed'].includes(currentOrder.status) ? 'الشحنة مؤهلة لإنشاء طلب إرجاع' : 'طلب الإرجاع غير متاح حالياً'}
                       </div>
-                      <div className="text-[10px] text-slate-500">
+                      <div className="text-[10px] text-slate-500 font-medium">
                         {['delivered', 'failed'].includes(currentOrder.status) 
                           ? 'يمكنك تسجيل طلب إرجاع وتعيين مندوب لاستلام المرتجع واحتساب التكاليف' 
                           : 'يتاح الإرجاع فقط بعد إتمام تسليم الشحنة أو تسجيل تعثرها'}
@@ -1494,7 +1544,7 @@ export const OrdersFoundationPage: React.FC<OrdersFoundationPageProps> = ({ init
             </div>
 
             <div>
-              <label className="block font-bold text-slate-700 mb-1">{t.codAmount} (ج.م) *</label>
+              <label className="block font-bold text-slate-700 mb-1">قيمة الطلب (بدون شحن) (ج.م) *</label>
               <input
                 type="number"
                 min="0"
@@ -1718,7 +1768,7 @@ export const OrdersFoundationPage: React.FC<OrdersFoundationPageProps> = ({ init
             </div>
 
             <div>
-              <label className="block font-bold text-slate-700 mb-1">{t.codAmount} (ج.م) *</label>
+              <label className="block font-bold text-slate-700 mb-1">قيمة الطلب (بدون شحن) (ج.م) *</label>
               <input
                 type="number"
                 min="0"
@@ -1807,7 +1857,7 @@ export const OrdersFoundationPage: React.FC<OrdersFoundationPageProps> = ({ init
             </button>
             <button
               type="submit"
-              className="px-5 py-2 bg-blue-600 hover:bg-blue-700 text-white font-bold rounded-xl shadow-sm cursor-pointer"
+              className="px-5 py-2 bg-[#2563EB] hover:bg-[#1D4ED8] shadow-[0_4px_12px_rgba(37,99,235,0.2)] hover:shadow-[0_4px_16px_rgba(37,99,235,0.3)] hover:-translate-y-0.5 transition-all duration-200 text-white font-bold rounded-xl shadow-sm cursor-pointer"
             >
               {t.saveChanges}
             </button>
@@ -1828,7 +1878,7 @@ export const OrdersFoundationPage: React.FC<OrdersFoundationPageProps> = ({ init
             <div className="p-3 bg-slate-50 border border-slate-200 rounded-xl space-y-1">
               <span className="font-mono font-bold text-blue-700">{currentOrder.order_number}</span>
               <p className="font-semibold text-slate-800">العميل: {currentOrder.customer_name}</p>
-              <p className="text-[11px] text-slate-500">العنوان: {currentOrder.customer_address}</p>
+              <p className="text-[11px] text-slate-500 font-medium">العنوان: {currentOrder.customer_address}</p>
             </div>
           )}
 
@@ -2028,6 +2078,29 @@ export const OrdersFoundationPage: React.FC<OrdersFoundationPageProps> = ({ init
           companyAddress={session?.company?.address}
         />
       )}
+
+      {/* EXCEL IMPORT WIZARD MODAL */}
+      {isPrintModalOpen && printingOrder && (
+        <OrderPrintModal
+          isOpen={isPrintModalOpen}
+          onClose={() => {
+            setIsPrintModalOpen(false);
+            setPrintingOrder(null);
+          }}
+          order={printingOrder}
+          merchant={merchants.find(m => m.id === printingOrder.merchant_id) || null}
+          courier={couriers.find(c => c.id === printingOrder.courier_id) || null}
+        />
+      )}
+
+      <ExcelImportWizard
+        isOpen={isExcelWizardOpen}
+        onClose={() => setIsExcelWizardOpen(false)}
+        onSuccess={() => {
+          loadData();
+          showToast('success', isRTL ? 'تم إنشاء دفعة الشحنات وتحديث القائمة بنجاح' : 'Batch created and list updated');
+        }}
+      />
 
     </div>
   );

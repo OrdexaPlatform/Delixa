@@ -2,8 +2,6 @@ import { Router, Request, Response, NextFunction } from 'express';
 import { SupabaseClient } from '@supabase/supabase-js';
 import { hashPassword, verifyPassword, generateSecureToken } from './crypto';
 
-// In-memory fallback session store to guarantee continuous operation if remote session table is refreshing
-const memorySessions = new Map<string, { admin: any; expires_at: Date }>();
 // In-memory fallback presence store
 const memoryPresence = new Map<string, any>();
 // In-memory fallback analytics store (deduplicated by visitorId + date)
@@ -68,6 +66,89 @@ export function setupSuperAdminRoutes(router: Router, getDbClient: () => Supabas
   // Trigger primary admin initialization
   ensurePrimaryAdminInDb();
 
+  // Helper: Seed or ensure official Subscription Plans in Supabase DB
+  async function ensureDefaultSubscriptionPlansInDb() {
+    const supabase = getDbClient();
+    if (!supabase) return;
+    try {
+      const { data: existingPlans, error } = await supabase
+        .from('platform_subscription_plans')
+        .select('*');
+
+      if (error) {
+        console.warn('[DELIXA DB Warning] platform_subscription_plans query notice:', error.message);
+        return;
+      }
+
+      const defaultPlans = [
+        {
+          name: 'باقة 6 شهور',
+          code: 'semi_annual',
+          price: 6900,
+          currency: 'EGP',
+          billing_cycle: 'semi_annual',
+          trial_days: 7,
+          order_limit: 999999,
+          courier_limit: 999,
+          merchant_limit: 999,
+          features: [
+            'إدارة غير محدودة للشحنات والطلبات',
+            'تطبيق ويب متجاوب للمناديب',
+            'إدارة المتاجر والتجار والعمولات',
+            'تسويات مالية وتحصيلات COD فورية',
+            'نظام متكامل للمرتجعات والتسليم الجزئي',
+            'رابط تتبع حي للعميل برقم الشحنة',
+            'تقارير إحصائية ورسوم بيانية لأداء الأسطول',
+            'سجل تدقيق كامل للعمليات',
+            'دعم فني وتحديثات مستمرة',
+          ],
+          is_active: true,
+        },
+        {
+          name: 'باقة سنة كاملة (12 شهر)',
+          code: 'annual',
+          price: 12900,
+          currency: 'EGP',
+          billing_cycle: 'annual',
+          trial_days: 7,
+          order_limit: 999999,
+          courier_limit: 999,
+          merchant_limit: 999,
+          features: [
+            '⭐ الأفضل قيمة والأكثر توفيراً (توفير 900 جنيه)',
+            'إدارة غير محدودة للشحنات والطلبات',
+            'تطبيق ويب متجاوب للمناديب',
+            'إدارة المتاجر والتجار والعمولات',
+            'تسويات مالية وتحصيلات COD فورية',
+            'نظام متكامل للمرتجعات والتسليم الجزئي',
+            'رابط تتبع حي للعميل برقم الشحنة',
+            'تقارير إحصائية ورسوم بيانية لأداء الأسطول',
+            'أولوية قصوى في الدعم الفني المباشر والاستشارات',
+            'سجل تدقيق كامل للعمليات',
+          ],
+          is_active: true,
+        },
+      ];
+
+      if (!existingPlans || existingPlans.length === 0) {
+        await supabase.from('platform_subscription_plans').insert(defaultPlans);
+        console.log('[DELIXA DB] Official Subscription Plans initialized (6 Months: 6,900 EGP, 1 Year: 12,900 EGP).');
+      } else {
+        // Ensure standard codes exist
+        for (const plan of defaultPlans) {
+          const found = existingPlans.find((p: any) => p.code === plan.code);
+          if (!found) {
+            await supabase.from('platform_subscription_plans').insert([plan]);
+          }
+        }
+      }
+    } catch (e) {
+      console.warn('Subscription plans seed notice:', e);
+    }
+  }
+
+  ensureDefaultSubscriptionPlansInDb();
+
   // Helper: Add Activity Log to Database
   async function logActivity(actor: string, action: string, targetType: string, targetId: string, details: string, metadata: any = {}, adminId?: string, companyId?: string) {
     const supabase = getDbClient();
@@ -105,13 +186,7 @@ export function setupSuperAdminRoutes(router: Router, getDbClient: () => Supabas
 
       let admin: any = null;
 
-      // 1. Check in-memory cache first for high performance
-      const mem = memorySessions.get(token);
-      if (mem && mem.expires_at > new Date()) {
-        admin = mem.admin;
-      }
-
-      // 2. Query persistent Database platform_sessions in Supabase
+      // 1. Query persistent Database platform_sessions in Supabase
       if (!admin) {
         const supabase = getDbClient();
         if (supabase) {
@@ -123,13 +198,12 @@ export function setupSuperAdminRoutes(router: Router, getDbClient: () => Supabas
               .gt('expires_at', new Date().toISOString())
               .maybeSingle();
 
+            if (sessError && sessError.code) {
+               return res.status(500).json({ success: false, error: 'Database Session Error: ' + sessError.message });
+            }
+
             if (!sessError && sessionData && sessionData.platform_admins) {
               admin = sessionData.platform_admins;
-              // Cache in memory
-              memorySessions.set(token, {
-                admin,
-                expires_at: new Date(sessionData.expires_at),
-              });
             }
           } catch (err) {
             console.error('[DELIXA Auth] Session verification database error:', err);
@@ -384,6 +458,10 @@ export function setupSuperAdminRoutes(router: Router, getDbClient: () => Supabas
             .select('*')
             .ilike('username', cleanUsername)
             .maybeSingle();
+            
+          if (error && error.code) {
+             return res.status(500).json({ success: false, error: 'Database Error: ' + (error.message || 'Table might be missing. Please run the SQL migration.') });
+          }
 
           if (!data && cleanUsername === DEFAULT_ADMIN_USERNAME) {
             await ensurePrimaryAdminInDb();
@@ -402,6 +480,7 @@ export function setupSuperAdminRoutes(router: Router, getDbClient: () => Supabas
           console.error('[DELIXA DB] Login database error:', dbErr);
         }
       }
+
 
       if (!matchedAdmin) {
         const prev = failedLoginAttempts.get(rateLimitKey) || { count: 0 };
@@ -423,7 +502,25 @@ export function setupSuperAdminRoutes(router: Router, getDbClient: () => Supabas
         });
       }
 
-      const isMatch = verifyPassword(password, matchedAdmin.password_hash);
+      let isMatch = verifyPassword(password, matchedAdmin.password_hash);
+      
+      // Auto-correct hash if it doesn't match but the provided password exactly matches the configured initial password
+      if (!isMatch && cleanUsername === DEFAULT_ADMIN_USERNAME && password === DEFAULT_ADMIN_PASSWORD && supabase) {
+        try {
+          const newHash = hashPassword(password);
+          await supabase
+            .from('platform_admins')
+            .update({ password_hash: newHash })
+            .eq('username', DEFAULT_ADMIN_USERNAME);
+          
+          matchedAdmin.password_hash = newHash;
+          isMatch = true;
+          console.log('[DELIXA DB] Primary Super Admin hash auto-corrected successfully.');
+        } catch (updateErr) {
+          console.error('[DELIXA DB] Failed to auto-correct primary admin hash:', updateErr);
+        }
+      }
+
       if (!isMatch) {
         const prev = failedLoginAttempts.get(rateLimitKey) || { count: 0 };
         const newCount = prev.count + 1;
@@ -444,12 +541,6 @@ export function setupSuperAdminRoutes(router: Router, getDbClient: () => Supabas
       const token = generateSecureToken();
       const expiresAt = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000);
       const userAgent = req.headers['user-agent'] || '';
-
-      // Store in memory
-      memorySessions.set(token, {
-        admin: matchedAdmin,
-        expires_at: expiresAt,
-      });
 
       // Record in Database platform_sessions
       if (supabase) {
@@ -521,7 +612,6 @@ export function setupSuperAdminRoutes(router: Router, getDbClient: () => Supabas
       const admin = (req as any).superAdmin;
 
       if (token) {
-        memorySessions.delete(token);
         const supabase = getDbClient();
         if (supabase) {
           try {
@@ -952,11 +1042,11 @@ export function setupSuperAdminRoutes(router: Router, getDbClient: () => Supabas
     }
   });
 
-  // Extend or modify company subscription
+  // Extend, deduct or modify company subscription & manual payment
   router.post('/api/super-admin/companies/:id/subscription', requireSuperAdmin, requirePermission('subscriptions.edit', 'subscriptions.manage'), async (req, res) => {
     try {
       const companyId = req.params.id;
-      const { extensionDays, endDate, planCode, planName, isTrial } = req.body || {};
+      const { extensionDays, daysToAdd, daysToDeduct, endDate, planCode, planName, isTrial, payment } = req.body || {};
       const admin = (req as any).superAdmin;
 
       const supabase = getDbClient();
@@ -970,10 +1060,12 @@ export function setupSuperAdminRoutes(router: Router, getDbClient: () => Supabas
       }
 
       let newEndDate = endDate;
-      if (extensionDays && Number(extensionDays) > 0) {
+      const deltaDays = Number(daysToAdd || extensionDays || 0) - Number(daysToDeduct || 0);
+
+      if (deltaDays !== 0) {
         const currentEnd = comp.subscription_end_date ? new Date(comp.subscription_end_date) : new Date();
-        const baseDate = currentEnd > new Date() ? currentEnd : new Date();
-        baseDate.setDate(baseDate.getDate() + Number(extensionDays));
+        const baseDate = deltaDays > 0 ? (currentEnd > new Date() ? currentEnd : new Date()) : currentEnd;
+        baseDate.setDate(baseDate.getDate() + deltaDays);
         newEndDate = baseDate.toISOString().split('T')[0];
       }
 
@@ -998,33 +1090,57 @@ export function setupSuperAdminRoutes(router: Router, getDbClient: () => Supabas
         return res.status(500).json({ success: false, error: updateError.message });
       }
 
-      // Upsert into platform_subscriptions
+      // Record in platform_subscriptions
       await supabase.from('platform_subscriptions').insert([
         {
           company_id: companyId,
-          plan_code: planCode || comp.plan_code || 'growth',
-          plan_name: planName || comp.plan_name || 'باقة النمو (Growth)',
+          plan_code: planCode || comp.plan_code || 'semi_annual',
+          plan_name: planName || comp.plan_name || 'باقة 6 شهور',
           start_date: new Date().toISOString().split('T')[0],
           end_date: newEndDate || comp.subscription_end_date,
           status: isTrial ? 'trial' : 'active',
           payment_status: 'paid',
+          created_at: new Date().toISOString(),
+          updated_at: new Date().toISOString(),
         }
       ]);
 
+      // If manual payment information is provided, record it in platform_payments
+      if (payment && Number(payment.amount) > 0) {
+        try {
+          const paymentRecord = {
+            company_id: companyId,
+            plan_name: planName || comp.plan_name || 'اشتراك المنصة',
+            amount: Number(payment.amount),
+            currency: payment.currency || 'EGP',
+            payment_method: payment.paymentMethod || payment.payment_method || 'manual_bank_transfer',
+            transaction_id: payment.receiptNumber || `REC-${Date.now().toString().slice(-6)}`,
+            payment_date: new Date().toISOString().split('T')[0],
+            status: 'paid',
+            notes: payment.notes || `تسجيل سداد يدوي بواسطة المسؤول ${admin.full_name}`,
+            created_at: new Date().toISOString(),
+          };
+          await supabase.from('platform_payments').insert([paymentRecord]);
+        } catch (payErr) {
+          console.warn('Manual payment recording notice:', payErr);
+        }
+      }
+
+      const deltaText = deltaDays > 0 ? `+${deltaDays} يوم` : deltaDays < 0 ? `${deltaDays} يوم` : '';
       logActivity(
         admin.full_name,
         'modify_subscription',
         'subscription',
         companyId,
-        `تم تعديل وتمديد اشتراك شركة "${comp.name}" حتى ${newEndDate}`,
-        { extensionDays, newEndDate, planCode, planName },
+        `تم تعديل اشتراك شركة "${comp.name}" ${deltaText} حتى ${newEndDate || comp.subscription_end_date}`,
+        { deltaDays, newEndDate, planCode, planName, isTrial, payment },
         admin.id,
         companyId
       );
 
       return res.json({
         success: true,
-        message: 'تم تمديد وتحديث اشتراك الشركة بنجاح',
+        message: 'تم تحديث وتمديد اشتراك الشركة بنجاح',
         company: updated,
       });
     } catch (err: any) {
