@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { useAuth } from '../../contexts/AuthContext';
 import { useLanguage } from '../../contexts/LanguageContext';
-import { db } from '../../lib/db';
+import { useNotifications } from '../../contexts/NotificationContext';
 import { AppNotification } from '../../types';
 import {
   Bell,
@@ -26,56 +26,12 @@ interface NotificationCenterProps {
 export const NotificationCenter: React.FC<NotificationCenterProps> = ({ navigate }) => {
   const { session } = useAuth();
   const { isRTL } = useLanguage();
+  const { notifications, unreadCount, markAsRead, markAllAsRead } = useNotifications();
   const [isOpen, setIsOpen] = useState(false);
-  const [notifications, setNotifications] = useState<AppNotification[]>([]);
   const [filter, setFilter] = useState<'all' | 'unread'>('all');
   const dropdownRef = useRef<HTMLDivElement>(null);
 
   const isAdmin = session?.profile?.role === 'admin';
-  const courierId = session?.courier?.id;
-  const companyId = session?.company?.id;
-
-  const loadNotifications = async () => {
-    if (!companyId) return;
-    try {
-      const items = await db.getNotifications(companyId, {
-        role: isAdmin ? 'admin' : 'courier',
-        courierId: courierId,
-      });
-      setNotifications(Array.isArray(items) ? items : []);
-    } catch (err) {
-      console.error('Error loading notifications:', err);
-    }
-  };
-
-  useEffect(() => {
-    loadNotifications();
-
-    const handleSync = () => {
-      loadNotifications();
-    };
-
-    window.addEventListener('delixa-realtime-order-sync', handleSync);
-    window.addEventListener('storage', handleSync);
-
-    let channel: BroadcastChannel | null = null;
-    try {
-      channel = new BroadcastChannel('delixa_orders_channel');
-      channel.onmessage = () => {
-        loadNotifications();
-      };
-    } catch {
-      // BroadcastChannel unsupported fallback
-    }
-
-    return () => {
-      window.removeEventListener('delixa-realtime-order-sync', handleSync);
-      window.removeEventListener('storage', handleSync);
-      if (channel) {
-        channel.close();
-      }
-    };
-  }, [companyId, isAdmin, courierId]);
 
   // Click outside to close
   useEffect(() => {
@@ -95,7 +51,6 @@ export const NotificationCenter: React.FC<NotificationCenterProps> = ({ navigate
 
   const isItemRead = (n: AppNotification) => n.read || n.is_read;
 
-  const unreadCount = notifications.filter(n => !isItemRead(n)).length;
   const displayedNotifications = notifications.filter(n => {
     if (filter === 'unread') return !isItemRead(n);
     return true;
@@ -103,25 +58,16 @@ export const NotificationCenter: React.FC<NotificationCenterProps> = ({ navigate
 
   const handleMarkAsRead = async (id: string, e?: React.MouseEvent) => {
     if (e) e.stopPropagation();
-    if (!companyId) return;
-    await db.markNotificationAsRead(companyId, id);
-    loadNotifications();
+    await markAsRead(id);
   };
 
   const handleMarkAllAsRead = async () => {
-    if (!companyId) return;
-    await db.markAllNotificationsAsRead(companyId, {
-      role: isAdmin ? 'admin' : 'courier',
-      courierId: courierId,
-    });
-    loadNotifications();
+    await markAllAsRead();
   };
 
   const handleNotificationClick = async (item: AppNotification) => {
-    if (!companyId) return;
     if (!isItemRead(item)) {
-      await db.markNotificationAsRead(companyId, item.id);
-      loadNotifications();
+      await markAsRead(item.id);
     }
     setIsOpen(false);
 

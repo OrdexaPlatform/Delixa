@@ -2,6 +2,7 @@ import React, { useState, useEffect, useMemo } from 'react';
 import { useAuth } from '../../contexts/AuthContext';
 import { useLanguage } from '../../contexts/LanguageContext';
 import { useToast } from '../../contexts/ToastContext';
+import { useNotifications } from '../../contexts/NotificationContext';
 import { 
   db, 
   FAILURE_REASONS, 
@@ -53,7 +54,8 @@ import {
   ShieldCheck,
   RotateCcw,
   Navigation,
-  CheckCheck
+  CheckCheck,
+  Bell
 } from 'lucide-react';
 
 interface CourierDashboardPageProps {
@@ -64,6 +66,7 @@ export const CourierDashboardPage: React.FC<CourierDashboardPageProps> = ({ navi
   const { session, logout } = useAuth();
   const { isRTL, t } = useLanguage();
   const { showToast } = useToast();
+  const { hasPushPermission, requestPushPermission } = useNotifications();
   const ArrowIcon = isRTL ? ArrowLeft : ArrowRight;
 
   // Selected date state (defaults strictly to today)
@@ -450,6 +453,26 @@ export const CourierDashboardPage: React.FC<CourierDashboardPageProps> = ({ navi
           </div>
         </div>
       </div>
+
+      {hasPushPermission === false && (
+        <div className="bg-blue-50 border border-blue-200 rounded-2xl p-4 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 shadow-xs">
+          <div className="flex items-center gap-3">
+            <div className="w-10 h-10 rounded-full bg-blue-100 flex items-center justify-center shrink-0">
+              <Bell className="w-5 h-5 text-blue-600" />
+            </div>
+            <div>
+              <h4 className="text-sm font-bold text-blue-900">فعّل إشعارات DELIXA</h4>
+              <p className="text-xs text-blue-700 mt-0.5">لتصلك الشحنات والتحديثات فوراً على هاتفك.</p>
+            </div>
+          </div>
+          <button
+            onClick={requestPushPermission}
+            className="w-full sm:w-auto px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-xl text-xs font-bold transition shadow-xs whitespace-nowrap min-h-[40px]"
+          >
+            تفعيل الإشعارات
+          </button>
+        </div>
+      )}
 
       {/* 2. Work Day Selector (📅 اختر يوم العمل) */}
       <CourierDateSelector

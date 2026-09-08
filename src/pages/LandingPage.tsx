@@ -1,61 +1,41 @@
 import React from 'react';
 import { useLanguage } from '../contexts/LanguageContext';
 import { useAuth } from '../contexts/AuthContext';
-import {
-  Truck,
-  Building2,
-  Users,
-  ShieldCheck,
-  ArrowLeft,
-  ArrowRight,
-  Sparkles,
-  Lock,
-  Database,
-  Globe,
-  Zap,
-  BarChart3
-} from 'lucide-react';
 import { DELIXA_LOGO_URL } from '../components/common/DelixaLogo';
+import { Globe, ArrowLeft, Building2, Sparkles, Truck } from 'lucide-react';
+import { HeroVisual } from '../components/landing/HeroVisual';
+import { LogosSection } from '../components/landing/LogosSection';
+import { StatsSection } from '../components/landing/StatsSection';
+import { FeaturesSection } from '../components/landing/FeaturesSection';
+import { motion } from 'framer-motion';
 
 interface LandingPageProps {
   navigate: (path: string) => void;
 }
 
 export const LandingPage: React.FC<LandingPageProps> = ({ navigate }) => {
-  const { t, isRTL, language, setLanguage } = useLanguage();
+  const { language, setLanguage, t } = useLanguage();
   const { switchDemoUser } = useAuth();
-  const ArrowIcon = isRTL ? ArrowLeft : ArrowRight;
 
   return (
-    <div className="min-h-screen bg-white flex flex-col font-sans selection:bg-blue-200">
+    <div className="min-h-screen bg-[#0B0F19] flex flex-col font-sans selection:bg-blue-500/30 text-slate-50 overflow-x-hidden" dir={language === 'ar' ? 'rtl' : 'ltr'}>
       
-      {/* Top Navbar */}
-      <header className="absolute top-0 w-full z-50">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-20 flex items-center justify-between">
-          <div className="flex items-center gap-2">
-            <button
-              onClick={() => navigate('/pricing')}
-              className="text-xs sm:text-sm font-bold px-4 py-2 rounded-xl bg-blue-600/30 hover:bg-blue-600/50 text-blue-300 border border-blue-400/30 backdrop-blur-md transition-all cursor-pointer flex items-center gap-1.5"
-            >
-              <span>الأسعار والباقات</span>
-            </button>
-          </div>
+      {/* Header */}
+      <header className="fixed top-0 inset-x-0 z-50 bg-[#0B0F19]/80 backdrop-blur-xl border-b border-white/5 transition-all">
+        <div className="max-w-7xl mx-auto px-4 h-20 flex items-center justify-between">
           <div className="flex items-center gap-3">
-            <button
-              onClick={() => navigate('/pricing')}
-              className="hidden md:flex text-xs sm:text-sm font-semibold px-4 py-2 rounded-xl text-slate-300 hover:text-white hover:bg-white/10 transition-colors cursor-pointer"
-            >
-              الباقات ومميزات المنصة
-            </button>
+            <img src={DELIXA_LOGO_URL} alt="DELIXA" className="h-7 brightness-0 invert" />
+          </div>
+          <div className="flex items-center gap-3 sm:gap-4">
             <button
               onClick={() => navigate('/login')}
-              className="text-xs sm:text-sm font-semibold px-4 py-2 rounded-xl bg-white/10 hover:bg-white/20 text-white backdrop-blur-md transition-colors border border-white/10 cursor-pointer"
+              className="hidden sm:flex text-sm font-semibold px-4 py-2 rounded-xl bg-white/5 hover:bg-white/10 text-white transition-colors border border-white/10 cursor-pointer"
             >
               دخول الشركات
             </button>
             <button
               onClick={() => setLanguage(language === 'ar' ? 'en' : 'ar')}
-              className="text-sm font-semibold px-3 py-2 rounded-xl bg-white/10 hover:bg-white/20 text-white backdrop-blur-md transition-colors border border-white/10 cursor-pointer"
+              className="text-sm font-semibold px-3 py-2 rounded-xl bg-white/5 hover:bg-white/10 text-white transition-colors border border-white/10 cursor-pointer"
             >
               <Globe className="w-4 h-4 inline-block mr-1 ml-1" />
               {language === 'ar' ? 'EN' : 'العربية'}
@@ -64,55 +44,104 @@ export const LandingPage: React.FC<LandingPageProps> = ({ navigate }) => {
         </div>
       </header>
 
-      {/* Hero Section (Deep SaaS Dark) */}
-      <section className="relative pt-32 pb-20 lg:pt-48 lg:pb-32 overflow-hidden bg-[#0B0F19]">
-        {/* Abstract Background Elements */}
-        <div className="absolute top-0 left-1/2 -translate-x-1/2 w-[1000px] h-[500px] opacity-30 pointer-events-none">
-          <div className="absolute inset-0 bg-gradient-to-r from-blue-500 to-indigo-500 blur-[100px] rounded-full mix-blend-screen" />
-        </div>
+      {/* Main Hero Section */}
+      <section className="relative pt-32 pb-20 lg:pt-40 lg:pb-24 overflow-hidden">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-16 lg:gap-8 items-center">
+            
+            {/* Text Content */}
+            <div className="relative z-20 flex flex-col text-right lg:pl-12 items-end lg:items-start">
+              
+              {/* LARGE LOGO (Restored) */}
+              <motion.div
+                initial={{ opacity: 0, y: 20 }}
+                animate={{ opacity: 1, y: 0 }}
+                className="mb-8 w-full flex justify-end lg:justify-start"
+              >
+                <img
+                  src={DELIXA_LOGO_URL}
+                  alt="DELIXA"
+                  className="h-24 sm:h-32 md:h-40 w-auto object-contain brightness-0 invert drop-shadow-2xl select-none pointer-events-none"
+                  referrerPolicy="no-referrer"
+                  loading="eager"
+                />
+              </motion.div>
 
-        <div className="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 text-center flex flex-col items-center">
-          
-          {/* HUGE DELIXA HERO LOGO - 4X ENLARGED RESPONSIVE */}
-          <div className="mb-8 sm:mb-12 md:mb-14 w-full flex justify-center px-2">
-             <img 
-               src={DELIXA_LOGO_URL} 
-               alt="DELIXA" 
-               className="h-32 sm:h-48 md:h-64 lg:h-80 xl:h-96 w-auto max-w-[92vw] md:max-w-4xl lg:max-w-5xl object-contain drop-shadow-2xl brightness-0 invert select-none pointer-events-none"
-               referrerPolicy="no-referrer"
-               loading="eager"
-             />
+              <motion.div 
+                initial={{ opacity: 0, y: 20 }}
+                animate={{ opacity: 1, y: 0 }}
+                className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-blue-500/10 border border-blue-500/20 text-blue-400 text-sm font-bold w-fit mb-8"
+              >
+                <span className="w-2 h-2 rounded-full bg-blue-400 animate-pulse" />
+                SaaS Logistics Platform
+              </motion.div>
+              
+              <motion.h1 
+                initial={{ opacity: 0, y: 20 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ delay: 0.1 }}
+                className="text-4xl sm:text-5xl lg:text-7xl font-black tracking-tight text-white leading-[1.15] mb-6 text-right lg:text-right"
+              >
+                إدارة شحناتك بالكامل.<br/>
+                <span className="text-transparent bg-clip-text bg-gradient-to-l from-blue-400 to-emerald-400">من الطلب حتى التسليم.</span>
+              </motion.h1>
+              
+              <motion.p 
+                initial={{ opacity: 0, y: 20 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ delay: 0.2 }}
+                className="text-lg sm:text-xl text-slate-400 leading-relaxed mb-10 max-w-xl text-right lg:text-right"
+              >
+                منصة ذكية تساعد شركات الشحن على إدارة الشحنات، المندوبين، التجار، عمليات التوصيل والمرتجعات من مكان واحد.
+              </motion.p>
+              
+              <motion.div 
+                initial={{ opacity: 0, y: 20 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ delay: 0.3 }}
+                className="flex flex-col sm:flex-row items-center justify-end lg:justify-start gap-4 w-full sm:w-auto"
+              >
+                <button
+                  onClick={() => navigate('/register-company')}
+                  className="w-full sm:w-auto px-8 py-4 bg-white hover:bg-slate-100 text-slate-900 font-bold text-base rounded-2xl shadow-[0_0_40px_rgba(255,255,255,0.2)] hover:shadow-[0_0_60px_rgba(255,255,255,0.3)] transition-all duration-300 flex items-center justify-center gap-2 cursor-pointer"
+                >
+                  <span>ابدأ تجربتك المجانية</span>
+                  <ArrowLeft className="w-5 h-5" />
+                </button>
+                <button
+                  onClick={() => { switchDemoUser('adminCompanyA'); navigate('/dashboard'); }}
+                  className="w-full sm:w-auto px-8 py-4 bg-white/5 hover:bg-white/10 text-white border border-white/10 font-bold text-base rounded-2xl transition-all duration-300 flex items-center justify-center gap-2 cursor-pointer"
+                >
+                  <Building2 className="w-5 h-5 text-blue-400" />
+                  <span>شاهد كيف تعمل DELIXA</span>
+                </button>
+              </motion.div>
+            </div>
+
+            {/* Visual Content (Animated Logistics Scene) */}
+            <motion.div 
+              initial={{ opacity: 0, scale: 0.95 }}
+              animate={{ opacity: 1, scale: 1 }}
+              transition={{ delay: 0.4, duration: 0.8 }}
+              className="relative z-10 hidden sm:block lg:block"
+            >
+              <HeroVisual />
+            </motion.div>
+            
+            {/* Mobile simplified visual */}
+            <div className="sm:hidden w-full relative z-10 -mt-8">
+               <HeroVisual />
+            </div>
+
           </div>
 
-          {/* Main Headline */}
-          <h1 className="text-4xl sm:text-5xl lg:text-7xl font-black tracking-tight text-white leading-[1.1] max-w-4xl">
-            إدارة احترافية متكاملة لأسطول الشحن والتجار
-          </h1>
-          
-          <p className="mt-8 text-lg sm:text-xl text-slate-300 leading-relaxed max-w-2xl mx-auto font-medium">
-            منصة <strong className="text-white">DELIXA</strong> تمنح شركتك مساحة عمل سحابية معزولة تماماً (Multi-Tenant) لإدارة عمليات التوصيل، التحصيلات النقدية (COD)، والمتاجر بدقة وأمان فائق.
-          </p>
-
-          {/* Main CTAs */}
-          <div className="mt-12 flex flex-col sm:flex-row items-center justify-center gap-4 w-full px-4 sm:px-0">
-            <button
-              onClick={() => navigate('/register-company')}
-              className="w-full sm:w-auto px-8 py-4 bg-white hover:bg-slate-100 text-slate-900 font-bold text-base rounded-2xl shadow-[0_0_40px_rgba(255,255,255,0.3)] hover:scale-105 transition-all duration-300 flex items-center justify-center gap-2 cursor-pointer"
-            >
-              <span>{t.registerCompanyLink}</span>
-              <ArrowIcon className="w-5 h-5" />
-            </button>
-            <button
-              onClick={() => navigate('/login')}
-              className="w-full sm:w-auto px-8 py-4 bg-white/10 hover:bg-white/20 text-white border border-white/20 backdrop-blur-md font-bold text-base rounded-2xl transition-all duration-300 flex items-center justify-center gap-2 cursor-pointer"
-            >
-              <Building2 className="w-5 h-5 text-blue-400" />
-              <span>{t.loginTitle}</span>
-            </button>
-          </div>
-
-          {/* Demo Bar */}
-          <div className="mt-16 w-full max-w-3xl p-1 rounded-3xl bg-white/5 border border-white/10 backdrop-blur-xl">
+          {/* Demo Bar (Moved below hero content) */}
+          <motion.div 
+             initial={{ opacity: 0, y: 20 }}
+             animate={{ opacity: 1, y: 0 }}
+             transition={{ delay: 0.5 }}
+             className="mt-16 w-full max-w-4xl mx-auto p-1 rounded-3xl bg-white/5 border border-white/10 backdrop-blur-xl"
+          >
             <div className="p-5 sm:p-6 text-sm text-slate-300">
               <div className="font-bold text-white mb-4 flex items-center justify-center gap-2 text-base">
                 <Sparkles className="w-5 h-5 text-amber-400" />
@@ -140,46 +169,27 @@ export const LandingPage: React.FC<LandingPageProps> = ({ navigate }) => {
                 </button>
               </div>
             </div>
-          </div>
-
+          </motion.div>
         </div>
       </section>
 
-      {/* Value Pillars Section */}
-      <section className="py-24 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="text-center max-w-3xl mx-auto mb-16">
-          <h2 className="text-3xl sm:text-4xl font-black text-slate-900 tracking-tight">
-            بنية تحتية مصممة للنمو السريع
-          </h2>
-          <p className="mt-4 text-lg text-slate-600">
-            أدوات متطورة تغطي كافة احتياجات شركات الشحن الحديثة.
-          </p>
-        </div>
+      {/* Logos Strip */}
+      <LogosSection />
 
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
-          {[
-            { icon: Lock, title: "عزل تام (Multi-Tenancy)", desc: "كل شركة تعمل في بيئة معزولة تماماً تضمن سرية البيانات المالية وسجلات المتاجر.", color: "text-blue-600", bg: "bg-blue-50" },
-            { icon: Zap, title: "أداء فائق السرعة", desc: "بنية تحتية تعتمد على تقنيات حديثة لضمان سرعة الاستجابة حتى مع آلاف الشحنات يومياً.", color: "text-amber-600", bg: "bg-amber-50" },
-            { icon: BarChart3, title: "تسويات مالية دقيقة", desc: "نظام مالي متكامل يحسب مستحقات التجار بناءً على التحصيلات ونسب التوصيل تلقائياً.", color: "text-emerald-600", bg: "bg-emerald-50" }
-          ].map((feature, i) => (
-            <div key={i} className="bg-white p-8 rounded-3xl border border-slate-100 shadow-xl shadow-slate-200/40 hover:-translate-y-1 transition-transform duration-300">
-              <div className={`w-14 h-14 rounded-2xl ${feature.bg} ${feature.color} flex items-center justify-center mb-6`}>
-                <feature.icon className="w-7 h-7" />
-              </div>
-              <h3 className="text-xl font-bold text-slate-900 mb-3">{feature.title}</h3>
-              <p className="text-slate-600 leading-relaxed font-medium">{feature.desc}</p>
-            </div>
-          ))}
-        </div>
-      </section>
+      {/* Features with Scroll Animations */}
+      <FeaturesSection />
+
+      {/* Stats / Social Proof */}
+      <StatsSection />
 
       {/* Footer */}
-      <footer className="mt-auto bg-white border-t border-slate-100 py-10 text-center">
+      <footer className="mt-auto bg-[#0B0F19] border-t border-white/5 py-12 text-center">
         <div className="max-w-7xl mx-auto px-4 flex flex-col items-center justify-center gap-6">
-          <img src={DELIXA_LOGO_URL} alt="DELIXA" className="h-8 object-contain opacity-50 grayscale" />
-          <p className="text-sm font-medium text-slate-500">© 2026 DELIXA. جميع الحقوق محفوظة.</p>
+          <img src={DELIXA_LOGO_URL} alt="DELIXA" className="h-8 object-contain opacity-30 grayscale" />
+          <p className="text-sm font-medium text-slate-600">© 2026 DELIXA Platform. Built for modern logistics.</p>
         </div>
       </footer>
+
     </div>
   );
 };

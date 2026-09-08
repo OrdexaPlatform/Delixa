@@ -10,6 +10,8 @@ import { AdminRouteGuard } from './components/auth/AdminRouteGuard';
 import { PermissionGuard } from './components/auth/PermissionGuard';
 import { CourierRouteGuard } from './components/auth/CourierRouteGuard';
 import { ErrorBoundary } from './components/common/ErrorBoundary';
+import { NotificationProvider } from './contexts/NotificationContext';
+import { SupportWidget } from './components/common/SupportWidget';
 import { safeFetchJson } from './utils/apiClient';
 
 // Super Admin Components & Pages
@@ -425,7 +427,10 @@ export default function App() {
         <ToastProvider>
           <AuthProvider>
             <SuperAdminProvider>
-              <AppRouter />
+              <NotificationProvider>
+                <AppRouter />
+                <SupportWidget />
+              </NotificationProvider>
             </SuperAdminProvider>
           </AuthProvider>
         </ToastProvider>
