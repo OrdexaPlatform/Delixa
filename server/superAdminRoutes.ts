@@ -152,9 +152,12 @@ export function setupSuperAdminRoutes(router: Router, getDbClient: () => Supabas
   // Helper: Add Activity Log to Database
   async function logActivity(actor: string, action: string, targetType: string, targetId: string, details: string, metadata: any = {}, adminId?: string, companyId?: string) {
     const supabase = getDbClient();
+    const createdAt = new Date().toISOString();
+    // Only columns that exist on platform_activity_logs. The table never had
+    // admin_name / meta, and PostgREST rejects the whole row when one column is
+    // unknown (PGRST204), which silently emptied the audit trail.
     const logItem = {
       admin_id: adminId || null,
-      admin_name: actor,
       actor,
       action,
       target_type: targetType,
@@ -162,14 +165,26 @@ export function setupSuperAdminRoutes(router: Router, getDbClient: () => Supabas
       company_id: companyId || null,
       details,
       metadata,
-      meta: metadata,
-      created_at: new Date().toISOString(),
+      created_at: createdAt,
     };
     if (supabase) {
-      try {
-        await supabase.from('platform_activity_logs').insert([logItem]);
-      } catch (err: any) {
-        console.error('[DELIXA DB] Failed to record activity log in platform_activity_logs:', err?.message || err);
+      const { error } = await supabase.from('platform_activity_logs').insert([logItem]);
+      if (error) {
+        console.error('[DELIXA DB] Failed to record activity log:', error.message);
+        // Schema-drift safety net: an audit entry matters more than its extras.
+        const minimal = {
+          actor,
+          action,
+          target_type: targetType,
+          target_id: targetId || null,
+          company_id: companyId || null,
+          details,
+          created_at: createdAt,
+        };
+        const retry = await supabase.from('platform_activity_logs').insert([minimal]);
+        if (retry.error) {
+          console.error('[DELIXA DB] Audit log retry failed:', retry.error.message);
+        }
       }
     }
   }
