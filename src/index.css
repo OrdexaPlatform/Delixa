@@ -70,14 +70,17 @@ give it a premium modern SaaS look without changing all the TSX files.
     background-color: #f8fafc !important;
   }
   
-  /* Make sidebars and dark headers bright and clean */
-  .bg-slate-900, .bg-slate-950\/90, .bg-slate-950\/30 {
+  /* Make sidebars and dark headers bright and clean.
+     IMPORTANT: scoped away from buttons/links. Forcing .bg-slate-900 to white
+     made every dark action button (bg-slate-900 + text-white) render as white
+     text on a white background, i.e. an invisible button. */
+  .bg-slate-900:not(button):not(a), .bg-slate-950\/90:not(button):not(a), .bg-slate-950\/30:not(button):not(a) {
     background-color: #ffffff !important;
     border-color: #e2e8f0 !important;
   }
-  
-  /* Sidebar/Header text overrides */
-  .text-slate-200, .text-slate-300, .text-white {
+
+  /* Sidebar/Header text overrides (buttons and links keep their own colours) */
+  .text-slate-200:not(button):not(a), .text-slate-300:not(button):not(a), .text-white:not(button):not(a) {
     color: #1e293b;
   }
   
