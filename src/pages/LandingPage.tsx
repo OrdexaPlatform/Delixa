@@ -3,7 +3,7 @@ import { useLanguage } from '../contexts/LanguageContext';
 import { useAuth } from '../contexts/AuthContext';
 import { VideoGuideBanner } from '../components/common/VideoGuideBanner';
 import { DELIXA_LOGO_URL } from '../components/common/DelixaLogo';
-import { Globe, ArrowLeft, Building2, Sparkles, Truck } from 'lucide-react';
+import { Globe, ArrowLeft, Building2, Sparkles, Truck, Gift } from 'lucide-react';
 import { HeroVisual } from '../components/landing/HeroVisual';
 import { LogosSection } from '../components/landing/LogosSection';
 import { StatsSection } from '../components/landing/StatsSection';
@@ -29,6 +29,14 @@ export const LandingPage: React.FC<LandingPageProps> = ({ navigate }) => {
           </div>
           <div className="flex items-center gap-3 sm:gap-4">
             <button
+              id="landing-pricing-btn"
+              onClick={() => navigate('/pricing')}
+              className="text-sm font-semibold px-4 py-2 rounded-xl bg-white/5 hover:bg-white/10 text-white transition-colors border border-white/10 cursor-pointer"
+            >
+              الأسعار
+            </button>
+            <button
+              id="landing-login-btn"
               onClick={() => navigate('/login')}
               className="hidden sm:flex text-sm font-semibold px-4 py-2 rounded-xl bg-white/5 hover:bg-white/10 text-white transition-colors border border-white/10 cursor-pointer"
             >
@@ -75,6 +83,27 @@ export const LandingPage: React.FC<LandingPageProps> = ({ navigate }) => {
               >
                 <span className="w-2 h-2 rounded-full bg-blue-400 animate-pulse" />
                 SaaS Logistics Platform
+              </motion.div>
+
+              {/* 30-day free trial highlight */}
+              <motion.div
+                initial={{ opacity: 0, y: 20 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ delay: 0.05 }}
+                id="landing-trial-highlight"
+                className="mb-6 w-full max-w-xl rounded-2xl border border-emerald-400/30 bg-emerald-400/10 px-4 py-3 sm:px-5 sm:py-4 flex items-start gap-3"
+              >
+                <span className="shrink-0 mt-0.5 w-9 h-9 rounded-xl bg-emerald-400/20 border border-emerald-300/30 flex items-center justify-center">
+                  <Gift className="w-5 h-5 text-emerald-300" />
+                </span>
+                <span className="text-right">
+                  <span className="block text-base sm:text-lg font-black text-emerald-200">
+                    ٣٠ يوم تجربة مجانية — وكل مميزات المنصة مفتوحة بالكامل
+                  </span>
+                  <span className="block text-xs sm:text-sm text-emerald-100/80 font-medium mt-0.5">
+                    من غير بطاقة بنكية ومن غير أي التزام. سجّل، وجرّب كل حاجة من أول يوم.
+                  </span>
+                </span>
               </motion.div>
               
               <motion.h1 
