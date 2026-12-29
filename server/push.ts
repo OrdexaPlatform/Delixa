@@ -87,3 +87,20 @@ export async function sendPushForNotification(
 export function pushServiceStatus() {
   return { vapidReady };
 }
+
+/**
+ * Kept for backwards compatibility with server.ts. The realtime listener is a
+ * best-effort extra: the authoritative path is POST /api/push/send, called by
+ * the notify_push_webhook database trigger when a notification row is inserted.
+ */
+export function initPushService(supabaseUrl: string, supabaseServiceKey: string) {
+  if (!vapidReady) {
+    console.log('[Push] Not initialized. Missing VAPID keys.');
+    return;
+  }
+  if (!supabaseUrl || !supabaseServiceKey) {
+    console.log('[Push] Not initialized. Missing Supabase config.');
+    return;
+  }
+  console.log('[Push] Ready. Sends are triggered by the notifications webhook.');
+}
