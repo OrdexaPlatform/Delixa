@@ -5,6 +5,7 @@ import { useToast } from './ToastContext';
 import { db } from '../lib/db';
 import { AppNotification } from '../types';
 import { urlBase64ToUint8Array } from '../utils/push';
+import { VAPID_PUBLIC_KEY } from '../config/vapid';
 
 interface NotificationContextType {
   notifications: AppNotification[];
@@ -139,7 +140,7 @@ export const NotificationProvider: React.FC<{ children: React.ReactNode }> = ({ 
           const registration = await navigator.serviceWorker.ready;
           
           // Get VAPID Key from environment variables (client side safe public key)
-          const publicVapidKey = import.meta.env.VITE_VAPID_PUBLIC_KEY;
+          const publicVapidKey = VAPID_PUBLIC_KEY;
           
           if (!publicVapidKey) {
             console.error('VITE_VAPID_PUBLIC_KEY is not set in environment.');
