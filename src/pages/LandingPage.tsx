@@ -117,6 +117,17 @@ export const LandingPage: React.FC<LandingPageProps> = ({ navigate }) => {
                   <span>شاهد كيف تعمل DELIXA</span>
                 </button>
               </motion.div>
+
+            {/* Video guide banner: right under the hero CTAs so it is visible
+                without scrolling on both mobile and desktop */}
+            <motion.div
+              initial={{ opacity: 0, y: 16 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ delay: 0.35 }}
+              className="mt-6 w-full max-w-xl"
+            >
+              <VideoGuideBanner variant="landing" onClick={() => navigate('/videos')} />
+            </motion.div>
             </div>
 
             {/* Visual Content (Animated Logistics Scene) */}
@@ -171,13 +182,6 @@ export const LandingPage: React.FC<LandingPageProps> = ({ navigate }) => {
               </div>
             </div>
           </motion.div>
-        </div>
-      </section>
-
-      {/* Video guide banner */}
-      <section className="relative -mt-6 pb-6">
-        <div className="max-w-5xl mx-auto px-4 sm:px-6">
-          <VideoGuideBanner variant="landing" onClick={() => navigate('/videos')} />
         </div>
       </section>
 
