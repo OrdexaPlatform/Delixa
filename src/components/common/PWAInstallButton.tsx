@@ -14,7 +14,8 @@ export const PWAInstallButton: React.FC = () => {
     return (
       <button
         onClick={install}
-        className="flex items-center justify-center gap-2 w-full mt-4 rounded-xl bg-slate-900 px-4 py-3 text-sm font-bold text-white shadow hover:bg-slate-800 transition active:scale-[0.98]"
+        className="flex items-center justify-center gap-2 w-full mt-4 rounded-xl px-4 py-3 text-sm font-bold shadow transition active:scale-[0.98]"
+        style={{ backgroundColor: '#0f172a', color: '#ffffff' }}
       >
         <Download className="w-4 h-4" />
         تثبيت تطبيق DELIXA
@@ -27,7 +28,8 @@ export const PWAInstallButton: React.FC = () => {
       <>
         <button
           onClick={() => setShowIOSGuide(true)}
-          className="flex items-center justify-center gap-2 w-full mt-4 rounded-xl border-2 border-slate-200 bg-white px-4 py-3 text-sm font-bold text-slate-700 hover:bg-slate-50 transition active:scale-[0.98]"
+          className="flex items-center justify-center gap-2 w-full mt-4 rounded-xl border-2 px-4 py-3 text-sm font-bold transition active:scale-[0.98]"
+          style={{ backgroundColor: '#ffffff', borderColor: '#e2e8f0', color: '#0f172a' }}
         >
           <Download className="w-4 h-4 text-slate-500" />
           تثبيت تطبيق DELIXA
