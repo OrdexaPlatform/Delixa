@@ -4,6 +4,7 @@ import { LanguageProvider } from './contexts/LanguageContext';
 import { ToastProvider } from './contexts/ToastContext';
 import { SuperAdminProvider, useSuperAdmin } from './contexts/SuperAdminContext';
 import { usePlatformTracker } from './utils/platformTracker';
+import { useCourierManifest } from './hooks/useCourierManifest';
 import { Header } from './components/common/Header';
 import { Sidebar } from './components/common/Sidebar';
 import { AdminRouteGuard } from './components/auth/AdminRouteGuard';
@@ -76,6 +77,14 @@ const AppRouter: React.FC = () => {
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
+  // Courier app routes get their own manifest (own id / start_url / scope / icons)
+  const isCourierRoute =
+    currentPath === '/courier' ||
+    currentPath.startsWith('/courier/') ||
+    currentPath === '/login/courier' ||
+    currentPath === '/courier-login';
+  useCourierManifest(isCourierRoute);
+
   // Determine current active company & user role for analytics/presence heartbeat
   const currentCompanyId = adminSession?.company?.id || courierSession?.company?.id || null;
   const currentCompanyName = adminSession?.company?.name || courierSession?.company?.name || null;
@@ -112,7 +121,7 @@ const AppRouter: React.FC = () => {
   useEffect(() => {
     if (!loading) {
       const isAdminLogin = currentPath === '/login' || currentPath === '/login/admin' || currentPath === '/admin-login';
-      const isCourierLogin = currentPath === '/login/courier' || currentPath === '/courier-login';
+      const isCourierLogin = currentPath === '/login/courier' || currentPath === '/courier-login' || currentPath === '/courier/login';
 
       if (isAdminLogin && adminSession && adminSession.profile.role === 'admin') {
         navigate('/admin/dashboard');
@@ -223,7 +232,7 @@ const AppRouter: React.FC = () => {
   if (currentPath === '/login' || currentPath === '/login/admin' || currentPath === '/admin-login') {
     return <AdminLoginPage navigate={navigate} />;
   }
-  if (currentPath === '/login/courier' || currentPath === '/courier-login') {
+  if (currentPath === '/login/courier' || currentPath === '/courier-login' || currentPath === '/courier/login') {
     return <CourierLoginPage navigate={navigate} />;
   }
 

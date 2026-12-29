@@ -3,6 +3,7 @@ import { useAuth } from '../../contexts/AuthContext';
 import { useLanguage } from '../../contexts/LanguageContext';
 import { useToast } from '../../contexts/ToastContext';
 import { useNotifications } from '../../contexts/NotificationContext';
+import { PWAInstallButton } from '../../components/common/PWAInstallButton';
 import { 
   db, 
   FAILURE_REASONS, 
@@ -411,7 +412,12 @@ export const CourierDashboardPage: React.FC<CourierDashboardPageProps> = ({ navi
 
   return (
     <div className="space-y-4 max-w-4xl mx-auto select-none">
-      
+
+      {/* Install banner: hidden automatically once the app is installed */}
+      <div className="[&>button]:mt-0">
+        <PWAInstallButton />
+      </div>
+
       {/* 1. Header Greeting & Courier Profile Context */}
       <div className="bg-gradient-to-br from-slate-900 to-slate-800 text-white rounded-3xl p-4 sm:p-6 shadow-md border border-slate-700 relative overflow-hidden">
         <div className="relative z-10 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
