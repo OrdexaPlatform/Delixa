@@ -30,7 +30,7 @@ interface AuthContextType {
   // Actions
   registerCompany: (params: RegisterCompanyParams) => Promise<{ success: boolean; error?: string; requiresEmailConfirmation?: boolean; message?: string }>;
   loginAdmin: (email: string, password?: string) => Promise<{ success: boolean; error?: string }>;
-  loginCourier: (employeeId: string, password?: string) => Promise<{ success: boolean; error?: string }>;
+  loginCourier: (employeeId: string, password?: string, companyId?: string) => Promise<{ success: boolean; error?: string; needsCompany?: boolean; companies?: { id: string; name: string }[] }>;
   loginDemoUser: (role: 'admin' | 'courier', identifier?: string) => Promise<{ success: boolean; error?: string }>;
   resetDemoData: () => void;
   logout: (targetRole?: 'admin' | 'courier') => Promise<void>;
@@ -563,7 +563,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   };
 
   // 4. Courier Login using Employee ID + Password (Completely independent from Supabase Auth)
-  const loginCourier = async (employeeId: string, password?: string): Promise<{ success: boolean; error?: string }> => {
+  const loginCourier = async (employeeId: string, password?: string, companyId?: string): Promise<{ success: boolean; error?: string; needsCompany?: boolean; companies?: { id: string; name: string }[] }> => {
     try {
       if (!employeeId || !employeeId.trim()) {
         return { success: false, error: 'يرجى إدخال كود الموظف' };
@@ -571,8 +571,37 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
       const cleanEmpId = normalizeEmployeeId(employeeId);
 
-      // Check if this is a Demo Courier (CR-101, CR-102, CR-103)
-      if (['CR-101', 'CR-102', 'CR-103', 'CR101', 'CR102', 'CR103'].includes(cleanEmpId)) {
+      // Employee codes are unique per company, not platform-wide, so the same
+      // code can exist in several companies. A real courier record always wins
+      // over the demo shortcuts, and an ambiguous code asks which company
+      // instead of silently opening someone else's company.
+      let courier: Courier | null = null;
+
+      if (isSupabaseConfigured) {
+        setDatabaseSessionMode('production');
+        const matches = await db.getCouriersByEmployeeId(cleanEmpId, companyId);
+        const companyIds = Array.from(new Set((matches || []).map((m) => m.company_id)));
+
+        if (!companyId && companyIds.length > 1) {
+          const companies = await Promise.all(
+            companyIds.map(async (id) => {
+              const comp = await db.getCompanyById(id);
+              return { id, name: comp?.name || id };
+            })
+          );
+          return {
+            success: false,
+            needsCompany: true,
+            companies,
+            error: 'كود الموظف مستخدم في أكثر من شركة. اختر الشركة التابع لها.',
+          };
+        }
+
+        courier = ((matches && matches[0]) as Courier) || null;
+      }
+
+      // Demo couriers only when no real courier owns this code.
+      if (!courier && ['CR-101', 'CR-102', 'CR-103', 'CR101', 'CR102', 'CR103'].includes(cleanEmpId)) {
         const demoCourier = await demoDb.getCourierByEmployeeId(cleanEmpId);
         if (demoCourier) {
           if (password) {
@@ -585,10 +614,6 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         }
       }
 
-      // Real / Production Courier Verification:
-      setDatabaseSessionMode('production');
-
-      const courier = await db.getCourierByEmployeeId(cleanEmpId);
       if (!courier) {
         return { success: false, error: 'كود الموظف غير صحيح أو غير مسجل' };
       }

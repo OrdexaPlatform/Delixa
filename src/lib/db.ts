@@ -549,6 +549,25 @@ const supabaseDb = {
     return data as Courier;
   },
 
+  /**
+   * Employee codes are unique per company, not platform-wide, so the same code
+   * can exist in several companies. Return every match; callers must scope by
+   * company (or ask the user which company) instead of picking one at random.
+   */
+  async getCouriersByEmployeeId(employeeId: string, companyId?: string): Promise<Courier[]> {
+    if (!employeeId) return [];
+    const cleanId = normalizeEmployeeId(employeeId);
+    let query = supabase.from('couriers').select('*').ilike('employee_id', cleanId);
+    if (companyId) query = query.eq('company_id', companyId);
+    const { data, error } = await query;
+    if (!error && data && data.length > 0) return data as Courier[];
+
+    let exact = supabase.from('couriers').select('*').eq('employee_id', employeeId.trim());
+    if (companyId) exact = exact.eq('company_id', companyId);
+    const { data: exactData } = await exact;
+    return (exactData || []) as Courier[];
+  },
+
   async getCourierByEmployeeId(employeeId: string): Promise<Courier | null> {
     if (!employeeId) return null;
     const cleanId = normalizeEmployeeId(employeeId);
@@ -2844,6 +2863,7 @@ export const db = {
   getCouriers: (companyId: string) => (isDemoScope(companyId) ? demoDb.getCouriers(companyId) : supabaseDb.getCouriers(companyId)),
   getCourierById: (companyId: string, id: string) => (isDemoScope(companyId) || id?.startsWith('demo-') ? demoDb.getCourierById(companyId, id) : supabaseDb.getCourierById(companyId, id)),
   getCourierByEmployeeId: (employeeId: string) => (currentSessionMode === 'demo' ? demoDb.getCourierByEmployeeId(employeeId) : supabaseDb.getCourierByEmployeeId(employeeId)),
+  getCouriersByEmployeeId: (employeeId: string, companyId?: string) => (currentSessionMode === 'demo' ? Promise.resolve([] as Courier[]) : supabaseDb.getCouriersByEmployeeId(employeeId, companyId)),
   verifyCourierPassword: (courier: Courier, enteredPassword?: string) => supabaseDb.verifyCourierPassword(courier, enteredPassword),
   createCourier: (companyId: string, data: any) => (isDemoScope(companyId) ? demoDb.createCourier(companyId, data) : supabaseDb.createCourier(companyId, data)),
   updateCourier: (companyId: string, id: string, data: any) => (isDemoScope(companyId) ? demoDb.updateCourier(companyId, id, data) : supabaseDb.updateCourier(companyId, id, data)),

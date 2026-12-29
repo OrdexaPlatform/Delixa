@@ -20,6 +20,10 @@ export const CourierLoginPage: React.FC<CourierLoginPageProps> = ({ navigate }) 
   const [loading, setLoading] = useState(false);
   const [demoLoading, setDemoLoading] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  // A code can exist in more than one company; when that happens the courier
+  // must say which company they belong to.
+  const [companyChoices, setCompanyChoices] = useState<{ id: string; name: string }[]>([]);
+  const [selectedCompany, setSelectedCompany] = useState('');
 
   const ArrowIcon = isRTL ? ArrowLeft : ArrowRight;
 
@@ -36,13 +40,19 @@ export const CourierLoginPage: React.FC<CourierLoginPageProps> = ({ navigate }) 
     }
 
     setLoading(true);
-    const res = await loginCourier(employeeId, password);
+    const res = await loginCourier(employeeId, password, selectedCompany || undefined);
     setLoading(false);
 
     if (res.success) {
+      setCompanyChoices([]);
       showToast('success', 'مرحباً بك يا بطل!', 'تم تسجيل دخول المندوب بنجاح');
       navigate(redirectPath);
+    } else if (res.needsCompany && res.companies && res.companies.length > 0) {
+      setCompanyChoices(res.companies);
+      setSelectedCompany('');
+      setError(res.error || 'كود الموظف مستخدم في أكثر من شركة. اختر الشركة التابع لها.');
     } else {
+      setCompanyChoices([]);
       setError(res.error || 'كود الموظف أو كلمة المرور غير صحيحة');
       showToast('error', 'فشل تسجيل الدخول', res.error);
     }
@@ -103,7 +113,7 @@ export const CourierLoginPage: React.FC<CourierLoginPageProps> = ({ navigate }) 
                   required
                   autoCapitalize="characters"
                   value={employeeId}
-                  onChange={e => setEmployeeId(e.target.value.toUpperCase())}
+                  onChange={e => { setEmployeeId(e.target.value.toUpperCase()); setCompanyChoices([]); setSelectedCompany(''); }}
                   placeholder="CR-101"
                   className="block w-full ps-10 pe-3 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-sm font-mono focus:ring-2 focus:ring-emerald-600 focus:border-emerald-600 transition-all text-slate-900 min-h-[44px]"
                 />
@@ -131,10 +141,33 @@ export const CourierLoginPage: React.FC<CourierLoginPageProps> = ({ navigate }) 
               </div>
             </div>
 
+            {companyChoices.length > 0 && (
+              <div className="rounded-xl border border-amber-300 bg-amber-50 p-3">
+                <label className="flex items-center gap-1.5 text-xs font-bold text-amber-900 mb-1">
+                  <Building2 className="w-3.5 h-3.5" />
+                  <span>هذا الكود مستخدم في أكثر من شركة — اختر شركتك</span>
+                </label>
+                <select
+                  id="courier-login-company"
+                  value={selectedCompany}
+                  onChange={(e) => setSelectedCompany(e.target.value)}
+                  className="block w-full mt-1 px-3 py-2.5 bg-white border border-amber-300 rounded-xl text-sm font-semibold text-slate-900 min-h-[44px]"
+                >
+                  <option value="">— اختر الشركة —</option>
+                  {companyChoices.map((c) => (
+                    <option key={c.id} value={c.id}>{c.name}</option>
+                  ))}
+                </select>
+                <p className="text-[11px] text-amber-800 mt-1.5">
+                  الدخول مش هيتم غير بعد ما تحدد الشركة التابع لها.
+                </p>
+              </div>
+            )}
+
             <button
               id="courier-login-submit"
               type="submit"
-              disabled={loading}
+              disabled={loading || (companyChoices.length > 0 && !selectedCompany)}
               className="w-full flex items-center justify-center gap-2 py-3 px-4 rounded-xl text-sm font-bold text-white bg-emerald-600 hover:bg-emerald-700 active:scale-[0.99] shadow-md shadow-emerald-500/20 disabled:opacity-50 transition-all cursor-pointer min-h-[46px]"
             >
               {loading ? (
