@@ -38,6 +38,7 @@ interface PricingPlan {
   billing_cycle: string;
   features: string[] | null;
   is_active: boolean;
+  is_public?: boolean;
 }
 
 export const PricingPage: React.FC<PricingPageProps> = ({ navigate }) => {
@@ -61,8 +62,9 @@ export const PricingPage: React.FC<PricingPageProps> = ({ navigate }) => {
       try {
         const { data } = await supabase
           .from('platform_subscription_plans')
-          .select('id,code,name,price,currency,billing_cycle,features,is_active')
-          .eq('is_active', true);
+          .select('id,code,name,price,currency,billing_cycle,features,is_active,is_public')
+          .eq('is_active', true)
+          .eq('is_public', true);
         if (!cancelled && data && data.length > 0) {
           const sorted = [...(data as PricingPlan[])].sort(
             (a, b) => PLAN_ORDER.indexOf(a.code) - PLAN_ORDER.indexOf(b.code)
@@ -215,7 +217,7 @@ export const PricingPage: React.FC<PricingPageProps> = ({ navigate }) => {
         ) : (
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 max-w-6xl mx-auto">
             {plans.map((plan) => {
-              const highlight = plan.code === 'growth' || plan.code === 'annual';
+              const highlight = plan.code === 'annual';
               return (
                 <div
                   key={plan.id}
@@ -234,7 +236,7 @@ export const PricingPage: React.FC<PricingPageProps> = ({ navigate }) => {
                       {highlight && (
                         <span className="shrink-0 bg-gradient-to-r from-blue-600 to-indigo-600 text-white text-[10px] font-black px-3 py-1 rounded-full flex items-center gap-1">
                           <Star className="w-3 h-3 fill-amber-300 text-amber-300" />
-                          <span>الأكثر اختيارًا</span>
+                          <span>الأكثر مبيعًا</span>
                         </span>
                       )}
                     </div>

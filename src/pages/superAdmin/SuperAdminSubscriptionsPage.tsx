@@ -109,6 +109,26 @@ export const SuperAdminSubscriptionsPage: React.FC<SuperAdminSubscriptionsPagePr
     setIsPlanModalOpen(true);
   };
 
+  const handleTogglePublic = async (plan: any) => {
+    try {
+      const { ok, data, error } = await safeFetchJson<any>(`/api/super-admin/plans/${plan.id}`, {
+        method: 'PUT',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify({ is_public: !plan.is_public }),
+      });
+      if (ok && data?.success) {
+        await fetchSubscriptions();
+      } else {
+        alert(data?.error || error || 'فشل تغيير ظهور الباقة');
+      }
+    } catch (err: any) {
+      alert(err.message || 'حدث خطأ');
+    }
+  };
+
   const handleSubmitPlan = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!planForm.name || !planForm.code) {
@@ -311,6 +331,22 @@ export const SuperAdminSubscriptionsPage: React.FC<SuperAdminSubscriptionsPagePr
                   ) : (
                     <span className="text-[11px] font-bold text-slate-500 font-medium">معطلة</span>
                   )}
+                </div>
+                <div className="flex items-center justify-between gap-2 mb-3">
+                  <span className={`text-[11px] font-bold ${plan.is_public ? 'text-blue-600' : 'text-slate-400'}`}>
+                    {plan.is_public ? 'ظاهرة في صفحة الأسعار' : 'مخفية عن الزوار'}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => handleTogglePublic(plan)}
+                    className={`px-2.5 py-1 rounded-lg text-[11px] font-bold border transition ${
+                      plan.is_public
+                        ? 'bg-blue-50 text-blue-700 border-blue-200 hover:bg-blue-100'
+                        : 'bg-slate-100 text-slate-600 border-slate-200 hover:bg-slate-200'
+                    }`}
+                  >
+                    {plan.is_public ? 'إخفاء من الأسعار' : 'إظهار في الأسعار'}
+                  </button>
                 </div>
 
                 <h3 className="text-lg font-black text-slate-900">{plan.name}</h3>

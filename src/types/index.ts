@@ -559,6 +559,8 @@ export interface PlatformSubscriptionPlan {
   merchant_limit: number;
   features: string[];
   is_active: boolean;
+  /** Whether the plan is shown on the public /pricing page */
+  is_public?: boolean;
   created_at?: string;
   updated_at?: string;
 }

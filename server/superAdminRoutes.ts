@@ -1268,6 +1268,7 @@ export function setupSuperAdminRoutes(router: Router, getDbClient: () => Supabas
       if (raw.merchant_limit !== undefined) updates.merchant_limit = Number(raw.merchant_limit);
       if (Array.isArray(raw.features)) updates.features = raw.features;
       if (raw.is_active !== undefined) updates.is_active = Boolean(raw.is_active);
+      if (raw.is_public !== undefined) updates.is_public = Boolean(raw.is_public);
 
       const { data: updated, error } = await supabase
         .from('platform_subscription_plans')
