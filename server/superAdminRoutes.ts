@@ -1741,7 +1741,7 @@ export function setupSuperAdminRoutes(router: Router, getDbClient: () => Supabas
   router.put('/api/super-admin/staff/:id', requireSuperAdmin, requirePermission('staff.edit', 'staff.manage'), async (req, res) => {
     try {
       const staffId = req.params.id;
-      const { full_name, email, phone, role, permissions, status } = req.body || {};
+      const { full_name, email, phone, role, permissions, status, password } = req.body || {};
       const callerAdmin = (req as any).superAdmin;
 
       const supabase = getDbClient();
@@ -1762,6 +1762,14 @@ export function setupSuperAdminRoutes(router: Router, getDbClient: () => Supabas
       if (role && !target.is_primary) updates.role = role;
       if (Array.isArray(permissions) && !target.is_primary) updates.permissions = permissions;
       if (status && !target.is_primary) updates.status = status;
+      // A password typed in the edit form must actually change the login,
+      // otherwise the field silently does nothing.
+      if (typeof password === 'string' && password.trim().length > 0) {
+        if (password.trim().length < 4) {
+          return res.status(400).json({ success: false, error: 'كلمة المرور يجب أن تكون 4 أحرف على الأقل' });
+        }
+        updates.password_hash = hashPassword(password.trim());
+      }
 
       const { data: updated, error } = await supabase
         .from('platform_admins')
