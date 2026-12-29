@@ -4,25 +4,27 @@ import { TUTORIAL_EPISODES } from '../../data/tutorialVideos';
 
 interface TutorialVideosPageProps {
   navigate: (path: string) => void;
+  publicView?: boolean;
 }
 
-export const TutorialVideosPage: React.FC<TutorialVideosPageProps> = ({ navigate }) => {
+export const TutorialVideosPage: React.FC<TutorialVideosPageProps> = ({ navigate, publicView = false }) => {
   const [activeId, setActiveId] = useState<number>(TUTORIAL_EPISODES[0]?.id ?? 1);
   const active = TUTORIAL_EPISODES.find((e) => e.id === activeId) || TUTORIAL_EPISODES[0];
 
   return (
-    <div className="space-y-6 max-w-6xl mx-auto pb-12" dir="rtl">
+    <div className={`${publicView ? 'min-h-screen bg-slate-50 py-6 px-4 sm:px-6' : ''}`} dir="rtl">
+    <div className="space-y-6 max-w-6xl mx-auto pb-12">
       {/* Header */}
       <div className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-slate-900 via-slate-800 to-blue-900 p-6 sm:p-8 text-white shadow-lg">
         <div className="absolute -top-16 -start-10 w-56 h-56 rounded-full bg-blue-500/20 blur-3xl" />
         <div className="absolute -bottom-20 -end-10 w-56 h-56 rounded-full bg-emerald-400/10 blur-3xl" />
         <div className="relative z-10">
           <button
-            onClick={() => navigate('/dashboard')}
+            onClick={() => navigate(publicView ? '/' : '/dashboard')}
             className="inline-flex items-center gap-1.5 text-xs font-bold text-slate-300 hover:text-white transition-colors mb-4 cursor-pointer"
           >
             <ArrowRight className="w-3.5 h-3.5" />
-            <span>العودة للوحة التحكم</span>
+            <span>{publicView ? 'العودة للصفحة الرئيسية' : 'العودة للوحة التحكم'}</span>
           </button>
           <div className="flex items-center gap-2 mb-2">
             <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-white/10 border border-white/15 text-[11px] font-bold">
@@ -106,6 +108,7 @@ export const TutorialVideosPage: React.FC<TutorialVideosPageProps> = ({ navigate
           })}
         </div>
       </div>
+    </div>
     </div>
   );
 };

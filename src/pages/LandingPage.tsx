@@ -1,6 +1,7 @@
 import React from 'react';
 import { useLanguage } from '../contexts/LanguageContext';
 import { useAuth } from '../contexts/AuthContext';
+import { VideoGuideBanner } from '../components/common/VideoGuideBanner';
 import { DELIXA_LOGO_URL } from '../components/common/DelixaLogo';
 import { Globe, ArrowLeft, Building2, Sparkles, Truck } from 'lucide-react';
 import { HeroVisual } from '../components/landing/HeroVisual';
@@ -170,6 +171,13 @@ export const LandingPage: React.FC<LandingPageProps> = ({ navigate }) => {
               </div>
             </div>
           </motion.div>
+        </div>
+      </section>
+
+      {/* Video guide banner */}
+      <section className="relative -mt-6 pb-6">
+        <div className="max-w-5xl mx-auto px-4 sm:px-6">
+          <VideoGuideBanner variant="landing" onClick={() => navigate('/videos')} />
         </div>
       </section>
 

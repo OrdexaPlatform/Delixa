@@ -222,6 +222,9 @@ const AppRouter: React.FC = () => {
   if (currentPath === '/pricing') {
     return <PricingPage navigate={navigate} />;
   }
+  if (currentPath === '/videos' || currentPath === '/help/videos') {
+    return <TutorialVideosPage navigate={navigate} publicView />;
+  }
   if (currentPath === '/register' || currentPath === '/register-company') {
     return <RegisterCompanyPage navigate={navigate} />;
   }
@@ -271,12 +274,6 @@ const AppRouter: React.FC = () => {
               <PermissionGuard permission={["merchants.view", "merchant_settlements.view"]}>
                 <MerchantsPage />
               </PermissionGuard>
-            </AdminRouteGuard>
-          )}
-
-          {(currentPath === '/videos' || currentPath === '/help/videos' || currentPath === '/admin/videos') && (
-            <AdminRouteGuard navigate={navigate}>
-              <TutorialVideosPage navigate={navigate} />
             </AdminRouteGuard>
           )}
 

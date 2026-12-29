@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { useAuth } from '../../contexts/AuthContext';
 import { useLanguage } from '../../contexts/LanguageContext';
 import { db } from '../../lib/db';
+import { VideoGuideBanner } from '../../components/common/VideoGuideBanner';
 import {
   Store,
   Users,
@@ -199,33 +200,7 @@ export const AdminDashboardPage: React.FC<AdminDashboardPageProps> = ({ navigate
       </div>
 
       {/* 1.5 Video guide banner */}
-      <button
-        id="dash-video-guide-btn"
-        onClick={() => navigate('/videos')}
-        className="group relative w-full overflow-hidden rounded-2xl border border-slate-800 bg-gradient-to-l from-slate-900 via-slate-800 to-blue-900 p-4 sm:p-5 text-start shadow-md hover:shadow-xl hover:-translate-y-0.5 transition-all duration-200 cursor-pointer"
-      >
-        <span className="absolute -top-10 -start-6 w-40 h-40 rounded-full bg-blue-500/20 blur-3xl" />
-        <span className="relative z-10 flex items-center gap-3 sm:gap-4">
-          <span className="shrink-0 w-11 h-11 sm:w-12 sm:h-12 rounded-2xl bg-white/10 border border-white/20 flex items-center justify-center group-hover:bg-white/20 transition-colors">
-            <PlayCircle className="w-6 h-6 text-white" />
-          </span>
-          <span className="min-w-0 flex-1">
-            <span className="flex flex-wrap items-center gap-2">
-              <span className="text-sm sm:text-base font-black text-white">شرح ديليكسا بالفيديو</span>
-              <span className="px-2 py-0.5 rounded-lg bg-emerald-400/15 border border-emerald-300/30 text-[10px] font-bold text-emerald-200">
-                ٧ حلقات · ~٩ دقائق
-              </span>
-            </span>
-            <span className="block text-[11px] sm:text-xs text-slate-300 font-medium mt-0.5">
-              سلسلة قصيرة تشرح المنصة من إنشاء الحساب لحد المرتجعات — على بيانات حقيقية.
-            </span>
-          </span>
-          <span className="shrink-0 hidden sm:inline-flex items-center gap-1 text-[11px] font-bold text-white/90 group-hover:text-white">
-            <span>اتفرج</span>
-            <ArrowLeft className="w-4 h-4 group-hover:-translate-x-0.5 transition-transform" />
-          </span>
-        </span>
-      </button>
+      <VideoGuideBanner onClick={() => navigate('/videos')} />
 
       {/* 2. Top Primary Operational & Collection Metric Cards */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
