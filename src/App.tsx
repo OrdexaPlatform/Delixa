@@ -52,6 +52,7 @@ import { EmployeesPage } from './pages/admin/EmployeesPage';
 import { CollectionsPage } from './pages/admin/CollectionsPage';
 import { SettingsPage } from './pages/admin/SettingsPage';
 import { CourierDashboardPage } from './pages/courier/CourierDashboardPage';
+import { TutorialVideosPage } from './pages/help/TutorialVideosPage';
 import { CourierOrdersPage } from './pages/courier/CourierOrdersPage';
 import { CourierQRHandler } from './pages/courier/CourierQRHandler';
 import { CourierOrderDetailPage } from './pages/courier/CourierOrderDetailPage';
@@ -270,6 +271,12 @@ const AppRouter: React.FC = () => {
               <PermissionGuard permission={["merchants.view", "merchant_settlements.view"]}>
                 <MerchantsPage />
               </PermissionGuard>
+            </AdminRouteGuard>
+          )}
+
+          {(currentPath === '/videos' || currentPath === '/help/videos' || currentPath === '/admin/videos') && (
+            <AdminRouteGuard navigate={navigate}>
+              <TutorialVideosPage navigate={navigate} />
             </AdminRouteGuard>
           )}
 
