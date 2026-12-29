@@ -103,9 +103,17 @@ export const PERMISSION_MODULES = [
 export const hasPermission = (profile: any, permission: string): boolean => {
   if (!profile) return false;
   if (profile.role === 'super_admin') return true;
-  if (profile.role === 'admin' && profile.is_owner !== false) return true;
-  if (profile.role === 'admin' && profile.permissions && Array.isArray(profile.permissions)) {
-    return profile.permissions.includes(permission);
+  if (profile.role === 'admin') {
+    // A company admin is the owner unless the record explicitly says otherwise.
+    // Missing/null is_owner must never lock an admin out.
+    if (profile.is_owner !== false) return true;
+    // Explicitly restricted admin (employee with a permission list).
+    if (Array.isArray(profile.permissions) && profile.permissions.length > 0) {
+      return profile.permissions.includes(permission);
+    }
+    // is_owner === false with no permission list at all: nothing restricts this
+    // account, so it keeps full access rather than being locked out of the app.
+    return true;
   }
   return false;
 };

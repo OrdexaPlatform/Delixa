@@ -465,9 +465,19 @@ const supabaseDb = {
 
   async getProfileByAuthUserId(authUserId: string): Promise<Profile | null> {
     if (!authUserId) return null;
-    const { data, error } = await supabase.from('profiles').select('*').eq('auth_user_id', authUserId).single();
-    if (error) return null;
-    return data as Profile;
+    // .single() throws when an account somehow has more than one profile row
+    // (e.g. a provisioning trigger plus a manual insert). Pick the owner/admin
+    // row instead of returning null and locking the account out.
+    const { data, error } = await supabase
+      .from('profiles')
+      .select('*')
+      .eq('auth_user_id', authUserId)
+      .order('created_at', { ascending: true })
+      .limit(10);
+    if (error || !data || data.length === 0) return null;
+    const owner = data.find((p: any) => p.is_owner === true);
+    const admin = data.find((p: any) => p.role === 'admin');
+    return (owner || admin || data[0]) as Profile;
   },
 
   async createProfile(data: { auth_user_id: string; company_id: string; full_name: string; phone: string; role: 'admin' | 'courier' }): Promise<Profile> {
