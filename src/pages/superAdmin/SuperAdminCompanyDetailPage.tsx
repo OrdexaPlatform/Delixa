@@ -386,7 +386,7 @@ export const SuperAdminCompanyDetailPage: React.FC<SuperAdminCompanyDetailPagePr
               <span className={`px-2.5 py-0.5 rounded-xl text-xs font-bold ${
                 company.is_trial ? 'bg-amber-500/10 text-amber-600 border border-amber-500/20' : 'bg-emerald-500/10 text-emerald-600 border border-emerald-500/20'
               }`}>
-                {company.is_trial ? 'فترة تجريبية 7 أيام' : 'اشتراك رسمي مدفوع'}
+                {company.is_trial ? 'فترة تجريبية 30 يوم' : 'اشتراك رسمي مدفوع'}
               </span>
             </div>
             

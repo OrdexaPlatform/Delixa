@@ -55,7 +55,7 @@ export const PricingPage: React.FC<PricingPageProps> = ({ navigate }) => {
   const faqs = [
     {
       q: 'هل توجد فترة تجربة مجانية للمنصة؟',
-      a: 'نعم! بمجرد تسجيل حساب جديد لشركتك، ستحصل تلقائياً وفوراً على فترة تجريبية مجانية كاملة لمدة 7 أيام تشمل كافة مميزات المنصة بدون دفع مسبق وبدون طلب بطاقة بنكية.'
+      a: 'نعم! بمجرد تسجيل حساب جديد لشركتك، ستحصل تلقائياً وفوراً على فترة تجريبية مجانية كاملة لمدة 30 يوم تشمل كافة مميزات المنصة بدون دفع مسبق وبدون طلب بطاقة بنكية.'
     },
     {
       q: 'ماذا يحدث عند انتهاء الفترة التجريبية أو الاشتراك؟',
@@ -123,7 +123,7 @@ export const PricingPage: React.FC<PricingPageProps> = ({ navigate }) => {
           {/* 7-Day Trial Badge */}
           <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-emerald-500/10 border border-emerald-500/30 text-emerald-400 text-xs sm:text-sm font-bold mb-6 animate-in fade-in slide-in-from-bottom-2">
             <Sparkles className="w-4 h-4 text-emerald-400" />
-            <span>تجربة مجانية 7 أيام عند التسجيل — بدون أي قيود</span>
+            <span>تجربة مجانية 30 يوم عند التسجيل — بدون أي قيود</span>
           </div>
 
           <h1 className="text-3xl sm:text-5xl lg:text-6xl font-black tracking-tight text-white leading-tight max-w-4xl">
@@ -206,7 +206,7 @@ export const PricingPage: React.FC<PricingPageProps> = ({ navigate }) => {
                 onClick={() => navigate('/register-company?plan=semi_annual')}
                 className="w-full py-4 px-6 rounded-2xl bg-slate-900 hover:bg-slate-800 text-white font-bold text-sm sm:text-base transition-all duration-200 flex items-center justify-center gap-2 shadow-lg shadow-slate-900/10 cursor-pointer"
               >
-                <span>ابدأ التجربة المجانية (7 أيام)</span>
+                <span>ابدأ التجربة المجانية (30 يوم)</span>
                 <ArrowIcon className="w-4 h-4" />
               </button>
               <p className="text-center text-[11px] text-slate-400 font-medium mt-3">
@@ -273,11 +273,11 @@ export const PricingPage: React.FC<PricingPageProps> = ({ navigate }) => {
                 onClick={() => navigate('/register-company?plan=annual')}
                 className="w-full py-4 px-6 rounded-2xl bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-500 hover:to-indigo-500 text-white font-black text-sm sm:text-base transition-all duration-200 flex items-center justify-center gap-2 shadow-xl shadow-blue-600/30 cursor-pointer"
               >
-                <span>ابدأ التجربة المجانية (7 أيام)</span>
+                <span>ابدأ التجربة المجانية (30 يوم)</span>
                 <ArrowIcon className="w-4 h-4" />
               </button>
               <p className="text-center text-[11px] text-slate-400 font-medium mt-3">
-                تفعيل فوري مع 7 أيام تجربة مجانية بكافة المميزات
+                تفعيل فوري مع 30 يوم تجربة مجانية بكافة المميزات
               </p>
             </div>
           </div>
@@ -375,7 +375,7 @@ export const PricingPage: React.FC<PricingPageProps> = ({ navigate }) => {
         <div className="bg-gradient-to-r from-[#0B0F19] to-slate-900 text-white rounded-3xl p-8 sm:p-12 text-center flex flex-col items-center relative overflow-hidden shadow-2xl">
           <div className="relative z-10 max-w-2xl">
             <h2 className="text-2xl sm:text-4xl font-black tracking-tight">
-              ابدأ تجربتك المجانية لمدة 7 أيام الآن
+              ابدأ تجربتك المجانية لمدة 30 يوم الآن
             </h2>
             <p className="mt-4 text-xs sm:text-base text-slate-300 font-medium leading-relaxed">
               انضم لشركات الشحن الرائدة التي تعتمد على DELIXA لإدارة عملياتها اليومية بدقة واحترافية.

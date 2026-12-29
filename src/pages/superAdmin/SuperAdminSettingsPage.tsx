@@ -30,7 +30,7 @@ export const SuperAdminSettingsPage: React.FC<SuperAdminSettingsPageProps> = ({ 
     allow_registration: true,
     maintenance_mode: false,
     maintenance_message: 'المنصة تخضع لعمليات صيانة وتحديث مجدولة لتحسين الأداء. سنعود للعمل قريباً.',
-    default_trial_days: 14,
+    default_trial_days: 30,
     currency_default: 'EGP',
     instapay_address: 'delixa@instapay',
     vodafone_cash_number: '01000000000',
