@@ -1,5 +1,6 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useLanguage } from '../../contexts/LanguageContext';
+import { supabase } from '../../lib/supabase';
 import { DELIXA_LOGO_URL, DelixaLogo } from '../../components/common/DelixaLogo';
 import {
   Check,
@@ -28,11 +29,63 @@ interface PricingPageProps {
   navigate: (path: string) => void;
 }
 
+interface PricingPlan {
+  id: string;
+  code: string;
+  name: string;
+  price: number;
+  currency: string;
+  billing_cycle: string;
+  features: string[] | null;
+  is_active: boolean;
+}
+
 export const PricingPage: React.FC<PricingPageProps> = ({ navigate }) => {
   const { isRTL, language, setLanguage } = useLanguage();
   const ArrowIcon = isRTL ? ArrowLeft : ArrowRight;
 
   const [openFaqIndex, setOpenFaqIndex] = useState<number | null>(0);
+
+  // Plans come from the same table the super admin edits
+  // (platform_subscription_plans), so a price/feature change shows up here
+  // immediately without touching code.
+  const [plans, setPlans] = useState<PricingPlan[]>([]);
+  const [plansLoading, setPlansLoading] = useState(true);
+  const trialDays = 30;
+
+  const PLAN_ORDER = ['starter', 'growth', 'enterprise', 'semi_annual', 'annual'];
+
+  useEffect(() => {
+    let cancelled = false;
+    (async () => {
+      try {
+        const { data } = await supabase
+          .from('platform_subscription_plans')
+          .select('id,code,name,price,currency,billing_cycle,features,is_active')
+          .eq('is_active', true);
+        if (!cancelled && data && data.length > 0) {
+          const sorted = [...(data as PricingPlan[])].sort(
+            (a, b) => PLAN_ORDER.indexOf(a.code) - PLAN_ORDER.indexOf(b.code)
+          );
+          setPlans(sorted);
+        }
+      } catch (e) {
+        console.warn('Pricing plans fetch failed:', e);
+      } finally {
+        if (!cancelled) setPlansLoading(false);
+      }
+    })();
+    return () => { cancelled = true; };
+  }, []);
+
+  const formatPrice = (v: number) => new Intl.NumberFormat('en-US', { maximumFractionDigits: 0 }).format(Number(v) || 0);
+  const cycleLabel = (c: string) => {
+    if (c === 'monthly') return 'شهر';
+    if (c === 'yearly' || c === 'annual') return 'سنة';
+    if (c === 'semi_annual') return '6 شهور';
+    if (c === 'trial') return 'فترة تجريبية';
+    return c || 'شهر';
+  };
 
   const toggleFaq = (index: number) => {
     setOpenFaqIndex(openFaqIndex === index ? null : index);
@@ -152,137 +205,86 @@ export const PricingPage: React.FC<PricingPageProps> = ({ navigate }) => {
       </section>
 
       {/* Main Pricing Cards Section */}
-      <section className="relative -mt-12 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 z-10">
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 max-w-5xl mx-auto">
-          
-          {/* Card 1: 6 Months Plan */}
-          <div className="bg-white rounded-3xl p-8 sm:p-10 border border-slate-200 shadow-xl shadow-slate-200/50 flex flex-col justify-between hover:border-blue-300 transition-all duration-300">
-            <div>
-              <div className="flex items-center justify-between mb-4">
-                <div className="inline-flex items-center gap-2 px-3 py-1 rounded-xl bg-blue-50 border border-blue-200 text-blue-700 text-xs font-extrabold">
-                  <Clock className="w-3.5 h-3.5" />
-                  <span>اشتراك نصف سنوي</span>
-                </div>
-              </div>
-
-              <h2 className="text-2xl sm:text-3xl font-black text-slate-900">
-                باقة 6 شهور
-              </h2>
-              <p className="text-xs sm:text-sm text-slate-500 font-medium mt-2">
-                الخيار المثالي لشركات الشحن التي ترغب في تجربة المنظومة التشغيلية المتكاملة لفترة مرنة.
-              </p>
-
-              {/* Price */}
-              <div className="mt-6 mb-8 p-5 bg-slate-50 rounded-2xl border border-slate-100 flex items-baseline gap-2">
-                <span className="text-4xl sm:text-5xl font-black text-slate-900">
-                  6,900
-                </span>
-                <span className="text-lg font-bold text-slate-600">
-                  جنيه مصري
-                </span>
-                <span className="text-xs font-semibold text-slate-400 mr-auto">
-                  / 6 شهور
-                </span>
-              </div>
-
-              <div className="space-y-3.5">
-                <div className="text-xs font-bold text-slate-400 uppercase tracking-wider">
-                  تشمل هذه الباقة:
-                </div>
-                {sharedFeatures.slice(0, 8).map((feat, idx) => (
-                  <div key={idx} className="flex items-start gap-2.5 text-xs sm:text-sm text-slate-700 font-medium">
-                    <div className="w-5 h-5 rounded-full bg-emerald-50 text-emerald-600 flex items-center justify-center shrink-0 mt-0.5">
-                      <Check className="w-3.5 h-3.5" />
-                    </div>
-                    <span>{feat}</span>
-                  </div>
-                ))}
-              </div>
-            </div>
-
-            <div className="mt-10 pt-6 border-t border-slate-100">
-              <button
-                id="select-plan-semi-annual"
-                onClick={() => navigate('/register-company?plan=semi_annual')}
-                className="w-full py-4 px-6 rounded-2xl bg-slate-900 hover:bg-slate-800 text-white font-bold text-sm sm:text-base transition-all duration-200 flex items-center justify-center gap-2 shadow-lg shadow-slate-900/10 cursor-pointer"
-              >
-                <span>ابدأ التجربة المجانية (30 يوم)</span>
-                <ArrowIcon className="w-4 h-4" />
-              </button>
-              <p className="text-center text-[11px] text-slate-400 font-medium mt-3">
-                لا يتطلب إدخال بيانات بطاقة دفع عند البدء
-              </p>
-            </div>
+      <section id="pricing-plans" className="relative -mt-12 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 z-10">
+        {plansLoading ? (
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 max-w-6xl mx-auto">
+            {[0, 1, 2].map((i) => (
+              <div key={i} className="h-96 rounded-3xl bg-white/5 border border-white/10 animate-pulse" />
+            ))}
           </div>
-
-          {/* Card 2: 1 Year Plan (Best Value) */}
-          <div className="relative bg-gradient-to-b from-slate-900 to-[#0B0F19] text-white rounded-3xl p-8 sm:p-10 border-2 border-blue-500/80 shadow-2xl shadow-blue-500/20 flex flex-col justify-between transform lg:-translate-y-2">
-            
-            {/* Best Value Badge */}
-            <div className="absolute -top-4 right-8 bg-gradient-to-r from-blue-600 to-indigo-600 text-white text-xs font-black px-4 py-1.5 rounded-full shadow-lg flex items-center gap-1.5 border border-white/20">
-              <Star className="w-3.5 h-3.5 fill-amber-300 text-amber-300" />
-              <span>⭐ الأفضل قيمة والأكثر توفيراً</span>
-            </div>
-
-            <div>
-              <div className="flex items-center justify-between mb-4">
-                <div className="inline-flex items-center gap-2 px-3 py-1 rounded-xl bg-blue-500/20 border border-blue-400/40 text-blue-300 text-xs font-extrabold">
-                  <Sparkles className="w-3.5 h-3.5 text-blue-400" />
-                  <span>اشتراك سنوي كامل (12 شهر)</span>
-                </div>
-              </div>
-
-              <h2 className="text-2xl sm:text-3xl font-black text-white">
-                باقة سنة كاملة
-              </h2>
-              <p className="text-xs sm:text-sm text-slate-300 font-medium mt-2">
-                الخيار الاستراتيجي الأفضل لشركات الشحن المتنامية لتوفير مالي كبير واستقرار تشغيلي طويل الأمد.
-              </p>
-
-              {/* Price */}
-              <div className="mt-6 mb-8 p-5 bg-white/5 rounded-2xl border border-white/10 flex items-baseline gap-2">
-                <span className="text-4xl sm:text-5xl font-black text-white">
-                  12,900
-                </span>
-                <span className="text-lg font-bold text-slate-300">
-                  جنيه مصري
-                </span>
-                <span className="text-xs font-semibold text-emerald-400 mr-auto">
-                  / سنة (توفير 900 ج)
-                </span>
-              </div>
-
-              <div className="space-y-3.5">
-                <div className="text-xs font-bold text-slate-400 uppercase tracking-wider">
-                  تشمل هذه الباقة كل الميزات بالإضافة إلى:
-                </div>
-                {sharedFeatures.map((feat, idx) => (
-                  <div key={idx} className="flex items-start gap-2.5 text-xs sm:text-sm text-slate-200 font-medium">
-                    <div className="w-5 h-5 rounded-full bg-blue-500/20 text-blue-400 flex items-center justify-center shrink-0 mt-0.5 border border-blue-500/30">
-                      <Check className="w-3.5 h-3.5" />
+        ) : (
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 max-w-6xl mx-auto">
+            {plans.map((plan) => {
+              const highlight = plan.code === 'growth' || plan.code === 'annual';
+              return (
+                <div
+                  key={plan.id}
+                  id={`plan-card-${plan.code}`}
+                  className={
+                    highlight
+                      ? 'relative bg-gradient-to-b from-slate-900 to-[#0B0F19] text-white rounded-3xl p-6 sm:p-8 border-2 border-blue-500/80 shadow-2xl shadow-blue-500/20 flex flex-col justify-between lg:-translate-y-2'
+                      : 'bg-white rounded-3xl p-6 sm:p-8 border border-slate-200 shadow-xl shadow-slate-200/50 flex flex-col justify-between hover:border-blue-300 transition-all duration-300'
+                  }
+                >
+                  <div>
+                    <div className="flex items-center justify-between gap-2 mb-3">
+                      <h2 className={`text-xl sm:text-2xl font-black ${highlight ? 'text-white' : 'text-slate-900'}`}>
+                        {plan.name}
+                      </h2>
+                      {highlight && (
+                        <span className="shrink-0 bg-gradient-to-r from-blue-600 to-indigo-600 text-white text-[10px] font-black px-3 py-1 rounded-full flex items-center gap-1">
+                          <Star className="w-3 h-3 fill-amber-300 text-amber-300" />
+                          <span>الأكثر اختيارًا</span>
+                        </span>
+                      )}
                     </div>
-                    <span>{feat}</span>
+
+                    <div className={`mt-4 mb-6 p-4 rounded-2xl flex items-baseline gap-2 ${highlight ? 'bg-white/5 border border-white/10' : 'bg-slate-50 border border-slate-100'}`}>
+                      <span className={`text-3xl sm:text-4xl font-black ${highlight ? 'text-white' : 'text-slate-900'}`}>
+                        {formatPrice(plan.price)}
+                      </span>
+                      <span className={`text-sm font-bold ${highlight ? 'text-slate-300' : 'text-slate-600'}`}>
+                        {plan.currency === 'EGP' ? 'جنيه مصري' : plan.currency}
+                      </span>
+                      <span className={`text-xs font-semibold mr-auto ${highlight ? 'text-emerald-400' : 'text-emerald-600'}`}>
+                        / {cycleLabel(plan.billing_cycle)}
+                      </span>
+                    </div>
+
+                    <div className="space-y-2.5">
+                      {(plan.features && plan.features.length > 0 ? plan.features : sharedFeatures.slice(0, 6)).map((feat, idx) => (
+                        <div key={idx} className={`flex items-start gap-2.5 text-xs sm:text-sm font-medium ${highlight ? 'text-slate-200' : 'text-slate-700'}`}>
+                          <div className={`w-5 h-5 rounded-full flex items-center justify-center shrink-0 mt-0.5 ${highlight ? 'bg-blue-500/20 text-blue-400 border border-blue-500/30' : 'bg-emerald-50 text-emerald-600'}`}>
+                            <Check className="w-3.5 h-3.5" />
+                          </div>
+                          <span>{feat}</span>
+                        </div>
+                      ))}
+                    </div>
                   </div>
-                ))}
-              </div>
-            </div>
 
-            <div className="mt-10 pt-6 border-t border-white/10">
-              <button
-                id="select-plan-annual"
-                onClick={() => navigate('/register-company?plan=annual')}
-                className="w-full py-4 px-6 rounded-2xl bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-500 hover:to-indigo-500 text-white font-black text-sm sm:text-base transition-all duration-200 flex items-center justify-center gap-2 shadow-xl shadow-blue-600/30 cursor-pointer"
-              >
-                <span>ابدأ التجربة المجانية (30 يوم)</span>
-                <ArrowIcon className="w-4 h-4" />
-              </button>
-              <p className="text-center text-[11px] text-slate-400 font-medium mt-3">
-                تفعيل فوري مع 30 يوم تجربة مجانية بكافة المميزات
-              </p>
-            </div>
+                  <div className={`mt-8 pt-5 border-t ${highlight ? 'border-white/10' : 'border-slate-100'}`}>
+                    <button
+                      id={`select-plan-${plan.code}`}
+                      onClick={() => navigate(`/register-company?plan=${plan.code}`)}
+                      className={
+                        highlight
+                          ? 'w-full py-3.5 px-6 rounded-2xl bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-500 hover:to-indigo-500 text-white font-black text-sm transition-all flex items-center justify-center gap-2 shadow-xl shadow-blue-600/30 cursor-pointer'
+                          : 'w-full py-3.5 px-6 rounded-2xl bg-slate-900 hover:bg-slate-800 text-white font-bold text-sm transition-all flex items-center justify-center gap-2 shadow-lg shadow-slate-900/10 cursor-pointer'
+                      }
+                    >
+                      <span>ابدأ التجربة المجانية ({trialDays} يوم)</span>
+                      <ArrowIcon className="w-4 h-4" />
+                    </button>
+                    <p className={`text-center text-[11px] font-medium mt-2.5 ${highlight ? 'text-slate-400' : 'text-slate-500'}`}>
+                      لا يتطلب إدخال بيانات بطاقة دفع عند البدء
+                    </p>
+                  </div>
+                </div>
+              );
+            })}
           </div>
-
-        </div>
+        )}
       </section>
 
       {/* Feature Highlights Grid */}
