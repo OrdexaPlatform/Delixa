@@ -5,78 +5,85 @@ const vapidPublicKey = process.env.VITE_VAPID_PUBLIC_KEY || process.env.VAPID_PU
 const vapidPrivateKey = process.env.VAPID_PRIVATE_KEY || '';
 const vapidSubject = process.env.VAPID_SUBJECT || 'mailto:admin@delixa.com';
 
+let vapidReady = false;
 if (vapidPublicKey && vapidPrivateKey) {
   webpush.setVapidDetails(vapidSubject, vapidPublicKey, vapidPrivateKey);
+  vapidReady = true;
 }
 
-export function initPushService(supabaseUrl: string, supabaseServiceKey: string) {
-  if (!vapidPublicKey || !vapidPrivateKey || !supabaseUrl || !supabaseServiceKey) {
-    console.log('[Push Service] Not initialized. Missing VAPID keys or Supabase URL/Key.');
-    return;
-  }
+export interface PushNotificationRow {
+  id?: string;
+  company_id: string;
+  title: string;
+  message: string;
+  recipient_role?: string | null;
+  recipient_courier_id?: string | null;
+  order_id?: string | null;
+  read?: boolean | null;
+}
 
-  console.log('[Push Service] Initialized and listening for new notifications...');
+/**
+ * Sends a Web Push message to every device subscribed for this notification's
+ * recipient. Called directly from the API when a notification row is created
+ * (see POST /api/push/send), so it does not depend on a long-lived realtime
+ * listener surviving in a serverless function.
+ */
+export async function sendPushForNotification(
+  supabaseUrl: string,
+  supabaseServiceKey: string,
+  notification: PushNotificationRow
+): Promise<{ sent: number; skipped: string }> {
+  if (!vapidReady) return { sent: 0, skipped: 'missing_vapid_keys' };
+  if (!supabaseUrl || !supabaseServiceKey) return { sent: 0, skipped: 'missing_supabase_config' };
+  if (!notification || !notification.company_id) return { sent: 0, skipped: 'no_notification' };
+  if (notification.read) return { sent: 0, skipped: 'already_read' };
 
   const dbClient = createClient(supabaseUrl, supabaseServiceKey, {
     auth: { persistSession: false, autoRefreshToken: false },
   });
 
-  dbClient
-    .channel('backend-push-notifications')
-    .on(
-      'postgres_changes',
-      { event: 'INSERT', schema: 'public', table: 'notifications' },
-      async (payload) => {
-        const newNotif = payload.new;
-        if (!newNotif || newNotif.read) return;
+  let query = dbClient.from('push_subscriptions').select('*').eq('company_id', notification.company_id);
 
-        try {
-          // Find subscriptions for the recipient
-          let query = dbClient.from('push_subscriptions').select('*').eq('company_id', newNotif.company_id);
+  if (notification.recipient_role === 'courier' && notification.recipient_courier_id) {
+    query = query.eq('courier_id', notification.recipient_courier_id);
+  } else if (notification.recipient_role === 'admin') {
+    query = query.is('courier_id', null);
+  } else {
+    return { sent: 0, skipped: 'unknown_recipient_role' };
+  }
 
-          if (newNotif.recipient_role === 'courier' && newNotif.recipient_courier_id) {
-            query = query.eq('courier_id', newNotif.recipient_courier_id);
-          } else if (newNotif.recipient_role === 'admin') {
-            // Need to find all admin subscriptions for this company
-            // But since push_subscriptions stores auth_user_id, we can just send to admins of the company.
-            // For now, if it's admin, we find subscriptions where courier_id is null and company_id matches.
-            query = query.is('courier_id', null);
-          } else {
-            return;
-          }
+  const { data: subs, error } = await query;
+  if (error) return { sent: 0, skipped: `query_error:${error.message}` };
+  if (!subs || subs.length === 0) return { sent: 0, skipped: 'no_subscriptions' };
 
-          const { data: subs, error } = await query;
-          if (error || !subs || subs.length === 0) return;
+  const payload = JSON.stringify({
+    title: notification.title,
+    body: notification.message,
+    message: notification.message,
+    url: notification.order_id ? `/courier/orders/${notification.order_id}` : '/courier/dashboard',
+    notificationId: notification.id,
+  });
 
-          const pushPayload = JSON.stringify({
-            title: newNotif.title,
-            message: newNotif.message,
-            url: newNotif.order_id ? `/courier/orders/${newNotif.order_id}` : '/'
-          });
-
-          for (const sub of subs) {
-            try {
-              const pushSubscription = {
-                endpoint: sub.endpoint,
-                keys: {
-                  p256dh: sub.p256dh,
-                  auth: sub.auth
-                }
-              };
-              await webpush.sendNotification(pushSubscription, pushPayload);
-            } catch (err: any) {
-              if (err.statusCode === 404 || err.statusCode === 410) {
-                console.log(`[Push Service] Deleting expired subscription ${sub.id}`);
-                await dbClient.from('push_subscriptions').delete().eq('id', sub.id);
-              } else {
-                console.error(`[Push Service] Failed to send push to ${sub.id}:`, err);
-              }
-            }
-          }
-        } catch (err) {
-          console.error('[Push Service] Error processing notification event:', err);
-        }
+  let sent = 0;
+  for (const sub of subs) {
+    try {
+      await webpush.sendNotification(
+        { endpoint: sub.endpoint, keys: { p256dh: sub.p256dh, auth: sub.auth } },
+        payload
+      );
+      sent += 1;
+    } catch (err: any) {
+      if (err?.statusCode === 404 || err?.statusCode === 410) {
+        await dbClient.from('push_subscriptions').delete().eq('id', sub.id);
+      } else {
+        console.error(`[Push] send failed for subscription ${sub.id}:`, err?.statusCode || err?.message || err);
       }
-    )
-    .subscribe();
+    }
+  }
+
+  return { sent, skipped: sent ? '' : 'all_failed' };
+}
+
+export function pushServiceStatus() {
+  return { vapidReady };
 }

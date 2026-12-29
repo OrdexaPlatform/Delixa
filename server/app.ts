@@ -4,6 +4,7 @@ import { createClient, SupabaseClient } from '@supabase/supabase-js';
 import dotenv from 'dotenv';
 import { setupSuperAdminRoutes } from './superAdminRoutes';
 import { hashPassword } from './crypto';
+import { sendPushForNotification, pushServiceStatus } from './push';
 
 dotenv.config();
 
@@ -344,6 +345,41 @@ const requirePermission = (permission: string) => {
       service: 'delixa-backend',
       timestamp: new Date().toISOString(),
     });
+  });
+
+  // POST /api/push/send -> sends a Web Push for one notification row.
+  // Triggered by the Supabase trigger notify_push_webhook (see db push trigger).
+  app.post('/api/push/send', async (req: any, res) => {
+    try {
+      if (!supabaseUrl || !supabaseServiceKey) {
+        return res.status(500).json({ success: false, error: 'server not configured' });
+      }
+      const secret = process.env.PUSH_WEBHOOK_SECRET || '';
+      if (secret && req.headers['x-push-secret'] !== secret) {
+        return res.status(401).json({ success: false, error: 'unauthorized' });
+      }
+      const body = req.body || {};
+      const record = body.record || body;
+      const id = record.id || record.notification_id;
+      let notification: any = record;
+      if (id) {
+        const dbClient = createClient(supabaseUrl, supabaseServiceKey, {
+          auth: { persistSession: false, autoRefreshToken: false },
+        });
+        const { data } = await dbClient.from('notifications').select('*').eq('id', id).maybeSingle();
+        if (!data) return res.status(404).json({ success: false, error: 'notification not found' });
+        notification = data;
+      }
+      const result = await sendPushForNotification(supabaseUrl, supabaseServiceKey, notification);
+      return res.json({ success: true, ...result });
+    } catch (e: any) {
+      console.error('[API] push send failed:', e?.message || e);
+      return res.status(500).json({ success: false, error: e?.message || 'push failed' });
+    }
+  });
+
+  app.get('/api/push/status', (_req, res) => {
+    res.json({ success: true, ...pushServiceStatus() });
   });
 
   
