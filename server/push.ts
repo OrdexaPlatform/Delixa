@@ -1,7 +1,8 @@
 import webpush from 'web-push';
 import { createClient } from '@supabase/supabase-js';
 
-const vapidPublicKey = process.env.VITE_VAPID_PUBLIC_KEY || process.env.VAPID_PUBLIC_KEY || '';
+const VAPID_PUBLIC_KEY_FALLBACK = 'BMfSZMUnMzXEZtcw3drSTQNi9n8kJ3FY7-x1TpXrexJs5VtwOgYIPCB1SRT7fDblqk60-y3ANmk1LbtGNt4iqA8';
+const vapidPublicKey = process.env.VITE_VAPID_PUBLIC_KEY || process.env.VAPID_PUBLIC_KEY || VAPID_PUBLIC_KEY_FALLBACK;
 const vapidPrivateKey = process.env.VAPID_PRIVATE_KEY || '';
 const vapidSubject = process.env.VAPID_SUBJECT || 'mailto:admin@delixa.com';
 
