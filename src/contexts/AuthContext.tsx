@@ -77,7 +77,10 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   // Determine current active session based on context & route
   const getContextAwareSession = useCallback((): AuthSession | null => {
     const currentPath = typeof window !== 'undefined' ? window.location.pathname : '';
-    const isCourierRoute = currentPath.startsWith('/courier');
+    // NOTE: '/couriers' is the ADMIN couriers page, not the courier app.
+    // A plain startsWith('/courier') also matched '/couriers' and made the
+    // admin couriers page resolve to the (empty) courier session.
+    const isCourierRoute = currentPath === '/courier' || currentPath.startsWith('/courier/');
     const isAdminRoute = currentPath.startsWith('/admin') || 
       currentPath === '/dashboard' || 
       currentPath === '/merchants' || 
@@ -111,7 +114,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     async function initAuth() {
       try {
         const currentPath = typeof window !== 'undefined' ? window.location.pathname : '';
-        const isCourierRoute = currentPath.startsWith('/courier') || currentPath === '/login/courier' || currentPath === '/courier-login';
+        const isCourierRoute = currentPath === '/courier' || currentPath.startsWith('/courier/') || currentPath === '/login/courier' || currentPath === '/courier-login';
         
         let loadedCourier: AuthSession | null = null;
         let loadedAdmin: AuthSession | null = null;
