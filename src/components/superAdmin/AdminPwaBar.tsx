@@ -77,7 +77,12 @@ export const AdminPwaBar: React.FC = () => {
             );
             if (res.ok && res.data?.success) {
               setSubscribed(!!res.data.thisDevice);
-              setDeviceInfo(`${res.data.subscriptions || 0} جهاز مسجّل`);
+              const row = res.data.thisDeviceRow || {};
+              const last = row.last_seen_at || row.lastSeenAt;
+              const lastTxt = last
+                ? new Date(last).toLocaleString('ar-EG', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })
+                : 'لسه مجاش';
+              setDeviceInfo(`${res.data.subscriptions || 0} جهاز مسجّل — آخر إشعار وصل: ${lastTxt}`);
             }
           } catch {
             /* status check is best-effort */
