@@ -1,33 +1,5 @@
-import React, { useState, useEffect } from 'react';
-import {
-  Building2,
-  Users,
-  Package,
-  Layers,
-  Radio,
-  Clock,
-  ArrowUpRight,
-  RefreshCw,
-  Plus,
-  Loader2,
-  ChevronRight,
-  TrendingUp,
-  Receipt
-} from 'lucide-react';
-import {
-  AreaChart,
-  Area,
-  BarChart,
-  Bar,
-  XAxis,
-  YAxis,
-  CartesianGrid,
-  Tooltip,
-  ResponsiveContainer,
-  PieChart,
-  Pie,
-  Cell
-} from 'recharts';
+import React, { useEffect, useMemo, useState } from 'react';
+import { Area, AreaChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import { useSuperAdmin } from '../../contexts/SuperAdminContext';
 import { safeFetchJson } from '../../utils/apiClient';
 
@@ -35,426 +7,301 @@ interface SuperAdminDashboardPageProps {
   onNavigate: (path: string) => void;
 }
 
+const money = (value: number) => Math.round(Number(value) || 0).toLocaleString('en-US');
+
+const shortDate = (value?: string | null) => {
+  if (!value) return '—';
+  const d = new Date(value);
+  return d.toLocaleString('ar-EG', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+};
+
+const methodLabel = (method?: string) => {
+  switch (method) {
+    case 'instapay': return 'إنستاباي';
+    case 'vodafone_cash': return 'فودافون كاش';
+    case 'bank_transfer': return 'تحويل بنكي';
+    case 'card': return 'بطاقة بنكية';
+    case 'wallet': return 'محفظة إلكترونية';
+    case 'cash': return 'نقدي';
+    default: return method || '—';
+  }
+};
+
+const statusPill = (status: string) => {
+  if (status === 'approved') return <span className="pill p-pos">تم التحويل</span>;
+  if (status === 'rejected') return <span className="pill p-neg">مرفوض</span>;
+  return <span className="pill p-warn">بانتظار المراجعة</span>;
+};
+
+/**
+ * Admin overview in design direction A (Rabeea, 2026-12-30): KPI row, revenue
+ * chart with the collection split, then a dense payment-request table that
+ * becomes list rows on the phone.
+ */
 export const SuperAdminDashboardPage: React.FC<SuperAdminDashboardPageProps> = ({ onNavigate }) => {
   const { token, admin } = useSuperAdmin();
   const [loading, setLoading] = useState(true);
-  const [refreshing, setRefreshing] = useState(false);
   const [stats, setStats] = useState<any>(null);
   const [charts, setCharts] = useState<any>(null);
-  const [timeframe, setTimeframe] = useState<'7days' | '30days' | '12months'>('30days');
-  const [recentLogs, setRecentLogs] = useState<any[]>([]);
+  const [payments, setPayments] = useState<any[]>([]);
+  const [requests, setRequests] = useState<any[]>([]);
+  const [requestCounts, setRequestCounts] = useState<any>(null);
+  const [range, setRange] = useState<'today' | 'month' | 'quarter'>('month');
 
-  const fetchDashboardData = async (isManual = false) => {
-    if (isManual) setRefreshing(true);
+  const load = async () => {
     try {
-      const [statsRes, logsRes] = await Promise.all([
-        safeFetchJson<any>('/api/super-admin/dashboard/stats', {
-          headers: { Authorization: `Bearer ${token}` },
-        }),
-        safeFetchJson<any>('/api/super-admin/activity-logs?limit=8', {
-          headers: { Authorization: `Bearer ${token}` },
-        }),
+      const [statsRes, paymentsRes, requestsRes] = await Promise.all([
+        safeFetchJson<any>('/api/super-admin/dashboard/stats', { headers: { Authorization: `Bearer ${token}` } }),
+        safeFetchJson<any>('/api/super-admin/payments', { headers: { Authorization: `Bearer ${token}` } }),
+        safeFetchJson<any>('/api/super-admin/payment-requests?status=all', { headers: { Authorization: `Bearer ${token}` } }),
       ]);
-
       if (statsRes.ok && statsRes.data?.success) {
         setStats(statsRes.data.stats);
         setCharts(statsRes.data.charts);
       }
-
-      if (logsRes.ok && logsRes.data?.success) {
-        setRecentLogs(logsRes.data.logs || []);
+      if (paymentsRes.ok && paymentsRes.data?.success) setPayments(paymentsRes.data.payments || []);
+      if (requestsRes.ok && requestsRes.data?.success) {
+        setRequests(requestsRes.data.requests || []);
+        setRequestCounts(requestsRes.data.counts || null);
       }
     } catch (err) {
       console.error('Failed to load dashboard:', err);
     } finally {
       setLoading(false);
-      setRefreshing(false);
     }
   };
 
-  useEffect(() => {
-    fetchDashboardData();
-  }, [token]);
+  useEffect(() => { load(); }, [token]);
+
+  const daily = charts?.daily || [];
+  const chartData = useMemo(() => {
+    if (range === 'today') return daily.slice(-1);
+    if (range === 'quarter') return (charts?.monthly || []).slice(-3);
+    return daily;
+  }, [charts, daily, range]);
+
+  const methodTotals = useMemo(() => {
+    const totals: Record<string, number> = {};
+    payments.filter((p) => p.status === 'paid').forEach((p) => {
+      const key = p.payment_method || 'other';
+      totals[key] = (totals[key] || 0) + (Number(p.amount) || 0);
+    });
+    const sum = Object.values(totals).reduce((a, b) => a + b, 0);
+    return { totals, sum, count: payments.filter((p) => p.status === 'paid').length };
+  }, [payments]);
+
+  const pendingRequests = requests.filter((r) => r.status === 'pending');
+  const pendingValue = pendingRequests.reduce((sum, r) => sum + (Number(r.amount) || 0), 0);
+  const avgWaitHours = useMemo(() => {
+    if (!pendingRequests.length) return null;
+    const now = Date.now();
+    const total = pendingRequests.reduce((sum, r) => sum + (now - new Date(r.created_at).getTime()), 0);
+    return Math.round((total / pendingRequests.length / 3600000) * 10) / 10;
+  }, [pendingRequests]);
+
+  const latestRequests = useMemo(
+    () => [...requests].sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime()).slice(0, 6),
+    [requests]
+  );
+
+  const chartTotal = chartData.reduce((sum, d: any) => sum + (Number(d.revenue) || 0), 0);
+  const revenueLabel = range === 'today' ? 'إيرادات اليوم' : range === 'quarter' ? 'إيرادات آخر ٣ شهور' : 'إيرادات هذا الشهر';
+  const revenueValue = range === 'today' ? stats?.revenueToday : stats?.revenueThisMonth;
 
   if (loading) {
-    return (
-      <div className="flex flex-col items-center justify-center p-20 text-slate-500 gap-3">
-        <Loader2 className="w-8 h-8 animate-spin text-blue-500" />
-        <span className="text-sm font-semibold">جاري تحميل إحصائيات المنصة...</span>
-      </div>
-    );
+    return <div className="sub">جاري تحميل الإحصائيات…</div>;
   }
 
-  // Filter Chart Data based on timeframe
-  let activeChartData: any[] = [];
-  if (charts) {
-    if (timeframe === '7days') {
-      activeChartData = (charts.daily || []).slice(-7);
-    } else if (timeframe === '30days') {
-      activeChartData = charts.daily || [];
-    } else {
-      activeChartData = charts.monthly || [];
-    }
-  }
-
-  // Subscriptions Pie Data
-  const pieData = [
-    { name: 'اشتراكات نشطة', value: stats?.activeSubscriptions || 0, color: '#3b82f6' },
-    { name: 'فترات تجريبية', value: stats?.trialSubscriptions || 0, color: '#10b981' },
-    { name: 'منتهية الصلاحية', value: stats?.expiredSubscriptions || 0, color: '#f43f5e' },
-  ];
+  const today = new Date().toLocaleDateString('ar-EG', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
 
   return (
-    <div id="super-admin-dashboard-view" className="space-y-6 animate-in fade-in duration-200">
-      {/* Welcome & Action Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-white border border-slate-200 rounded-2xl p-5 shadow-xl">
+    <>
+      <div className="head-row">
         <div>
-          <div className="flex items-center gap-2">
-            <h1 className="text-xl font-black text-slate-900">مرحباً، {admin?.full_name}</h1>
-            <span className="text-[11px] font-bold px-2.5 py-0.5 rounded-xl bg-blue-500/10 text-blue-600 border border-blue-500/20">
-              {admin?.role === 'super_admin' ? 'مالك المنصة' : 'إدارة المنصة'}
-            </span>
-          </div>
-          <p className="text-xs text-slate-500 mt-1">
-            إليك ملخص الأداء المالي، الشركات المشتركة، وحالة النظام اللحظية لمنصة DELIXA
-          </p>
+          <div className="h1">أهلًا {admin?.full_name?.split(' ')[0] || 'ربيع'}، إليك ملخص اليوم</div>
+          <div className="sub">{today} · تحديث الآن</div>
         </div>
-
-        <div className="flex items-center gap-2.5 shrink-0">
-          <button
-            id="super-admin-refresh-stats-btn"
-            onClick={() => fetchDashboardData(true)}
-            disabled={refreshing}
-            className="flex items-center gap-1.5 px-3 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl text-xs font-semibold border border-slate-200 transition"
-          >
-            <RefreshCw className={`w-3.5 h-3.5 ${refreshing ? 'animate-spin' : ''}`} />
-            <span>تحديث البيانات</span>
-          </button>
-
-          <button
-            onClick={() => onNavigate('/super-admin/companies')}
-            className="flex items-center gap-1.5 px-3.5 py-2 bg-blue-600 hover:bg-blue-500 text-slate-900 rounded-xl text-xs font-bold shadow-lg shadow-blue-600/30 transition cursor-pointer"
-          >
-            <Building2 className="w-3.5 h-3.5" />
-            <span>إدارة الشركات</span>
-          </button>
+        <div className="seg">
+          {([['today', 'اليوم'], ['month', 'هذا الشهر'], ['quarter', 'الربع']] as const).map(([key, label]) => (
+            <span key={key} className={range === key ? 'on' : ''} onClick={() => setRange(key)}>{label}</span>
+          ))}
         </div>
+        <button className="btn" onClick={() => onNavigate('/super-admin/payments')}>
+          <svg viewBox="0 0 16 16"><path d="M8 2.5v8M4.5 7 8 10.5 11.5 7" /><path d="M2.5 13.5h11" /></svg>
+          تصدير
+        </button>
+        <button className="btn primary" onClick={() => onNavigate('/super-admin/payments')}>
+          <svg viewBox="0 0 16 16"><path d="M8 3v10M3 8h10" /></svg>
+          طلب دفع جديد
+        </button>
       </div>
 
-      {/* KPI Cards Grid */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        {/* Total Companies Card */}
-        <div
-          onClick={() => onNavigate('/super-admin/companies')}
-          className="bg-white border border-slate-200 hover:border-blue-500/50 rounded-2xl p-5 transition cursor-pointer group shadow-lg"
-        >
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-bold text-slate-500">إجمالي شركات الشحن</span>
-            <div className="w-9 h-9 rounded-xl bg-blue-500/10 border border-blue-500/20 flex items-center justify-center text-blue-600 group-hover:scale-105 transition">
-              <Building2 className="w-4 h-4" />
-            </div>
-          </div>
-          <div className="mt-3 flex items-baseline gap-2">
-            <span className="text-2xl font-black text-slate-900">{stats?.totalCompanies || 0}</span>
-            <span className="text-xs text-emerald-600 font-semibold">{stats?.activeCompanies || 0} نشطة</span>
-          </div>
-          <div className="mt-3 pt-3 border-t border-slate-200/80 flex items-center justify-between text-[11px] text-slate-500">
-            <span>موقوفة: {stats?.suspendedCompanies || 0}</span>
-            <span>تجريبية: {stats?.trialCompanies || 0}</span>
-          </div>
+      <section className="kpis">
+        <div className="kpi">
+          <div className="kpi-l">{revenueLabel}</div>
+          <div className="kpi-v num">{money(revenueValue ?? stats?.totalRevenue ?? 0)}<small>ج.م</small></div>
+          <div className="kpi-f">إجمالي المسجل {money(stats?.totalRevenue || 0)} ج.م</div>
         </div>
-
-        {/* Revenue Card */}
-        <div
-          onClick={() => onNavigate('/super-admin/payments')}
-          className="bg-white border border-slate-200 hover:border-emerald-500/50 rounded-2xl p-5 transition cursor-pointer group shadow-lg"
-        >
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-bold text-slate-500">إيرادات المنصة (SaaS)</span>
-            <div className="w-9 h-9 rounded-xl bg-emerald-500/10 border border-emerald-500/20 flex items-center justify-center text-emerald-600 group-hover:scale-105 transition">
-              <TrendingUp className="w-4 h-4" />
-            </div>
-          </div>
-          <div className="mt-3 flex items-baseline gap-2">
-            <span className="text-2xl font-black text-slate-900">{(stats?.totalRevenue || 0).toLocaleString()}</span>
-            <span className="text-xs text-emerald-600 font-semibold">ج.م</span>
-          </div>
-          <div className="mt-3 pt-3 border-t border-slate-200/80 flex items-center justify-between text-[11px] text-slate-500">
-            <span>هذا الشهر: {(stats?.revenueThisMonth || 0).toLocaleString()} ج.م</span>
-            <span>اليوم: {(stats?.revenueToday || 0).toLocaleString()} ج.م</span>
-          </div>
+        <div className="kpi">
+          <div className="kpi-l">طلبات دفع معلقة</div>
+          <div className="kpi-v num">{money(requestCounts?.pending ?? pendingRequests.length)}</div>
+          <div className="kpi-f">بقيمة <b className="num" style={{ color: 'var(--text)', fontWeight: 600 }}>{money(pendingValue)} ج.م</b> بانتظار المراجعة</div>
         </div>
-
-        {/* Total Orders Handled */}
-        <div className="bg-white border border-slate-200 rounded-2xl p-5 shadow-lg">
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-bold text-slate-500">إجمالي شحنات المنصة</span>
-            <div className="w-9 h-9 rounded-xl bg-indigo-500/10 border border-indigo-500/20 flex items-center justify-center text-indigo-400">
-              <Package className="w-4 h-4" />
-            </div>
-          </div>
-          <div className="mt-3 flex items-baseline gap-2">
-            <span className="text-2xl font-black text-slate-900">{(stats?.totalOrders || 0).toLocaleString()}</span>
-            <span className="text-xs text-indigo-400 font-semibold">{stats?.ordersToday || 0} شحنة اليوم</span>
-          </div>
-          <div className="mt-3 pt-3 border-t border-slate-200/80 flex items-center justify-between text-[11px] text-slate-500">
-            <span>مناديب: {stats?.totalCouriers || 0}</span>
-            <span>متاجر: {stats?.totalMerchants || 0}</span>
-          </div>
+        <div className="kpi">
+          <div className="kpi-l">شركات نشطة</div>
+          <div className="kpi-v num">{money(stats?.activeCompanies || 0)}</div>
+          <div className="kpi-f">{money(stats?.totalCompanies || 0)} شركة على المنصة</div>
         </div>
-
-        {/* Live Active Pulse Card */}
-        <div
-          onClick={() => onNavigate('/super-admin/online')}
-          className="bg-white border border-slate-200 hover:border-emerald-500/50 rounded-2xl p-5 transition cursor-pointer group shadow-lg"
-        >
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-bold text-slate-500">الشركات النشطة الآن</span>
-            <div className="w-9 h-9 rounded-xl bg-emerald-500/10 border border-emerald-500/20 flex items-center justify-center text-emerald-600 group-hover:scale-105 transition">
-              <Radio className="w-4 h-4 animate-pulse text-emerald-600" />
-            </div>
-          </div>
-          <div className="mt-3 flex items-baseline gap-2">
-            <span className="text-2xl font-black text-emerald-600">{stats?.onlineCompaniesCount || 0}</span>
-            <span className="text-xs text-slate-500">شركة متصلة لحظياً</span>
-          </div>
-          <div className="mt-3 pt-3 border-t border-slate-200/80 flex items-center justify-between text-[11px] text-slate-500">
-            <span>تنتهي خلال 7 أيام: {stats?.expiring7DaysCompanies || 0}</span>
-            <span>منتهية: {stats?.expiredCompanies || 0}</span>
-          </div>
+        <div className="kpi">
+          <div className="kpi-l">شحنات اليوم</div>
+          <div className="kpi-v num">{money(stats?.ordersToday || 0)}</div>
+          <div className="kpi-f">{money(stats?.totalOrders || 0)} شحنة إجمالًا</div>
         </div>
-      </div>
+      </section>
 
-      {/* Analytics & Charts Section */}
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        {/* Revenue & Orders Chart */}
-        <div className="lg:col-span-2 bg-white border border-slate-200 rounded-2xl p-5 shadow-xl space-y-4">
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-            <div>
-              <h2 className="text-sm font-bold text-slate-900">إيرادات المنصة وحركة الشحنات</h2>
-              <p className="text-xs text-slate-500">نمو إيرادات الاشتراكات وحجم عمليات التوصيل</p>
-            </div>
-            {/* Timeframe selector */}
-            <div className="flex items-center gap-1 bg-slate-50 p-1 rounded-xl border border-slate-200">
-              <button
-                onClick={() => setTimeframe('7days')}
-                className={`px-2.5 py-1 rounded-xl text-xs font-semibold transition ${
-                  timeframe === '7days' ? 'bg-blue-600 text-slate-900' : 'text-slate-500 hover:text-slate-900'
-                }`}
-              >
-                7 أيام
-              </button>
-              <button
-                onClick={() => setTimeframe('30days')}
-                className={`px-2.5 py-1 rounded-xl text-xs font-semibold transition ${
-                  timeframe === '30days' ? 'bg-blue-600 text-slate-900' : 'text-slate-500 hover:text-slate-900'
-                }`}
-              >
-                30 يوم
-              </button>
-              <button
-                onClick={() => setTimeframe('12months')}
-                className={`px-2.5 py-1 rounded-xl text-xs font-semibold transition ${
-                  timeframe === '12months' ? 'bg-blue-600 text-slate-900' : 'text-slate-500 hover:text-slate-900'
-                }`}
-              >
-                12 شهر
-              </button>
-            </div>
+      <section className="mid">
+        <div className="card chart">
+          <div className="card-h">
+            <div className="card-t">الإيرادات {range === 'today' ? 'اليوم' : range === 'quarter' ? 'آخر ٣ شهور' : 'آخر ٣٠ يومًا'}</div>
+            <div className="card-s num">{money(chartTotal)} ج.م</div>
+            <a className="link" href="/super-admin/analytics" onClick={(e) => { e.preventDefault(); onNavigate('/super-admin/analytics'); }}>تقرير كامل</a>
           </div>
-
-          <div className="h-72 w-full pt-4">
+          <div style={{ height: 110, marginTop: 6 }} dir="ltr">
             <ResponsiveContainer width="100%" height="100%">
-              <AreaChart data={activeChartData}>
+              <AreaChart data={chartData} margin={{ top: 8, right: 16, left: 0, bottom: 0 }}>
                 <defs>
-                  <linearGradient id="colorRevenue" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="5%" stopColor="#10b981" stopOpacity={0.4} />
-                    <stop offset="95%" stopColor="#10b981" stopOpacity={0} />
+                  <linearGradient id="dxaRev" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="0%" stopColor="#2A5BD7" stopOpacity={0.18} />
+                    <stop offset="100%" stopColor="#2A5BD7" stopOpacity={0} />
                   </linearGradient>
                 </defs>
-                <CartesianGrid strokeDasharray="3 3" stroke="#1e293b" />
-                <XAxis dataKey="label" stroke="#64748b" fontSize={11} />
-                <YAxis stroke="#64748b" fontSize={11} />
+                <XAxis dataKey="label" hide />
+                <YAxis hide />
                 <Tooltip
-                  contentStyle={{ backgroundColor: '#0f172a', borderColor: '#334155', borderRadius: '0.75rem' }}
-                  labelStyle={{ color: '#94a3b8', fontWeight: 600 }}
+                  contentStyle={{ borderRadius: 8, border: '1px solid #E6E8EE', fontSize: 11, fontFamily: 'Noto Sans Arabic' }}
+                  formatter={(value: any) => [`${money(Number(value))} ج.م`, 'الإيرادات']}
                 />
-                <Area type="monotone" dataKey="revenue" name="الإيرادات (ج.م)" stroke="#10b981" fillOpacity={1} fill="url(#colorRevenue)" strokeWidth={2} />
+                <Area type="monotone" dataKey="revenue" stroke="#2A5BD7" strokeWidth={2} fill="url(#dxaRev)" />
               </AreaChart>
             </ResponsiveContainer>
           </div>
-        </div>
-
-        {/* Subscriptions Status Donut Chart */}
-        <div className="bg-white border border-slate-200 rounded-2xl p-5 shadow-xl flex flex-col justify-between">
-          <div>
-            <div className="flex items-center justify-between mb-4">
-              <div>
-                <h2 className="text-sm font-bold text-slate-900">توزيع الاشتراكات</h2>
-                <p className="text-xs text-slate-500">حالة اشتراكات الشركات الحالية</p>
-              </div>
-              <button
-                onClick={() => onNavigate('/super-admin/subscriptions')}
-                className="text-xs text-blue-600 hover:underline font-semibold"
-              >
-                التفاصيل
-              </button>
-            </div>
-
-            <div className="h-52 w-full flex items-center justify-center">
-              <ResponsiveContainer width="100%" height="100%">
-                <PieChart>
-                  <Pie
-                    data={pieData}
-                    cx="50%"
-                    cy="50%"
-                    innerRadius={55}
-                    outerRadius={80}
-                    paddingAngle={4}
-                    dataKey="value"
-                  >
-                    {pieData.map((entry, index) => (
-                      <Cell key={`cell-${index}`} fill={entry.color} />
-                    ))}
-                  </Pie>
-                  <Tooltip
-                    contentStyle={{ backgroundColor: '#0f172a', borderColor: '#334155', borderRadius: '0.75rem' }}
-                  />
-                </PieChart>
-              </ResponsiveContainer>
-            </div>
-          </div>
-
-          <div className="space-y-2 pt-4 border-t border-slate-200">
-            {pieData.map((item, idx) => (
-              <div key={idx} className="flex items-center justify-between text-xs">
-                <div className="flex items-center gap-2">
-                  <div className="w-3 h-3 rounded-xl" style={{ backgroundColor: item.color }} />
-                  <span className="text-slate-700 font-medium">{item.name}</span>
-                </div>
-                <span className="font-bold text-slate-900">{item.value} شركة</span>
-              </div>
-            ))}
-          </div>
-        </div>
-      </div>
-
-      {/* Bottom Grid: Quick Actions & Recent Activity Logs */}
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        {/* Quick SaaS Management Actions */}
-        <div className="bg-white border border-slate-200 rounded-2xl p-5 shadow-xl space-y-4">
-          <h2 className="text-sm font-bold text-slate-900">إجراءات الإدارة السريعة</h2>
-          <div className="space-y-2.5">
-            <button
-              onClick={() => onNavigate('/super-admin/subscriptions')}
-              className="w-full flex items-center justify-between p-3 rounded-xl bg-slate-50 hover:bg-slate-100 border border-slate-200 transition text-right group"
-            >
-              <div className="flex items-center gap-3">
-                <div className="p-2 rounded-xl bg-blue-500/10 text-blue-600">
-                  <Layers className="w-4 h-4" />
-                </div>
-                <div>
-                  <div className="text-xs font-bold text-slate-900">إدارة باقات الاشتراك</div>
-                  <div className="text-[11px] text-slate-500">تعديل الأسعار والميزات والحدود</div>
-                </div>
-              </div>
-              <ChevronRight className="w-4 h-4 text-slate-500 font-medium group-hover:text-slate-900 transition" />
-            </button>
-
-            <button
-              onClick={() => onNavigate('/super-admin/payments')}
-              className="w-full flex items-center justify-between p-3 rounded-xl bg-slate-50 hover:bg-slate-100 border border-slate-200 transition text-right group"
-            >
-              <div className="flex items-center gap-3">
-                <div className="p-2 rounded-xl bg-emerald-500/10 text-emerald-600">
-                  <Receipt className="w-4 h-4" />
-                </div>
-                <div>
-                  <div className="text-xs font-bold text-slate-900">تسجيل دفعة جديدة</div>
-                  <div className="text-[11px] text-slate-500">توثيق مدفوعات نقدية أو بنكية</div>
-                </div>
-              </div>
-              <ChevronRight className="w-4 h-4 text-slate-500 font-medium group-hover:text-slate-900 transition" />
-            </button>
-
-            <button
-              onClick={() => onNavigate('/super-admin/staff')}
-              className="w-full flex items-center justify-between p-3 rounded-xl bg-slate-50 hover:bg-slate-100 border border-slate-200 transition text-right group"
-            >
-              <div className="flex items-center gap-3">
-                <div className="p-2 rounded-xl bg-purple-500/10 text-purple-600">
-                  <Users className="w-4 h-4" />
-                </div>
-                <div>
-                  <div className="text-xs font-bold text-slate-900">إضافة موظف / مسؤول فرعي</div>
-                  <div className="text-[11px] text-slate-500">تحديد أدوار وصلاحيات الفريق</div>
-                </div>
-              </div>
-              <ChevronRight className="w-4 h-4 text-slate-500 font-medium group-hover:text-slate-900 transition" />
-            </button>
-
-            <button
-              onClick={() => onNavigate('/super-admin/analytics')}
-              className="w-full flex items-center justify-between p-3 rounded-xl bg-slate-50 hover:bg-slate-100 border border-slate-200 transition text-right group"
-            >
-              <div className="flex items-center gap-3">
-                <div className="p-2 rounded-xl bg-amber-500/10 text-amber-600">
-                  <TrendingUp className="w-4 h-4" />
-                </div>
-                <div>
-                  <div className="text-xs font-bold text-slate-900">تحليلات الزوار الفريدين</div>
-                  <div className="text-[11px] text-slate-500">إحصائيات الأجهزة والصفحات الأكثر زيارة</div>
-                </div>
-              </div>
-              <ChevronRight className="w-4 h-4 text-slate-500 font-medium group-hover:text-slate-900 transition" />
-            </button>
+          <div className="axis">
+            <span>{chartData[0]?.label || ''}</span>
+            <span>{chartData[Math.floor(chartData.length / 2)]?.label || ''}</span>
+            <span>{chartData[chartData.length - 1]?.label || ''}</span>
           </div>
         </div>
 
-        {/* Recent Audit & Activity Logs */}
-        <div className="lg:col-span-2 bg-white border border-slate-200 rounded-2xl p-5 shadow-xl space-y-4">
-          <div className="flex items-center justify-between">
-            <div>
-              <h2 className="text-sm font-bold text-slate-900">سجل العمليات والتدقيق اللحظي</h2>
-              <p className="text-xs text-slate-500">آخر الإجراءات المنفذة في منصة DELIXA</p>
-            </div>
-            <button
-              onClick={() => onNavigate('/super-admin/activity')}
-              className="text-xs text-blue-600 hover:underline font-semibold"
-            >
-              عرض السجل الكامل
-            </button>
+        <div className="card">
+          <div className="card-h">
+            <div className="card-t">طرق التحصيل</div>
+            <div className="card-s">المدفوعات المسجلة</div>
           </div>
+          <div className="mix">
+            {Object.keys(methodTotals.totals).length === 0 && <div className="card-s">لا توجد مدفوعات مسجلة بعد.</div>}
+            {Object.entries(methodTotals.totals)
+              .sort((a, b) => b[1] - a[1])
+              .slice(0, 4)
+              .map(([method, value]) => {
+                const pct = methodTotals.sum > 0 ? Math.round((value / methodTotals.sum) * 100) : 0;
+                return (
+                  <div key={method}>
+                    <div className="mix-l"><span>{methodLabel(method)}</span><b className="num">{pct}%</b></div>
+                    <div className="bar"><i style={{ width: `${Math.max(3, pct)}%` }} /></div>
+                  </div>
+                );
+              })}
+          </div>
+          <div style={{ borderTop: '1px solid var(--line-2)', padding: '5px 16px 6px' }}>
+            <div className="mix-l" style={{ marginBottom: 6 }}>
+              <span>متوسط قيمة الدفعة</span>
+              <b className="num">{money(methodTotals.sum / Math.max(1, methodTotals.count))} ج.م</b>
+            </div>
+            <div className="mix-l">
+              <span>متوسط انتظار الطلبات</span>
+              <b className="num">{avgWaitHours === null ? '—' : `${avgWaitHours} ساعة`}</b>
+            </div>
+          </div>
+        </div>
+      </section>
 
-          <div className="space-y-2">
-            {recentLogs.length === 0 ? (
-              <div className="text-center p-8 text-slate-500 font-medium text-xs">لا توجد عمليات مسجلة حديثاً</div>
-            ) : (
-              recentLogs.map((log, idx) => (
-                <div
-                  key={log.id || idx}
-                  className="flex items-start justify-between p-3 rounded-xl bg-slate-50/60 border border-slate-200/60 text-xs"
-                >
-                  <div className="flex items-start gap-3">
-                    <div className="w-2 h-2 rounded-xl bg-blue-500 mt-1.5 shrink-0" />
-                    <div>
-                      <div className="font-semibold text-slate-700">{log.details}</div>
-                      <div className="text-[11px] text-slate-500 mt-0.5 flex items-center gap-2">
-                        <span>بواسطة: {log.actor}</span>
-                        <span>•</span>
-                        <span className="text-slate-500">النوع: {log.target_type}</span>
+      <div className="card table-card">
+        <div className="card-h" style={{ paddingBottom: 8 }}>
+          <div className="card-t">أحدث طلبات الدفع</div>
+          <div className="card-s num">{requestCounts?.pending ?? pendingRequests.length} طلبًا معلقًا</div>
+          <a className="link" href="/super-admin/payments" onClick={(e) => { e.preventDefault(); onNavigate('/super-admin/payments'); }}>عرض الكل</a>
+        </div>
+
+        <div className="dxa-d-only" style={{ overflowX: 'auto' }}>
+          <table>
+            <thead>
+              <tr>
+                <th>الشركة</th>
+                <th>المبلغ</th>
+                <th>طريقة الدفع</th>
+                <th>التاريخ</th>
+                <th>الحالة</th>
+                <th></th>
+              </tr>
+            </thead>
+            <tbody>
+              {latestRequests.length === 0 && (
+                <tr><td colSpan={6} style={{ textAlign: 'center', color: 'var(--muted)' }}>لا توجد طلبات دفع بعد.</td></tr>
+              )}
+              {latestRequests.map((r) => (
+                <tr key={r.id}>
+                  <td>
+                    <div className="co">
+                      <div className="co-i">{(r.company?.name || '?').slice(0, 2)}</div>
+                      <div>
+                        <div className="co-n">{r.company?.name || '—'}</div>
+                        <div className="co-d num">{r.account_code}</div>
                       </div>
                     </div>
-                  </div>
-                  <div className="text-[10px] text-slate-500 shrink-0 font-medium">
-                    {new Date(log.created_at).toLocaleTimeString('ar-EG', { hour: '2-digit', minute: '2-digit' })}
-                  </div>
-                </div>
-              ))
-            )}
-          </div>
+                  </td>
+                  <td className="num" style={{ fontWeight: 600 }}>{money(r.amount)} ج.م</td>
+                  <td className="muted">{methodLabel(r.payment_method)}</td>
+                  <td className="muted num">{shortDate(r.created_at)}</td>
+                  <td>{statusPill(r.status)}</td>
+                  <td>
+                    <button className="btn" style={{ height: 26, padding: '0 9px', fontSize: 11.5 }} onClick={() => onNavigate('/super-admin/payments')}>
+                      مراجعة
+                    </button>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+
+        <div className="dxa-m-only">
+          {latestRequests.map((r) => (
+            <button
+              key={r.id}
+              className="mi"
+              style={{ width: '100%', background: 'none', border: 0, textAlign: 'start' }}
+              onClick={() => onNavigate('/super-admin/payments')}
+            >
+              <span className="ci">{(r.company?.name || '?').slice(0, 2)}</span>
+              <span style={{ minWidth: 0 }}>
+                <span className="mi-n" style={{ display: 'block' }}>{r.company?.name || '—'}</span>
+                <span className="mi-d">{methodLabel(r.payment_method)} · {shortDate(r.created_at)}</span>
+              </span>
+              <span className="mi-v">
+                <b className="num">{money(r.amount)} ج.م</b>
+                {statusPill(r.status)}
+              </span>
+            </button>
+          ))}
+        </div>
+
+        <div className="tfoot">
+          <span>عرض {latestRequests.length} من {requests.length} طلبًا</span>
+          <span className="num">إجمالي المعلّق: {money(pendingValue)} ج.م</span>
         </div>
       </div>
-    </div>
+    </>
   );
 };
+
+export default SuperAdminDashboardPage;

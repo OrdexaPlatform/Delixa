@@ -1,9 +1,22 @@
 @import "tailwindcss";
+@import "./styles/delixa-a.css";
 
 @layer base {
   :root {
-    --font-arabic: 'Tajawal', 'IBM Plex Sans Arabic', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    --font-arabic: 'Noto Sans Arabic', 'IBM Plex Sans Arabic', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
     --font-sans: 'Plus Jakarta Sans', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+
+    /* Design tokens for the approved direction (Rabeea, 2026-12-30) */
+    --surface: #ffffff;
+    --surface-muted: #f6f7fb;
+    --line: #e8ecf3;
+    --ink: #0f172a;
+    --ink-muted: #64748b;
+    --brand: #1d4ed8;
+    --brand-soft: #eef3ff;
+    --ok: #10b981;
+    --warn: #f59e0b;
+    --danger: #ef4444;
   }
   html {
     -webkit-tap-highlight-color: transparent;
@@ -15,6 +28,14 @@
     overflow-x: hidden;
     color: #0f172a;
     background-color: #f8fafc;
+  }
+  h1, h2, h3 {
+    font-family: var(--font-arabic);
+    font-weight: 700;
+    letter-spacing: -0.01em;
+  }
+  body {
+    font-feature-settings: "ss01";
   }
   [dir="ltr"] body,
   [dir="ltr"] .font-latin {
@@ -43,6 +64,17 @@
 }
 
 @layer utilities {
+  .card-surface {
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: 1rem;
+  }
+  .num {
+    font-variant-numeric: tabular-nums;
+    font-feature-settings: 'tnum';
+    direction: ltr;
+    unicode-bidi: isolate;
+  }
   .touch-target {
     min-height: 44px;
     min-width: 44px;
