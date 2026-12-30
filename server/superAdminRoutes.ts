@@ -1320,6 +1320,198 @@ export function setupSuperAdminRoutes(router: Router, getDbClient: () => Supabas
   // 6. PAYMENTS & REVENUE MANAGEMENT
   // ============================================================================
 
+  // ==========================================================================
+  // MANUAL PAYMENT REQUESTS (Rabeea, 2026-12-30)
+  // The company files a request with its account code, the plan, the method and
+  // a transfer screenshot. Nothing is unlocked until the super admin approves.
+  // ==========================================================================
+  router.get('/api/super-admin/payment-requests', requireSuperAdmin, async (req, res) => {
+    try {
+      const supabase = getDbClient();
+      if (!supabase) return res.status(500).json({ success: false, error: 'قاعدة البيانات غير متصلة' });
+      const status = String(req.query.status || 'pending');
+      let query = supabase
+        .from('payment_requests')
+        .select('*')
+        .order('created_at', { ascending: false })
+        .limit(200);
+      if (status !== 'all') query = query.eq('status', status);
+      const { data: requests, error } = await query;
+      if (error) return res.status(500).json({ success: false, error: error.message });
+
+      const ids = Array.from(new Set((requests || []).map((r: any) => r.company_id)));
+      let companyMap: Record<string, any> = {};
+      if (ids.length) {
+        const { data: companies } = await supabase
+          .from('companies')
+          .select('id, name, account_code, status, plan_code, subscription_end_date, max_orders')
+          .in('id', ids);
+        companyMap = Object.fromEntries((companies || []).map((c: any) => [c.id, c]));
+      }
+
+      const enriched = (requests || []).map((r: any) => ({ ...r, company: companyMap[r.company_id] || null }));
+      return res.json({
+        success: true,
+        requests: enriched,
+        counts: {
+          pending: enriched.filter((r: any) => r.status === 'pending').length,
+          approved: enriched.filter((r: any) => r.status === 'approved').length,
+          rejected: enriched.filter((r: any) => r.status === 'rejected').length,
+        },
+      });
+    } catch (e: any) {
+      return res.status(500).json({ success: false, error: e?.message || 'حدث خطأ' });
+    }
+  });
+
+  router.get('/api/super-admin/payment-requests/:id/proof', requireSuperAdmin, async (req, res) => {
+    try {
+      const supabase = getDbClient();
+      if (!supabase) return res.status(500).json({ success: false, error: 'قاعدة البيانات غير متصلة' });
+      const { data: request } = await supabase
+        .from('payment_requests')
+        .select('transfer_image_path')
+        .eq('id', req.params.id)
+        .maybeSingle();
+      if (!request?.transfer_image_path) {
+        return res.status(404).json({ success: false, error: 'لا توجد صورة تحويل لهذا الطلب' });
+      }
+      const { data: signed, error } = await supabase.storage
+        .from('payment-proofs')
+        .createSignedUrl(request.transfer_image_path, 3600);
+      if (error || !signed?.signedUrl) {
+        return res.status(500).json({ success: false, error: error?.message || 'تعذر إنشاء رابط الصورة' });
+      }
+      return res.json({ success: true, url: signed.signedUrl, expires_in: 3600 });
+    } catch (e: any) {
+      return res.status(500).json({ success: false, error: e?.message || 'حدث خطأ' });
+    }
+  });
+
+  router.post('/api/super-admin/payment-requests/:id/approve', requireSuperAdmin, async (req, res) => {
+    try {
+      const supabase = getDbClient();
+      if (!supabase) return res.status(500).json({ success: false, error: 'قاعدة البيانات غير متصلة' });
+      const admin = (req as any).superAdmin;
+
+      const { data: request } = await supabase
+        .from('payment_requests')
+        .select('*')
+        .eq('id', req.params.id)
+        .maybeSingle();
+      if (!request) return res.status(404).json({ success: false, error: 'الطلب غير موجود' });
+      if (request.status !== 'pending') {
+        return res.status(409).json({ success: false, error: 'الطلب ده اتراجع قبل كده' });
+      }
+
+      const { data: plan } = await supabase
+        .from('platform_subscription_plans')
+        .select('*')
+        .eq('code', request.plan_code)
+        .maybeSingle();
+
+      const iso = (d: Date) => d.toISOString().split('T')[0];
+      const start = new Date();
+      const end = new Date(start);
+      const cycle = plan?.billing_cycle || request.billing_cycle || 'monthly';
+      if (cycle === 'annual') end.setFullYear(end.getFullYear() + 1);
+      else if (cycle === 'semi_annual') end.setMonth(end.getMonth() + 6);
+      else end.setMonth(end.getMonth() + 1);
+
+      const { error: companyError } = await supabase
+        .from('companies')
+        .update({
+          plan_code: request.plan_code,
+          plan_name: request.plan_name,
+          max_orders: plan?.order_limit ?? undefined,
+          max_couriers: plan?.courier_limit ?? undefined,
+          max_merchants: plan?.merchant_limit ?? undefined,
+          subscription_start_date: iso(start),
+          subscription_end_date: iso(end),
+          is_trial: false,
+          status: 'active',
+          updated_at: new Date().toISOString(),
+        })
+        .eq('id', request.company_id);
+      if (companyError) return res.status(500).json({ success: false, error: companyError.message });
+
+      await supabase.from('platform_subscriptions').insert([{
+        company_id: request.company_id,
+        plan_id: request.plan_id || plan?.id || null,
+        plan_code: request.plan_code,
+        plan_name: request.plan_name,
+        price: request.amount,
+        currency: request.currency || 'EGP',
+        billing_cycle: cycle,
+        start_date: iso(start),
+        end_date: iso(end),
+        status: 'active',
+        payment_status: 'paid',
+        auto_renewal: false,
+      }]);
+
+      const { data: updated } = await supabase
+        .from('payment_requests')
+        .update({
+          status: 'approved',
+          reviewed_by: admin?.username || admin?.full_name || 'super_admin',
+          reviewed_at: new Date().toISOString(),
+          updated_at: new Date().toISOString(),
+        })
+        .eq('id', request.id)
+        .select('*')
+        .single();
+
+      return res.json({
+        success: true,
+        request: updated,
+        subscription: { start_date: iso(start), end_date: iso(end), plan_code: request.plan_code },
+      });
+    } catch (e: any) {
+      return res.status(500).json({ success: false, error: e?.message || 'حدث خطأ' });
+    }
+  });
+
+  router.post('/api/super-admin/payment-requests/:id/reject', requireSuperAdmin, async (req, res) => {
+    try {
+      const supabase = getDbClient();
+      if (!supabase) return res.status(500).json({ success: false, error: 'قاعدة البيانات غير متصلة' });
+      const admin = (req as any).superAdmin;
+      const reason = String(req.body?.reason || '').trim();
+      if (reason.length < 3) {
+        return res.status(400).json({ success: false, error: 'اكتب سبب الرفض' });
+      }
+
+      const { data: request } = await supabase
+        .from('payment_requests')
+        .select('id, status')
+        .eq('id', req.params.id)
+        .maybeSingle();
+      if (!request) return res.status(404).json({ success: false, error: 'الطلب غير موجود' });
+      if (request.status !== 'pending') {
+        return res.status(409).json({ success: false, error: 'الطلب ده اتراجع قبل كده' });
+      }
+
+      const { data: updated, error } = await supabase
+        .from('payment_requests')
+        .update({
+          status: 'rejected',
+          rejection_reason: reason,
+          reviewed_by: admin?.username || admin?.full_name || 'super_admin',
+          reviewed_at: new Date().toISOString(),
+          updated_at: new Date().toISOString(),
+        })
+        .eq('id', request.id)
+        .select('*')
+        .single();
+      if (error) return res.status(500).json({ success: false, error: error.message });
+
+      return res.json({ success: true, request: updated });
+    } catch (e: any) {
+      return res.status(500).json({ success: false, error: e?.message || 'حدث خطأ' });
+    }
+  });
+
   router.get('/api/super-admin/payments', requireSuperAdmin, requirePermission('payments.view'), async (_req, res) => {
     try {
       const supabase = getDbClient();

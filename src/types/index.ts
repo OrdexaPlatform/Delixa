@@ -49,6 +49,8 @@ export type DateFilterOption = 'today' | 'yesterday' | 'last_7_days' | 'last_30_
 export interface Company {
   id: string;
   name: string;
+  /** Short unique account code shown to the company (DX-7K4Q). */
+  account_code?: string;
   phone: string;
   email: string;
   address: string;

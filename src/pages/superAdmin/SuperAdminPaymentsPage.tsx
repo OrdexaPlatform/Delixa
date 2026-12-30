@@ -10,7 +10,11 @@ import {
   RotateCcw,
   DollarSign,
   Receipt,
-  Loader2
+  Loader2,
+  Image as ImageIcon,
+  X,
+  ThumbsUp,
+  ThumbsDown
 } from 'lucide-react';
 import { useSuperAdmin } from '../../contexts/SuperAdminContext';
 import { PlatformPayment } from '../../types';
@@ -45,6 +49,91 @@ export const SuperAdminPaymentsPage: React.FC<SuperAdminPaymentsPageProps> = ({ 
   const [submitting, setSubmitting] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
 
+  // --- Manual payment requests (company files, super admin approves) ---
+  const [requests, setRequests] = useState<any[]>([]);
+  const [requestCounts, setRequestCounts] = useState<any>(null);
+  const [requestsLoading, setRequestsLoading] = useState(true);
+  const [requestStatus, setRequestStatus] = useState('pending');
+  const [proofUrl, setProofUrl] = useState<string | null>(null);
+  const [proofLoading, setProofLoading] = useState<string | null>(null);
+  const [rejectFor, setRejectFor] = useState<any | null>(null);
+  const [rejectReason, setRejectReason] = useState('');
+  const [actingId, setActingId] = useState<string | null>(null);
+  const [requestError, setRequestError] = useState<string | null>(null);
+
+  const fetchRequests = async (status = requestStatus) => {
+    setRequestsLoading(true);
+    try {
+      const { ok, data } = await safeFetchJson<any>(`/api/super-admin/payment-requests?status=${status}`, {
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      if (ok && data?.success) {
+        setRequests(data.requests || []);
+        setRequestCounts(data.counts || null);
+      } else {
+        setRequestError(data?.error || 'تعذر تحميل طلبات الدفع');
+      }
+    } finally {
+      setRequestsLoading(false);
+    }
+  };
+
+  const openProof = async (requestId: string) => {
+    setProofLoading(requestId);
+    setRequestError(null);
+    try {
+      const { ok, data } = await safeFetchJson<any>(`/api/super-admin/payment-requests/${requestId}/proof`, {
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      if (ok && data?.success) setProofUrl(data.url);
+      else setRequestError(data?.error || 'تعذر فتح صورة التحويل');
+    } finally {
+      setProofLoading(null);
+    }
+  };
+
+  const approveRequest = async (requestId: string) => {
+    setActingId(requestId);
+    setRequestError(null);
+    try {
+      const { ok, data } = await safeFetchJson<any>(`/api/super-admin/payment-requests/${requestId}/approve`, {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      if (!ok || !data?.success) setRequestError(data?.error || 'تعذر تأكيد الدفع');
+      await fetchRequests();
+      await fetchPayments();
+    } finally {
+      setActingId(null);
+    }
+  };
+
+  const rejectRequest = async () => {
+    if (!rejectFor) return;
+    if (rejectReason.trim().length < 3) {
+      setRequestError('اكتب سبب الرفض');
+      return;
+    }
+    setActingId(rejectFor.id);
+    setRequestError(null);
+    try {
+      const { ok, data } = await safeFetchJson<any>(`/api/super-admin/payment-requests/${rejectFor.id}/reject`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+        body: JSON.stringify({ reason: rejectReason.trim() }),
+      });
+      if (!ok || !data?.success) {
+        setRequestError(data?.error || 'تعذر رفض الطلب');
+        return;
+      }
+      setRejectFor(null);
+      setRejectReason('');
+      await fetchRequests();
+    } finally {
+      setActingId(null);
+    }
+  };
+
   const fetchPayments = async (isManual = false) => {
     if (isManual) setRefreshing(true);
     try {
@@ -74,7 +163,12 @@ export const SuperAdminPaymentsPage: React.FC<SuperAdminPaymentsPageProps> = ({ 
 
   useEffect(() => {
     fetchPayments();
+    fetchRequests('pending');
   }, [token]);
+
+  useEffect(() => {
+    if (token) fetchRequests(requestStatus);
+  }, [requestStatus]);
 
   const filteredPayments = payments.filter(p => {
     const matchesSearch =
@@ -152,6 +246,137 @@ export const SuperAdminPaymentsPage: React.FC<SuperAdminPaymentsPageProps> = ({ 
             </button>
           )}
         </div>
+      </div>
+
+      {/* Manual payment requests */}
+      <div id="payment-requests-panel" className="bg-white border border-slate-200 rounded-2xl p-5 shadow-xl space-y-4">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div>
+            <div className="flex items-center gap-2">
+              <Receipt className="w-5 h-5 text-amber-600" />
+              <h2 className="text-lg font-black text-slate-900">طلبات الدفع</h2>
+              {requestCounts?.pending > 0 && (
+                <span className="px-2 py-0.5 rounded-full bg-amber-100 text-amber-700 text-[11px] font-black">
+                  {requestCounts.pending} بانتظار المراجعة
+                </span>
+              )}
+            </div>
+            <p className="text-xs text-slate-500 mt-1">
+              كل طلب جاي بكود الحساب والباقة والمبلغ وطريقة الدفع وصورة التحويل. التأكيد بيفتح المميزات ويحسب مدة الاشتراك.
+            </p>
+          </div>
+          <div className="flex items-center gap-2">
+            <select
+              value={requestStatus}
+              onChange={(e) => setRequestStatus(e.target.value)}
+              className="bg-slate-50 border border-slate-200 text-slate-700 rounded-xl px-3 py-2 text-xs font-semibold outline-hidden"
+            >
+              <option value="pending">بانتظار الدفع</option>
+              <option value="approved">مؤكدة</option>
+              <option value="rejected">مرفوضة</option>
+              <option value="all">الكل</option>
+            </select>
+            <button
+              onClick={() => fetchRequests()}
+              className="flex items-center gap-1.5 px-3 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl text-xs font-semibold border border-slate-200"
+            >
+              <RefreshCw className={`w-3.5 h-3.5 ${requestsLoading ? 'animate-spin' : ''}`} /> تحديث
+            </button>
+          </div>
+        </div>
+
+        {requestError && (
+          <div className="bg-rose-50 border border-rose-200 text-rose-700 text-xs rounded-xl p-2.5">{requestError}</div>
+        )}
+
+        {requestsLoading ? (
+          <div className="flex items-center justify-center py-8 text-slate-500 gap-2 text-xs">
+            <Loader2 className="w-4 h-4 animate-spin" /> جاري تحميل الطلبات...
+          </div>
+        ) : requests.length === 0 ? (
+          <div className="text-center py-8 text-xs text-slate-500">لا توجد طلبات في هذه الحالة.</div>
+        ) : (
+          <div className="space-y-3">
+            {requests.map((r) => (
+              <div key={r.id} className="border border-slate-200 rounded-xl p-4 bg-slate-50/60">
+                <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+                  <div className="grid grid-cols-2 sm:grid-cols-3 gap-x-6 gap-y-1.5 text-xs flex-1">
+                    <div>
+                      <span className="text-slate-500">الشركة: </span>
+                      <span className="font-bold text-slate-900">{r.company?.name || '—'}</span>
+                    </div>
+                    <div>
+                      <span className="text-slate-500">كود الحساب: </span>
+                      <span className="font-mono font-bold text-slate-900" dir="ltr">{r.account_code}</span>
+                    </div>
+                    <div>
+                      <span className="text-slate-500">الباقة: </span>
+                      <span className="font-bold text-slate-900">{r.plan_name}</span>
+                    </div>
+                    <div>
+                      <span className="text-slate-500">المبلغ: </span>
+                      <span className="font-bold text-slate-900">{Number(r.amount).toLocaleString('en-US')} {r.currency}</span>
+                    </div>
+                    <div>
+                      <span className="text-slate-500">طريقة الدفع: </span>
+                      <span className="font-bold text-slate-900">{r.payment_method === 'vodafone_cash' ? 'فودافون كاش' : 'إنستاباي'}</span>
+                    </div>
+                    <div>
+                      <span className="text-slate-500">تاريخ الطلب: </span>
+                      <span className="text-slate-700">{new Date(r.created_at).toLocaleString('ar-EG')}</span>
+                    </div>
+                    {r.rejection_reason && (
+                      <div className="col-span-2 sm:col-span-3">
+                        <span className="text-slate-500">سبب الرفض: </span>
+                        <span className="text-rose-600 font-bold">{r.rejection_reason}</span>
+                      </div>
+                    )}
+                  </div>
+
+                  <div className="flex items-center gap-2 shrink-0">
+                    <button
+                      onClick={() => openProof(r.id)}
+                      className="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-white border border-slate-200 text-slate-700 text-xs font-semibold hover:border-blue-300"
+                    >
+                      {proofLoading === r.id ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <ImageIcon className="w-3.5 h-3.5" />}
+                      صورة التحويل
+                    </button>
+
+                    {r.status === 'pending' && (
+                      <>
+                        <button
+                          onClick={() => approveRequest(r.id)}
+                          disabled={actingId === r.id}
+                          className="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold disabled:opacity-60"
+                        >
+                          {actingId === r.id ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <ThumbsUp className="w-3.5 h-3.5" />}
+                          تم الدفع
+                        </button>
+                        <button
+                          onClick={() => { setRejectFor(r); setRejectReason(''); setRequestError(null); }}
+                          className="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs font-bold hover:bg-rose-100"
+                        >
+                          <ThumbsDown className="w-3.5 h-3.5" /> مرفوض
+                        </button>
+                      </>
+                    )}
+
+                    {r.status === 'approved' && (
+                      <span className="inline-flex items-center gap-1 text-[11px] font-bold text-emerald-600">
+                        <CheckCircle2 className="w-3.5 h-3.5" /> تم التأكيد
+                      </span>
+                    )}
+                    {r.status === 'rejected' && (
+                      <span className="inline-flex items-center gap-1 text-[11px] font-bold text-rose-600">
+                        <AlertTriangle className="w-3.5 h-3.5" /> مرفوض
+                      </span>
+                    )}
+                  </div>
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
       </div>
 
       {/* Revenue Summary Cards */}
@@ -367,6 +592,52 @@ export const SuperAdminPaymentsPage: React.FC<SuperAdminPaymentsPageProps> = ({ 
                 </button>
               </div>
             </form>
+          </div>
+        </div>
+      )}
+
+      {/* Transfer screenshot preview */}
+      {proofUrl && (
+        <div className="fixed inset-0 z-50 bg-slate-950/70 flex items-center justify-center p-4" onClick={() => setProofUrl(null)}>
+          <div className="bg-white rounded-2xl p-3 max-w-2xl w-full" onClick={(e) => e.stopPropagation()}>
+            <div className="flex items-center justify-between mb-2">
+              <span className="text-xs font-bold text-slate-700">صورة التحويل</span>
+              <button onClick={() => setProofUrl(null)} className="p-1 rounded-lg hover:bg-slate-100">
+                <X className="w-4 h-4 text-slate-600" />
+              </button>
+            </div>
+            <img src={proofUrl} alt="صورة التحويل" className="w-full max-h-[70vh] object-contain rounded-xl border border-slate-200" />
+          </div>
+        </div>
+      )}
+
+      {/* Reject with reason */}
+      {rejectFor && (
+        <div className="fixed inset-0 z-50 bg-slate-950/70 flex items-center justify-center p-4">
+          <div className="bg-white rounded-2xl p-5 w-full max-w-md space-y-3">
+            <h3 className="text-sm font-black text-slate-900">رفض طلب {rejectFor.account_code}</h3>
+            <textarea
+              value={rejectReason}
+              onChange={(e) => setRejectReason(e.target.value)}
+              rows={3}
+              placeholder="سبب الرفض (بيظهر للشركة)"
+              className="w-full rounded-xl border border-slate-200 p-3 text-xs outline-hidden focus:border-rose-400"
+            />
+            <div className="flex gap-2">
+              <button
+                onClick={rejectRequest}
+                disabled={actingId === rejectFor.id}
+                className="flex-1 py-2 rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-xs font-bold disabled:opacity-60"
+              >
+                {actingId === rejectFor.id ? 'جاري الرفض...' : 'تأكيد الرفض'}
+              </button>
+              <button
+                onClick={() => setRejectFor(null)}
+                className="px-4 py-2 rounded-xl bg-slate-100 text-slate-700 text-xs font-bold"
+              >
+                إلغاء
+              </button>
+            </div>
           </div>
         </div>
       )}

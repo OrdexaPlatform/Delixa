@@ -595,6 +595,13 @@ CREATE POLICY "Strict Tenant Isolation for Returns"
                 <p className="text-xs text-slate-500 font-medium mt-0.5">
                   تاريخ انتهاء الصلاحية: {session.company.subscription_end_date ? new Date(session.company.subscription_end_date).toLocaleDateString('ar-EG', { year: 'numeric', month: 'long', day: 'numeric' }) : 'غير محدد'}
                 </p>
+                <p className="text-xs text-slate-500 font-medium mt-0.5">
+                  كود الحساب:{' '}
+                  <span className="font-mono font-bold text-slate-800" dir="ltr">
+                    {session.company.account_code || '—'}
+                  </span>
+                  <span className="text-[11px] text-slate-400"> (بيتولد تلقائي ومينفعش يتغير)</span>
+                </p>
               </div>
             </div>
 

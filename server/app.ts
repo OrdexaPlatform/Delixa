@@ -389,11 +389,11 @@ const requirePermission = (permission: string) => {
 
   
   // ============================================================================
-  // COMPANY SUBSCRIPTION CHOICE (after the free trial)
-  // Records the plan the owner picked as "pending payment" and keeps the
-  // platform usable for one month while DELIXA confirms the manual payment.
+  // MANUAL PAYMENT REQUESTS (Rabeea, 2026-12-30)
+  // Choosing a plan only files a payment request: the company stays locked out
+  // of the dashboard until a super admin approves it. No grace period.
   // ============================================================================
-  app.post('/api/company/subscribe', async (req, res) => {
+  app.get('/api/company/payment-info', async (req, res) => {
     try {
       const authHeader = req.headers.authorization;
       const token = authHeader?.startsWith('Bearer ') ? authHeader.substring(7) : null;
@@ -411,75 +411,25 @@ const requirePermission = (permission: string) => {
       });
       const { data: profile } = await db
         .from('profiles')
-        .select('id, company_id, role, is_owner')
+        .select('id, company_id, role')
         .eq('auth_user_id', userData.user.id)
         .maybeSingle();
-      if (!profile || profile.role !== 'admin') {
-        return res.status(403).json({ success: false, error: 'اختيار الباقة متاح لمدير الشركة فقط' });
+      if (!profile?.company_id) {
+        return res.status(404).json({ success: false, error: 'لا توجد شركة مرتبطة بالحساب' });
       }
 
-      const planCode = String(req.body?.plan_code || '').trim();
-      if (!planCode) return res.status(400).json({ success: false, error: 'يرجى اختيار الباقة' });
-
-      const { data: plan } = await db
-        .from('platform_subscription_plans')
-        .select('*')
-        .eq('code', planCode)
-        .eq('is_active', true)
-        .maybeSingle();
-      if (!plan) return res.status(404).json({ success: false, error: 'الباقة غير متاحة' });
-
-      const iso = (d: Date) => d.toISOString().split('T')[0];
-      const today = new Date();
-      const graceEnd = new Date(today);
-      graceEnd.setDate(graceEnd.getDate() + 30);
-      const periodEnd = new Date(today);
-      if (plan.billing_cycle === 'annual') periodEnd.setFullYear(periodEnd.getFullYear() + 1);
-      else if (plan.billing_cycle === 'monthly') periodEnd.setMonth(periodEnd.getMonth() + 1);
-      else periodEnd.setDate(periodEnd.getDate() + 30);
-
-      const { error: companyError } = await db
-        .from('companies')
-        .update({
-          plan_code: plan.code,
-          plan_name: plan.name,
-          max_orders: plan.order_limit,
-          max_couriers: plan.courier_limit,
-          max_merchants: plan.merchant_limit,
-          subscription_start_date: iso(today),
-          // Grace window: the platform stays usable for at most one month while
-          // the payment is pending; the paid period is confirmed by DELIXA.
-          subscription_end_date: iso(graceEnd),
-          is_trial: false,
-          status: 'active',
-          updated_at: new Date().toISOString(),
-        })
-        .eq('id', profile.company_id);
-      if (companyError) {
-        return res.status(500).json({ success: false, error: companyError.message });
-      }
-
-      const { data: subscription, error: subError } = await db
-        .from('platform_subscriptions')
-        .insert([{
-          company_id: profile.company_id,
-          plan_id: plan.id,
-          plan_code: plan.code,
-          plan_name: plan.name,
-          price: plan.price,
-          currency: plan.currency,
-          billing_cycle: plan.billing_cycle,
-          start_date: iso(today),
-          end_date: iso(periodEnd),
-          status: 'pending_payment',
-          payment_status: 'pending',
-          auto_renewal: false,
-        }])
-        .select('*')
-        .single();
-      if (subError) {
-        console.warn('[API] subscription insert failed:', subError.message);
-      }
+      const [{ data: company }, { data: latest }] = await Promise.all([
+        db.from('companies')
+          .select('id, name, account_code, plan_code, plan_name, subscription_end_date, status')
+          .eq('id', profile.company_id)
+          .maybeSingle(),
+        db.from('payment_requests')
+          .select('id, plan_code, plan_name, amount, currency, payment_method, status, created_at, rejection_reason')
+          .eq('company_id', profile.company_id)
+          .order('created_at', { ascending: false })
+          .limit(1)
+          .maybeSingle(),
+      ]);
 
       const { data: settings } = await db
         .from('platform_settings')
@@ -490,20 +440,136 @@ const requirePermission = (permission: string) => {
 
       return res.json({
         success: true,
-        subscription_id: subscription?.id || null,
-        plan_code: plan.code,
-        plan_name: plan.name,
-        period_end_date: iso(periodEnd),
-        grace_end_date: iso(graceEnd),
-        payment_status: 'pending',
-        instructions: {
-          whatsapp: settingsValue.support_phone || null,
-          email: settingsValue.support_email || null,
-          instapay: settingsValue.instapay_handle || null,
-        },
+        company: company || null,
+        latest_request: latest || null,
+        receiving_number: settingsValue.payment_receiving_number || null,
+        support_phone: settingsValue.support_phone || null,
       });
     } catch (e: any) {
-      console.error('[API] company subscribe failed:', e?.message || e);
+      console.error('[API] payment-info failed:', e?.message || e);
+      return res.status(500).json({ success: false, error: 'حدث خطأ داخلي' });
+    }
+  });
+
+  app.post('/api/company/payment-request', async (req, res) => {
+    try {
+      const authHeader = req.headers.authorization;
+      const token = authHeader?.startsWith('Bearer ') ? authHeader.substring(7) : null;
+      if (!token || !supabaseUrl || !supabaseAnonKey) {
+        return res.status(401).json({ success: false, error: 'غير مصرح' });
+      }
+      const callerClient = createClient(supabaseUrl, supabaseAnonKey, {
+        auth: { persistSession: false, autoRefreshToken: false },
+      });
+      const { data: userData } = await callerClient.auth.getUser(token);
+      if (!userData?.user) return res.status(401).json({ success: false, error: 'جلسة منتهية' });
+
+      const db = createClient(supabaseUrl, supabaseServiceKey || supabaseAnonKey, {
+        auth: { persistSession: false, autoRefreshToken: false },
+      });
+      const { data: profile } = await db
+        .from('profiles')
+        .select('id, company_id, role')
+        .eq('auth_user_id', userData.user.id)
+        .maybeSingle();
+      if (!profile || profile.role !== 'admin') {
+        return res.status(403).json({ success: false, error: 'طلب الدفع متاح لمدير الشركة فقط' });
+      }
+
+      const planCode = String(req.body?.plan_code || '').trim();
+      const method = String(req.body?.payment_method || '').trim();
+      const image = String(req.body?.transfer_image || '');
+      if (!planCode) return res.status(400).json({ success: false, error: 'يرجى اختيار الباقة' });
+      if (method !== 'instapay' && method !== 'vodafone_cash') {
+        return res.status(400).json({ success: false, error: 'يرجى اختيار طريقة الدفع' });
+      }
+      const match = /^data:image\/(png|jpe?g|webp);base64,([A-Za-z0-9+/=\s]+)$/.exec(image);
+      if (!match) {
+        return res.status(400).json({ success: false, error: 'صورة التحويل مطلوبة (PNG أو JPG)' });
+      }
+      const buffer = Buffer.from(match[2].replace(/\s/g, ''), 'base64');
+      if (buffer.length < 1024) {
+        return res.status(400).json({ success: false, error: 'الصورة غير واضحة، ارفع صورة التحويل الحقيقية' });
+      }
+      if (buffer.length > 6 * 1024 * 1024) {
+        return res.status(413).json({ success: false, error: 'حجم الصورة أكبر من ٦ ميجابايت' });
+      }
+
+      const { data: plan } = await db
+        .from('platform_subscription_plans')
+        .select('id, code, name, price, currency, billing_cycle')
+        .eq('code', planCode)
+        .eq('is_active', true)
+        .maybeSingle();
+      if (!plan) return res.status(404).json({ success: false, error: 'الباقة غير متاحة' });
+
+      const { data: company } = await db
+        .from('companies')
+        .select('id, name, account_code')
+        .eq('id', profile.company_id)
+        .maybeSingle();
+      if (!company) return res.status(404).json({ success: false, error: 'الشركة غير موجودة' });
+
+      const { data: pending } = await db
+        .from('payment_requests')
+        .select('id, plan_code, plan_name, amount, status, created_at')
+        .eq('company_id', company.id)
+        .eq('status', 'pending')
+        .order('created_at', { ascending: false })
+        .limit(1)
+        .maybeSingle();
+      if (pending) {
+        return res.status(409).json({
+          success: false,
+          error: 'عندك طلب دفع قيد المراجعة بالفعل. هنفعّله بعد ما نتأكد من التحويل.',
+          request: pending,
+        });
+      }
+
+      const ext = match[1] === 'jpeg' ? 'jpg' : match[1];
+      const path = `${company.id}/${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${ext}`;
+      const { error: uploadError } = await db.storage
+        .from('payment-proofs')
+        .upload(path, buffer, { contentType: `image/${match[1] === 'jpg' ? 'jpeg' : match[1]}`, upsert: false });
+      if (uploadError) {
+        console.error('[API] transfer upload failed:', uploadError.message);
+        return res.status(500).json({ success: false, error: 'تعذر حفظ صورة التحويل، جرب تاني' });
+      }
+
+      const { data: settings } = await db
+        .from('platform_settings')
+        .select('value')
+        .eq('key', 'general')
+        .maybeSingle();
+      const receivingNumber: string | null = (settings?.value as any)?.payment_receiving_number || null;
+
+      const { data: request, error: insertError } = await db
+        .from('payment_requests')
+        .insert([{
+          company_id: company.id,
+          account_code: company.account_code,
+          plan_id: plan.id,
+          plan_code: plan.code,
+          plan_name: plan.name,
+          amount: plan.price,
+          currency: plan.currency || 'EGP',
+          billing_cycle: plan.billing_cycle,
+          payment_method: method,
+          receiving_number: receivingNumber,
+          transfer_image_path: path,
+          status: 'pending',
+          requested_by: profile.id,
+        }])
+        .select('id, plan_code, plan_name, amount, currency, status, created_at')
+        .single();
+      if (insertError) {
+        console.error('[API] payment request insert failed:', insertError.message);
+        return res.status(500).json({ success: false, error: 'تعذر تسجيل الطلب، جرب تاني' });
+      }
+
+      return res.json({ success: true, request, receiving_number: receivingNumber });
+    } catch (e: any) {
+      console.error('[API] payment-request failed:', e?.message || e);
       return res.status(500).json({ success: false, error: 'حدث خطأ داخلي' });
     }
   });
