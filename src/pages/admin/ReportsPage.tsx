@@ -2,6 +2,7 @@ import React, { useState, useEffect, useMemo } from 'react';
 import { useAuth } from '../../contexts/AuthContext';
 import { useLanguage } from '../../contexts/LanguageContext';
 import { useToast } from '../../contexts/ToastContext';
+import { orderStatusLabelAr, returnStatusLabelAr } from '../../lib/statusLabels';
 import { db, RETURN_REASONS } from '../../lib/db';
 import { Order, Merchant, Courier, ReturnRecord } from '../../types';
 import {
@@ -340,6 +341,26 @@ export const ReportsPage: React.FC = () => {
     };
   }, [filteredReturns]);
 
+  // Every cell leaves in Arabic: no raw status codes, no bare decimals, and the
+  // delivery window reads 10:00 - 18:00 instead of the reversed RTL order.
+  const CUSTOMER_RESPONSE_AR: Record<string, string> = {
+    confirmed: 'تم التأكيد من العميل',
+    reschedule_requested: 'طلب تعديل الموعد',
+    cancelled: 'تم الإلغاء من العميل',
+    pending: 'بانتظار التأكيد',
+    no_response: 'بانتظار التأكيد',
+  };
+  const customerResponseLabelAr = (value?: string) =>
+    CUSTOMER_RESPONSE_AR[value || 'pending'] || 'بانتظار التأكيد';
+  const moneyEGP = (value: any) => `${Math.round(Number(value || 0)).toLocaleString('en-US')} ج.م`;
+  const timeOnly = (value?: string | null) => (value ? String(value).slice(0, 5) : '');
+  const windowLabel = (from?: string | null, to?: string | null) => {
+    const start = timeOnly(from);
+    const end = timeOnly(to);
+    if (!start && !end) return '—';
+    return `${start || '—'} - ${end || '—'}`;
+  };
+
   // The current report as rows: one builder feeds both the CSV and the PDF.
   const buildReportRows = (): string[][] => {
     const csvRows: string[][] = [];
@@ -369,11 +390,11 @@ export const ReportsPage: React.FC = () => {
           o.customer_address,
           merchant,
           courier,
-          `${o.cod_amount}`,
-          o.status,
-          o.customer_response_status || 'no_response',
+          moneyEGP(o.cod_amount),
+          orderStatusLabelAr(o.status),
+          customerResponseLabelAr(o.customer_response_status),
           o.delivery_date || o.created_at.split('T')[0],
-          `${o.delivery_from || ''} - ${o.delivery_to || ''}`,
+          windowLabel(o.delivery_from, o.delivery_to),
         ]);
       });
     } else if (activeTab === 'confirmations') {
@@ -395,10 +416,10 @@ export const ReportsPage: React.FC = () => {
           `#${o.order_number}`,
           o.customer_name,
           o.customer_phone,
-          o.customer_response_status || 'لم يستجب بعد',
+          customerResponseLabelAr(o.customer_response_status),
           o.delivery_date || '-',
           o.customer_selected_date || '-',
-          `${o.customer_selected_from || ''} - ${o.customer_selected_to || ''}`,
+          windowLabel(o.customer_selected_from, o.customer_selected_to),
           o.customer_note || '-',
           o.confirmation_sent_at || '-',
           o.customer_responded_at || '-',
@@ -496,10 +517,10 @@ export const ReportsPage: React.FC = () => {
           merchant,
           courier,
           r.return_reason,
-          `${r.return_amount}`,
-          `${r.return_shipping_cost}`,
-          `${r.total_return_amount}`,
-          r.status,
+          moneyEGP(r.return_amount),
+          moneyEGP(r.return_shipping_cost),
+          moneyEGP(r.total_return_amount),
+          returnStatusLabelAr(r.status),
           r.created_at.split('T')[0],
         ]);
       });
@@ -575,10 +596,14 @@ export const ReportsPage: React.FC = () => {
 <table><thead><tr>${header.map((cell) => {
   const parts = /^(.*?)\s*\(([^)]*)\)\s*$/.exec(cell);
   return parts
-    ? `<th>${esc(parts[1])}<br /><span style="white-space:nowrap;font-size:8.6px">(${esc(parts[2])})</span></th>`
+    ? `<th>${esc(parts[1])}<br /><span dir="ltr" style="display:inline-block;white-space:nowrap;font-size:8.6px;color:#6B6485">${esc(parts[2])}</span></th>`
     : `<th>${esc(cell)}</th>`;
 }).join('')}</tr></thead>
-<tbody>${body.map((row) => `<tr>${row.map((cell) => `<td>${esc(cell)}</td>`).join('')}</tr>`).join('')}</tbody></table>
+<tbody>${body.map((row) => `<tr>${row.map((cell) => {
+  const text = `${cell ?? ''}`;
+  const isWindow = /^\d{1,2}:\d{2}\s-\s/.test(text);
+  return `<td>${isWindow ? `<span dir="ltr">${esc(text)}</span>` : esc(text)}</td>`;
+}).join('')}</tr>`).join('')}</tbody></table>
 <div class="foot">DELIXA — تقرير مُصدَّر من منصة ديليكسا</div>
 <script>window.onload = function () { setTimeout(function () { window.print(); }, 300); };</script>
 </body></html>`;
