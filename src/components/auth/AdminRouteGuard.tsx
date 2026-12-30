@@ -4,7 +4,6 @@ import { AlertTriangle, Phone, Mail, LogOut, ShieldAlert, Clock } from 'lucide-r
 import { safeFetchJson } from '../../utils/apiClient';
 import { supabase } from '../../lib/supabase';
 import { isCompanySubscriptionActive } from '../../lib/db';
-import { SubscriptionPlansPage } from '../../pages/admin/SubscriptionPlansPage';
 
 interface AdminRouteGuardProps {
   children: React.ReactNode;
@@ -20,8 +19,9 @@ export const AdminRouteGuard: React.FC<AdminRouteGuardProps> = ({ children, navi
   });
   // The session's company row is a snapshot from login, so the expiry is
   // re-checked against the server below; this is only the first guess.
+  const companyRow = activeAdmin?.company || (session as any)?.company || null;
   const [subscriptionExpired, setSubscriptionExpired] = useState<boolean>(() =>
-    isCompanySubscriptionActive(activeAdmin?.company).isExpired
+    isCompanySubscriptionActive(companyRow).isExpired
   );
   // A filed payment request turns the lock into read-only access instead of a
   // full stop (Rabeea, 2026-12-30): the company can read and export its data.
@@ -149,14 +149,16 @@ export const AdminRouteGuard: React.FC<AdminRouteGuardProps> = ({ children, navi
     );
   }
 
-  // Free trial or paid period ended and no payment request filed yet: the owner
-  // picks a plan. Once a request is filed the company keeps read/export access
-  // (writes are refused by the API) with a banner explaining the state.
-  if (subscriptionExpired && paymentPending !== true) {
-    return <SubscriptionPlansPage navigate={navigate} expired={subscriptionExpired} />;
-  }
+  // The paid period ended (Rabeea, 2026-12-30): the company keeps its data and
+  // its exports, every write is refused by the API and by the database, and a
+  // banner explains the state with a renewal button. Nobody is locked out of
+  // reading their own records.
+  const onRenewalPage =
+    typeof window !== 'undefined' &&
+    (window.location.pathname === '/subscription' || window.location.pathname === '/admin/subscription');
 
-  if (subscriptionExpired && paymentPending === true) {
+  if (subscriptionExpired && !onRenewalPage) {
+    const renewalPending = paymentPending === true;
     return (
       <>
         <div
@@ -167,15 +169,16 @@ export const AdminRouteGuard: React.FC<AdminRouteGuardProps> = ({ children, navi
           <div className="flex items-center gap-2 text-xs text-amber-900">
             <Clock className="w-4 h-4 shrink-0" />
             <span>
-              حسابك للعرض فقط لحد تأكيد الدفع — تقدر تشوف بياناتك وتصدّرها، بس عمليات التشغيل مقفولة.
-              التفعيل خلال يوم عمل من تأكيد التحويل.
+              {renewalPending
+                ? 'طلب الدفع بتاعك قيد المراجعة — الحساب للعرض والتصدير بس، وعمليات التشغيل مقفولة لحد التفعيل.'
+                : 'اشتراكك انتهى — بياناتك كلها موجودة وتقدر تشوفها وتصدّرها، بس عمليات التشغيل مقفولة. جدّد الاشتراك عشان ترجع تكمل شغل.'}
             </span>
           </div>
           <button
             onClick={() => navigate('/subscription')}
             className="px-3 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-bold shrink-0"
           >
-            متابعة طلب الدفع
+            {renewalPending ? 'متابعة طلب الدفع' : 'تجديد الاشتراك'}
           </button>
         </div>
         {children}
