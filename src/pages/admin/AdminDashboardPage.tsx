@@ -260,10 +260,10 @@ export const AdminDashboardPage: React.FC<AdminDashboardPageProps> = ({ navigate
               <i className="num">{pct(deliveredCount)}%</i>
             </div>
             <div className="d3-lg">
-              <div><em style={{ background: '#6D4AFF' }} />تم التسليم <b className="num">{money(metrics.deliveredOrders ?? 0)}</b></div>
-              <div><em style={{ background: '#22C55E' }} />متعثرة <b className="num">{money(metrics.failedOrders ?? 0)}</b></div>
-              <div><em style={{ background: '#F59E0B' }} />مرتجعة <b className="num">{money(metrics.totalReturns ?? 0)}</b></div>
-              <div><em style={{ background: '#E7E2F5' }} />قيد التنفيذ <b className="num">{money(inProgressCount)}</b></div>
+              <div className="lg-cell"><em style={{ background: '#6D4AFF' }} /><span>تم التسليم</span><b className="num">{money(metrics.deliveredOrders ?? 0)}</b><i className="num">{pct(deliveredCount)}%</i></div>
+              <div className="lg-cell"><em style={{ background: '#22C55E' }} /><span>متعثرة</span><b className="num">{money(metrics.failedOrders ?? 0)}</b><i className="num">{pct(failedCount)}%</i></div>
+              <div className="lg-cell"><em style={{ background: '#F59E0B' }} /><span>مرتجعة</span><b className="num">{money(metrics.totalReturns ?? 0)}</b><i className="num">{pct(returnsCount)}%</i></div>
+              <div className="lg-cell"><em style={{ background: '#E7E2F5' }} /><span>قيد التنفيذ</span><b className="num">{money(inProgressCount)}</b><i className="num">{pct(inProgressCount)}%</i></div>
             </div>
           </div>
         </div>
