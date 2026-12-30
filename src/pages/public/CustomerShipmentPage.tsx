@@ -726,7 +726,7 @@ export const CustomerShipmentPage: React.FC<CustomerShipmentPageProps> = ({ toke
                   </div>
 
                   <input
-                    type="date"
+                    type="date" lang="ar-EG"
                     min={todayStr}
                     value={selectedDate}
                     onChange={(e) => setSelectedDate(e.target.value)}

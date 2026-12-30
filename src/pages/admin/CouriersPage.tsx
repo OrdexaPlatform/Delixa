@@ -7,6 +7,7 @@ import { Courier, CourierStatus, Order } from '../../types';
 import { Modal } from '../../components/common/Modal';
 import { getErrorMessage } from '../../utils/errorHandler';
 import { 
+import { orderStatusLabelAr } from '../../lib/statusLabels';
   Users, 
   Plus, 
   Search, 
@@ -696,7 +697,7 @@ export const CouriersPage: React.FC = () => {
                                 o.status === 'out_for_delivery' ? 'bg-blue-100 text-blue-800' :
                                 o.status === 'failed' ? 'bg-rose-100 text-rose-800' : 'bg-amber-100 text-amber-800'
                               }`}>
-                                {o.status}
+                                {orderStatusLabelAr(o.status)}
                               </span>
                             </td>
                           </tr>

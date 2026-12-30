@@ -678,14 +678,14 @@ export const CollectionsPage: React.FC<CollectionsPageProps> = ({ navigate }) =>
 
               {/* Date Filters */}
               <input
-                type="date"
+                type="date" lang="ar-EG"
                 value={dateFrom}
                 onChange={e => setDateFrom(e.target.value)}
                 className="py-1.5 px-2 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-700"
                 title="من تاريخ"
               />
               <input
-                type="date"
+                type="date" lang="ar-EG"
                 value={dateTo}
                 onChange={e => setDateTo(e.target.value)}
                 className="py-1.5 px-2 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-700"

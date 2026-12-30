@@ -12,6 +12,7 @@ import { CreateReturnModal } from '../../components/returns/CreateReturnModal';
 import { ExcelImportWizard } from '../../components/admin/import/ExcelImportWizard';
 import { OrderPrintModal } from '../../components/orders/OrderPrintModal';
 import { 
+import { returnStatusLabelAr } from '../../lib/statusLabels';
   Package, 
   Plus, 
   Search, 
@@ -713,7 +714,7 @@ export const OrdersFoundationPage: React.FC<OrdersFoundationPageProps> = ({ init
           <div className="flex items-center gap-1.5">
             <Calendar className="w-3.5 h-3.5 text-slate-400 shrink-0" />
             <input
-              type="date"
+              type="date" lang="ar-EG"
               value={dateFilter}
               onChange={e => setDateFilter(e.target.value)}
               className="w-full p-1.5 bg-slate-50 border border-slate-300 rounded-xl font-semibold text-slate-800"
@@ -1316,7 +1317,7 @@ export const OrdersFoundationPage: React.FC<OrdersFoundationPageProps> = ({ init
                       <div className="flex items-center gap-2">
                         <span className="font-mono font-black text-rose-700 text-xs">{currentOrderReturn.return_number}</span>
                         <span className="text-[10px] px-2 py-0.5 rounded-xl font-bold bg-rose-100 text-rose-800">
-                          {currentOrderReturn.status}
+                          {returnStatusLabelAr(currentOrderReturn.status)}
                         </span>
                       </div>
                       <div className="font-mono font-bold text-xs text-slate-900">
@@ -1585,7 +1586,7 @@ export const OrdersFoundationPage: React.FC<OrdersFoundationPageProps> = ({ init
             <div>
               <label className="block font-bold text-slate-700 mb-1">{t.deliveryDate}</label>
               <input
-                type="date"
+                type="date" lang="ar-EG"
                 value={deliveryDate}
                 onChange={e => setDeliveryDate(e.target.value)}
                 className="w-full p-2 bg-slate-50 border border-slate-300 rounded-xl text-slate-900"
@@ -1809,7 +1810,7 @@ export const OrdersFoundationPage: React.FC<OrdersFoundationPageProps> = ({ init
             <div>
               <label className="block font-bold text-slate-700 mb-1">{t.deliveryDate}</label>
               <input
-                type="date"
+                type="date" lang="ar-EG"
                 value={deliveryDate}
                 onChange={e => setDeliveryDate(e.target.value)}
                 className="w-full p-2 bg-slate-50 border border-slate-300 rounded-xl text-slate-900"

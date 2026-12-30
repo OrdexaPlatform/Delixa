@@ -6,6 +6,7 @@ import { db, RETURN_REASONS } from '../../lib/db';
 import { Order, ReturnRecord, ReturnReason, ReturnCostPayer, Merchant, Courier } from '../../types';
 import { Modal } from '../common/Modal';
 import { 
+import { orderStatusLabelAr } from '../../lib/statusLabels';
   RotateCcw, 
   Package, 
   Store, 
@@ -356,7 +357,7 @@ export const CreateReturnModal: React.FC<CreateReturnModalProps> = ({
               </div>
               <div>
                 <span className="text-slate-400 block">{t.orderStatus}:</span>
-                <span className="font-bold text-slate-800">{selectedOrder.status}</span>
+                <span className="font-bold text-slate-800">{orderStatusLabelAr(selectedOrder.status)}</span>
               </div>
             </div>
           </div>

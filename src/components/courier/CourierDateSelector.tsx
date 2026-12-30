@@ -106,7 +106,7 @@ export const CourierDateSelector: React.FC<CourierDateSelectorProps> = ({
             <Calendar className="w-4 h-4 mb-0.5" />
             <span className="text-[10px] font-bold">تاريخ آخر</span>
             <input
-              type="date"
+              type="date" lang="ar-EG"
               value={selectedDate}
               onChange={(e) => {
                 if (e.target.value) {

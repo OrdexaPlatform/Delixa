@@ -10,6 +10,7 @@ import { ExcelImportWizard } from '../../components/admin/import/ExcelImportWiza
 import { getErrorMessage } from '../../utils/errorHandler';
 import { hasPermission } from '../../lib/permissions';
 import { 
+import { orderStatusLabelAr } from '../../lib/statusLabels';
   Store, 
   Plus, 
   Search, 
@@ -688,7 +689,7 @@ export const MerchantsPage: React.FC = () => {
                                 o.status === 'out_for_delivery' ? 'bg-blue-100 text-blue-800' :
                                 o.status === 'failed' ? 'bg-rose-100 text-rose-800' : 'bg-amber-100 text-amber-800'
                               }`}>
-                                {o.status}
+                                {orderStatusLabelAr(o.status)}
                               </span>
                             </td>
                           </tr>

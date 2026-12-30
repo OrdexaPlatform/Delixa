@@ -5,6 +5,7 @@ import { useToast } from '../../contexts/ToastContext';
 import { db, RETURN_REASONS } from '../../lib/db';
 import { Order, Merchant, Courier, ReturnRecord } from '../../types';
 import {
+import { orderStatusLabelAr, returnStatusLabelAr } from '../../lib/statusLabels';
   BarChart3,
   Calendar,
   Download,
@@ -612,7 +613,7 @@ export const ReportsPage: React.FC = () => {
           <div>
             <label className="block text-[11px] font-bold text-slate-600 mb-1">من تاريخ</label>
             <input
-              type="date"
+              type="date" lang="ar-EG"
               id="report-start-date"
               value={startDate}
               onChange={e => {
@@ -627,7 +628,7 @@ export const ReportsPage: React.FC = () => {
           <div>
             <label className="block text-[11px] font-bold text-slate-600 mb-1">إلى تاريخ</label>
             <input
-              type="date"
+              type="date" lang="ar-EG"
               id="report-end-date"
               value={endDate}
               onChange={e => {
@@ -824,7 +825,7 @@ export const ReportsPage: React.FC = () => {
                                   : 'bg-amber-100 text-amber-800'
                               }`}
                             >
-                              {order.status}
+                              {orderStatusLabelAr(order.status)}
                             </span>
                           </td>
                           <td className="p-3 text-center">
@@ -1193,7 +1194,7 @@ export const ReportsPage: React.FC = () => {
                                   : 'bg-amber-100 text-amber-800'
                               }`}
                             >
-                              {r.status}
+                              {returnStatusLabelAr(r.status)}
                             </span>
                           </td>
                           <td className="p-3 text-end font-mono font-bold text-slate-900">

@@ -20,6 +20,7 @@ import {
 } from 'lucide-react';
 import { useSuperAdmin } from '../../contexts/SuperAdminContext';
 import { safeFetchJson } from '../../utils/apiClient';
+import { orderStatusLabelAr } from '../../lib/statusLabels';
 
 interface SuperAdminCompanyDetailPageProps {
   companyId: string;
@@ -570,7 +571,7 @@ export const SuperAdminCompanyDetailPage: React.FC<SuperAdminCompanyDetailPagePr
                       <td className="py-3 px-4 font-bold text-slate-900 font-mono">#{o.order_number}</td>
                       <td className="py-3 px-4 text-slate-700">{o.customer_name} ({o.customer_phone})</td>
                       <td className="py-3 px-4 font-bold text-emerald-600">{o.cod_amount} ج.م</td>
-                      <td className="py-3 px-4 text-slate-700">{o.status}</td>
+                      <td className="py-3 px-4 text-slate-700">{orderStatusLabelAr(o.status)}</td>
                       <td className="py-3 px-4 text-slate-500 font-medium">{new Date(o.created_at).toLocaleDateString('ar-EG')}</td>
                     </tr>
                   ))}

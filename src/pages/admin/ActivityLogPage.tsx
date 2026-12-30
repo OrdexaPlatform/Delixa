@@ -272,7 +272,7 @@ export const ActivityLogPage: React.FC<ActivityLogPageProps> = ({ navigate }) =>
           <div>
             <label className="block text-[11px] font-bold text-slate-600 mb-1">من تاريخ</label>
             <input
-              type="date"
+              type="date" lang="ar-EG"
               id="activity-start-date"
               value={startDate}
               onChange={e => {
