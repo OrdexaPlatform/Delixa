@@ -105,3 +105,52 @@ export function initPushService(supabaseUrl: string, supabaseServiceKey: string)
   }
   console.log('[Push] Ready. Sends are triggered by the notifications webhook.');
 }
+
+export function vapidPublicKeyForClient(): string | null {
+  return vapidPublicKey || null;
+}
+
+/**
+ * Push to the super admin devices (the DELIXA admin PWA). Subscriptions are
+ * stored per device; dead endpoints are removed on 404/410.
+ */
+export async function sendSuperAdminPush(
+  supabaseUrl: string,
+  supabaseServiceKey: string,
+  payload: { title: string; body: string; url?: string }
+): Promise<{ sent: number; skipped?: string }> {
+  if (!vapidReady) return { sent: 0, skipped: 'missing_vapid_keys' };
+  if (!supabaseUrl || !supabaseServiceKey) return { sent: 0, skipped: 'missing_supabase_config' };
+  const db = createClient(supabaseUrl, supabaseServiceKey, {
+    auth: { persistSession: false, autoRefreshToken: false },
+  });
+  const { data: subs, error } = await db.from('super_admin_push_subscriptions').select('*');
+  if (error) return { sent: 0, skipped: `query_error:${error.message}` };
+  if (!subs || subs.length === 0) return { sent: 0, skipped: 'no_subscriptions' };
+
+  const body = JSON.stringify({
+    title: payload.title,
+    message: payload.body,
+    url: payload.url || '/super-admin/payments',
+    tag: 'delixa-admin-payment',
+  });
+
+  let sent = 0;
+  for (const sub of subs) {
+    try {
+      await webpush.sendNotification(
+        { endpoint: sub.endpoint, keys: { p256dh: sub.p256dh, auth: sub.auth } },
+        body
+      );
+      sent += 1;
+    } catch (e: any) {
+      const status = e?.statusCode;
+      if (status === 404 || status === 410) {
+        await db.from('super_admin_push_subscriptions').delete().eq('endpoint', sub.endpoint);
+      } else {
+        console.warn('[Push] admin send failed:', status || e?.message);
+      }
+    }
+  }
+  return { sent };
+}

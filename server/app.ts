@@ -4,7 +4,7 @@ import { createClient, SupabaseClient } from '@supabase/supabase-js';
 import dotenv from 'dotenv';
 import { setupSuperAdminRoutes } from './superAdminRoutes';
 import { hashPassword, verifyCourierPassword, normalizeEmployeeId } from './crypto';
-import { sendPushForNotification, pushServiceStatus } from './push';
+import { sendPushForNotification, pushServiceStatus, sendSuperAdminPush } from './push';
 
 dotenv.config();
 
@@ -634,6 +634,17 @@ const requirePermission = (permission: string) => {
       if (insertError) {
         console.error('[API] payment request insert failed:', insertError.message);
         return res.status(500).json({ success: false, error: 'تعذر تسجيل الطلب، جرب تاني' });
+      }
+
+      // Alert the super admin's phone right away (admin PWA push).
+      try {
+        await sendSuperAdminPush(supabaseUrl, supabaseServiceKey, {
+          title: 'طلب دفع جديد — DELIXA',
+          body: `${company.name} (${company.account_code}) — ${plan.name} — ${Number(plan.price).toLocaleString('en-US')} ${plan.currency || 'EGP'}`,
+          url: '/super-admin/payments',
+        });
+      } catch (pushError: any) {
+        console.warn('[API] admin push failed:', pushError?.message || pushError);
       }
 
       return res.json({ success: true, request, receiving_number: receivingNumber });

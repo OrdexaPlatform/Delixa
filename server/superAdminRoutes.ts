@@ -1,6 +1,7 @@
 import { Router, Request, Response, NextFunction } from 'express';
 import { SupabaseClient } from '@supabase/supabase-js';
 import { hashPassword, verifyPassword, generateSecureToken } from './crypto';
+import { vapidPublicKeyForClient } from './push';
 
 // In-memory fallback presence store
 const memoryPresence = new Map<string, any>();
@@ -1319,6 +1320,58 @@ export function setupSuperAdminRoutes(router: Router, getDbClient: () => Supabas
   // ============================================================================
   // 6. PAYMENTS & REVENUE MANAGEMENT
   // ============================================================================
+
+  // ==========================================================================
+  // ADMIN PWA: installable app + push subscriptions for the super admin
+  // ==========================================================================
+  router.get('/api/super-admin/push/public-key', requireSuperAdmin, (_req, res) => {
+    const key = vapidPublicKeyForClient();
+    if (!key) return res.status(503).json({ success: false, error: 'الإشعارات غير مهيأة على السيرفر' });
+    return res.json({ success: true, public_key: key });
+  });
+
+  router.post('/api/super-admin/push/subscribe', requireSuperAdmin, async (req, res) => {
+    try {
+      const supabase = getDbClient();
+      if (!supabase) return res.status(500).json({ success: false, error: 'قاعدة البيانات غير متصلة' });
+      const admin = (req as any).superAdmin;
+      const sub = req.body?.subscription || req.body;
+      const endpoint = String(sub?.endpoint || '');
+      const p256dh = String(sub?.keys?.p256dh || '');
+      const auth = String(sub?.keys?.auth || '');
+      if (!endpoint || !p256dh || !auth) {
+        return res.status(400).json({ success: false, error: 'بيانات الاشتراك غير مكتملة' });
+      }
+      const { error } = await supabase.from('super_admin_push_subscriptions').upsert(
+        [{
+          admin_id: admin?.id || null,
+          endpoint,
+          p256dh,
+          auth,
+          user_agent: String(req.headers['user-agent'] || '').slice(0, 300),
+          last_seen_at: new Date().toISOString(),
+        }],
+        { onConflict: 'endpoint' }
+      );
+      if (error) return res.status(500).json({ success: false, error: error.message });
+      return res.json({ success: true });
+    } catch (e: any) {
+      return res.status(500).json({ success: false, error: e?.message || 'حدث خطأ' });
+    }
+  });
+
+  router.post('/api/super-admin/push/unsubscribe', requireSuperAdmin, async (req, res) => {
+    try {
+      const supabase = getDbClient();
+      if (!supabase) return res.status(500).json({ success: false, error: 'قاعدة البيانات غير متصلة' });
+      const endpoint = String(req.body?.endpoint || '');
+      if (!endpoint) return res.status(400).json({ success: false, error: 'endpoint مطلوب' });
+      await supabase.from('super_admin_push_subscriptions').delete().eq('endpoint', endpoint);
+      return res.json({ success: true });
+    } catch (e: any) {
+      return res.status(500).json({ success: false, error: e?.message || 'حدث خطأ' });
+    }
+  });
 
   // ==========================================================================
   // MANUAL PAYMENT REQUESTS (Rabeea, 2026-12-30)

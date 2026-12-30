@@ -21,6 +21,7 @@ import {
 } from 'lucide-react';
 import { useSuperAdmin } from '../../contexts/SuperAdminContext';
 import { DelixaLogo } from '../common/DelixaLogo';
+import { AdminPwaBar } from './AdminPwaBar';
 import { GlobalSearchModal } from './GlobalSearchModal';
 import { safeFetchJson } from '../../utils/apiClient';
 
@@ -373,6 +374,7 @@ export const SuperAdminLayout: React.FC<SuperAdminLayoutProps> = ({
         {/* Content Area */}
         <main id="super-admin-main-content" className="flex-1 overflow-y-auto bg-slate-50 p-4 lg:p-8">
           <div className="max-w-7xl mx-auto space-y-6">
+            <AdminPwaBar />
             {children}
           </div>
         </main>
