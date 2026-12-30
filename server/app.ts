@@ -422,9 +422,23 @@ const requirePermission = (permission: string) => {
     const companyShort = String(courier.company_id || '').replace(/[^a-z0-9]/gi, '').slice(0, 8).toLowerCase();
     const email = `${String(courier.employee_id || courier.id).toLowerCase()}.${companyShort}@courier.delixa.app`;
 
+    // Newer Supabase versions return the token inside action_link instead of
+    // properties.hashed_token, so accept both shapes.
+    const extractToken = (data: any): string | null => {
+      const hashed = data?.properties?.hashed_token;
+      if (hashed) return hashed;
+      try {
+        const action = data?.action_link || data?.properties?.action_link;
+        if (!action) return null;
+        return new URL(action).searchParams.get('token');
+      } catch {
+        return null;
+      }
+    };
+
     let authUserId: string | null = null;
     let link = await admin.auth.admin.generateLink({ type: 'magiclink', email });
-    if (link.error || !link.data?.properties?.hashed_token) {
+    if (link.error || !extractToken(link.data)) {
       const created = await admin.auth.admin.createUser({
         email,
         email_confirm: true,
@@ -438,9 +452,9 @@ const requirePermission = (permission: string) => {
       authUserId = created.data?.user?.id || null;
       link = await admin.auth.admin.generateLink({ type: 'magiclink', email });
     } else {
-      authUserId = link.data?.user?.id || null;
+      authUserId = (link.data as any)?.user?.id || null;
     }
-    const tokenHash = link.data?.properties?.hashed_token;
+    const tokenHash = extractToken(link.data);
     if (!tokenHash) return null;
 
     const verified = await anon.auth.verifyOtp({ type: 'magiclink', token_hash: tokenHash });
