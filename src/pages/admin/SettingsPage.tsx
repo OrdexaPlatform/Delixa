@@ -50,6 +50,8 @@ export const SettingsPage: React.FC = () => {
   const [email, setEmail] = useState(session?.company.email || '');
   const [address, setAddress] = useState(session?.company.address || '');
   const [logoUrl, setLogoUrl] = useState(session?.company.logo_url || '');
+  const [coverUrl, setCoverUrl] = useState((session?.company as any)?.cover_url || '');
+  const [uploadingKind, setUploadingKind] = useState<'logo' | 'cover' | null>(null);
   const [savingCompany, setSavingCompany] = useState(false);
 
   // Shipping Pricing state
@@ -81,6 +83,7 @@ export const SettingsPage: React.FC = () => {
       setEmail(session.company.email || '');
       setAddress(session.company.address || '');
       setLogoUrl(session.company.logo_url || '');
+      setCoverUrl((session.company as any)?.cover_url || '');
       setAdminName(session.profile.full_name || '');
       setAdminPhone(session.profile.phone || '');
 
@@ -151,6 +154,7 @@ export const SettingsPage: React.FC = () => {
       email: email.trim(),
       address: address.trim(),
       logo_url: logoUrl.trim(),
+      cover_url: coverUrl.trim(),
     });
     setSavingCompany(false);
 
@@ -518,6 +522,43 @@ CREATE POLICY "Strict Tenant Isolation for Returns"
     { id: 'database', label: 'قاعدة البيانات و RLS', icon: Database },
   ];
 
+  const uploadCompanyImage = async (kind: 'logo' | 'cover', file: File) => {
+    if (!file.type.startsWith('image/')) {
+      showToast('error', 'ملف غير مدعوم', 'اختر صورة PNG أو JPG');
+      return;
+    }
+    if (file.size > 4 * 1024 * 1024) {
+      showToast('error', 'الصورة كبيرة', 'الحد الأقصى ٤ ميجابايت');
+      return;
+    }
+    setUploadingKind(kind);
+    try {
+      const dataUrl: string = await new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => resolve(String(reader.result || ''));
+        reader.onerror = () => reject(new Error('تعذر قراءة الصورة'));
+        reader.readAsDataURL(file);
+      });
+      const res = await fetch('/api/company/upload-asset', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ kind, image: dataUrl }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok || !data?.success || !data?.url) {
+        showToast('error', 'تعذر رفع الصورة', data?.error || 'جرب تاني');
+        return;
+      }
+      if (kind === 'logo') setLogoUrl(data.url);
+      else setCoverUrl(data.url);
+      showToast('success', 'تم رفع الصورة', kind === 'logo' ? 'شعار الشركة اتحدث' : 'صورة الشركة اتحدثت');
+    } catch (e: any) {
+      showToast('error', 'تعذر رفع الصورة', e?.message || 'جرب تاني');
+    } finally {
+      setUploadingKind(null);
+    }
+  };
+
   return (
     <div className="space-y-6 pb-12">
       
@@ -695,19 +736,45 @@ CREATE POLICY "Strict Tenant Isolation for Returns"
               </div>
             </div>
 
-            {/* Logo URL */}
-            <div>
-              <label className="block text-slate-700 font-bold mb-1">
-                رابط شعار الشركة (Logo URL)
-              </label>
-              <input
-                type="url"
-                id="company-logo"
-                value={logoUrl}
-                onChange={e => setLogoUrl(e.target.value)}
-                placeholder="https://example.com/logo.png"
-                className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500 font-mono text-xs"
-              />
+            {/* Logo + cover image uploaded from the device */}
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              {([
+                { kind: 'logo' as const, label: 'شعار الشركة', value: logoUrl, hint: 'يظهر في التقارير والفواتير' },
+                { kind: 'cover' as const, label: 'صورة الشركة', value: coverUrl, hint: 'تظهر في رأس صفحة الشركة' },
+              ]).map((item) => (
+                <div key={item.kind}>
+                  <label className="block text-slate-700 font-bold mb-1">{item.label}</label>
+                  <div className="flex items-center gap-3">
+                    <div className="w-16 h-16 rounded-xl border border-slate-200 bg-slate-50 overflow-hidden flex items-center justify-center shrink-0">
+                      {item.value ? (
+                        <img src={item.value} alt={item.label} className="w-full h-full object-cover" />
+                      ) : (
+                        <span className="text-[10px] text-slate-400 text-center px-1">مفيش صورة</span>
+                      )}
+                    </div>
+                    <div className="flex-1 min-w-0">
+                      <label
+                        htmlFor={`company-${item.kind}-upload`}
+                        className="inline-flex items-center justify-center gap-2 h-11 px-4 rounded-xl border border-slate-200 bg-white text-xs font-bold text-slate-700 cursor-pointer hover:bg-slate-50"
+                      >
+                        {uploadingKind === item.kind ? 'جاري الرفع...' : 'اختر صورة من الجهاز'}
+                      </label>
+                      <input
+                        id={`company-${item.kind}-upload`}
+                        type="file"
+                        accept="image/png,image/jpeg,image/webp"
+                        className="hidden"
+                        onChange={(e) => {
+                          const file = e.target.files?.[0];
+                          if (file) uploadCompanyImage(item.kind, file);
+                          e.target.value = '';
+                        }}
+                      />
+                      <p className="text-[10.5px] text-slate-400 mt-1">{item.hint} · PNG أو JPG حتى ٤ ميجا</p>
+                    </div>
+                  </div>
+                </div>
+              ))}
             </div>
 
             {/* Save Button */}

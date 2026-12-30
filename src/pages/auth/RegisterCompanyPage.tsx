@@ -112,7 +112,9 @@ export const RegisterCompanyPage: React.FC<RegisterCompanyPageProps> = ({ naviga
         navigate('/login?registered=true');
       } else {
         showToast('success', isRTL ? 'تم إنشاء حساب الشركة بنجاح!' : 'Company registered successfully!', isRTL ? `مرحباً بك في لوحة تحكم ${companyName}` : 'Welcome to your new workspace');
-        navigate('/dashboard');
+        // A brand-new company lands on the plan picker, not on a dashboard it
+        // cannot use yet (Rabeea, 2026-12-30: nobody could find how to subscribe).
+        navigate('/subscription');
       }
     } else {
       setError(result.error || (isRTL ? 'حدث خطأ أثناء إنشاء الحساب' : 'Failed to register company'));

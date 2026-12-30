@@ -520,6 +520,78 @@ const requirePermission = (permission: string) => {
     }
   });
 
+  // Company logo / cover image uploaded straight from the phone (Rabeea,
+  // 2026-12-30): the settings form used to accept a URL only, which nobody can
+  // fill from a phone. The image arrives as a data URL and is stored in the
+  // company-assets bucket; the public URL is what gets saved on the company.
+  app.post('/api/company/upload-asset', async (req, res) => {
+    try {
+      const authHeader = req.headers.authorization;
+      const token = authHeader?.startsWith('Bearer ') ? authHeader.substring(7) : null;
+      if (!token || !supabaseUrl || !supabaseAnonKey) {
+        return res.status(401).json({ success: false, error: 'غير مصرح' });
+      }
+      const callerClient = createClient(supabaseUrl, supabaseAnonKey, {
+        auth: { persistSession: false, autoRefreshToken: false },
+      });
+      const { data: userData } = await callerClient.auth.getUser(token);
+      if (!userData?.user) return res.status(401).json({ success: false, error: 'جلسة منتهية' });
+
+      const db = createClient(supabaseUrl, supabaseServiceKey || supabaseAnonKey, {
+        auth: { persistSession: false, autoRefreshToken: false },
+      });
+      const { data: profile } = await db
+        .from('profiles')
+        .select('id, company_id, role')
+        .eq('auth_user_id', userData.user.id)
+        .maybeSingle();
+      if (!profile?.company_id) {
+        return res.status(403).json({ success: false, error: 'الحساب غير مرتبط بشركة' });
+      }
+
+      const kind = String(req.body?.kind || 'logo');
+      if (!['logo', 'cover'].includes(kind)) {
+        return res.status(400).json({ success: false, error: 'نوع الصورة غير معروف' });
+      }
+      const image = String(req.body?.image || '');
+      const match = /^data:image\/(png|jpe?g|webp);base64,([A-Za-z0-9+/=\s]+)$/.exec(image);
+      if (!match) {
+        return res.status(400).json({ success: false, error: 'اختر صورة PNG أو JPG' });
+      }
+      const buffer = Buffer.from(match[2].replace(/\s/g, ''), 'base64');
+      if (buffer.length < 512) {
+        return res.status(400).json({ success: false, error: 'الصورة صغيرة جدًا، جرب صورة أوضح' });
+      }
+      if (buffer.length > 4 * 1024 * 1024) {
+        return res.status(413).json({ success: false, error: 'حجم الصورة أكبر من ٤ ميجابايت' });
+      }
+
+      const ext = match[1] === 'jpeg' ? 'jpg' : match[1];
+      const path = `${profile.company_id}/${kind}-${Date.now()}.${ext}`;
+      const { error: uploadError } = await db.storage
+        .from('company-assets')
+        .upload(path, buffer, { contentType: `image/${match[1] === 'jpg' ? 'jpeg' : match[1]}`, upsert: true });
+      if (uploadError) {
+        console.error('[API] company asset upload failed:', uploadError.message);
+        return res.status(500).json({ success: false, error: 'تعذر رفع الصورة، جرب تاني' });
+      }
+      const { data: pub } = db.storage.from('company-assets').getPublicUrl(path);
+      const column = kind === 'logo' ? 'logo_url' : 'cover_url';
+      const { error: saveError } = await db
+        .from('companies')
+        .update({ [column]: pub?.publicUrl || null })
+        .eq('id', profile.company_id);
+      if (saveError) {
+        console.warn('[API] company asset save failed:', saveError.message);
+        return res.json({ success: true, url: pub?.publicUrl || null, saved: false });
+      }
+      return res.json({ success: true, url: pub?.publicUrl || null, saved: true });
+    } catch (e: any) {
+      console.error('[API] upload-asset failed:', e?.message || e);
+      return res.status(500).json({ success: false, error: 'حدث خطأ داخلي' });
+    }
+  });
+
   app.post('/api/company/payment-request', async (req, res) => {
     try {
       const authHeader = req.headers.authorization;
