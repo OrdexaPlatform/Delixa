@@ -77,8 +77,13 @@ const requirePermission = (permission: string) => {
         return res.status(401).json({ success: false, error: 'جلسة منتهية' });
       }
 
-      // We need to fetch the profile
-      const { data: profile } = await callerClient.from('profiles').select('*').eq('auth_user_id', userData.user.id).single();
+      // Read the profile with the service role: the token is already verified
+      // above, and the caller client would run the query as anon, which the
+      // tenant-isolation policies no longer allow.
+      const profileClient = createClient(supabaseUrl, supabaseServiceKey || supabaseAnonKey, {
+        auth: { persistSession: false, autoRefreshToken: false },
+      });
+      const { data: profile } = await profileClient.from('profiles').select('*').eq('auth_user_id', userData.user.id).maybeSingle();
       
       if (!profile) {
          return res.status(401).json({ success: false, error: 'حساب غير صالح' });
