@@ -325,3 +325,21 @@
 /* flatten the legacy Tailwind cards inside the new shell */
 .dxa .shadow,.dxa .shadow-sm,.dxa .shadow-xs,.dxa .shadow-md,.dxa .shadow-lg{box-shadow:none!important}
 .dxa .rounded-2xl{border-radius:11px!important}
+
+/* Rabeea (308676447): buttons must be clear and sized like mainstream apps,
+   across the whole platform — bigger hit areas, real padding, readable labels. */
+.dxa .btn{height:40px;padding:0 16px;border-radius:9px;font-size:13px;gap:8px}
+.dxa .btn svg{width:15px;height:15px}
+.dxa .icon-btn{width:38px;height:38px;border-radius:9px}
+.dxa .icon-btn svg{width:16px;height:16px}
+.dxa .content button{min-height:40px;padding-inline:14px;font-size:12.5px;border-radius:9px}
+.dxa .content button.icon-btn,.dxa .content button[aria-label]{min-height:38px;padding-inline:0}
+.dxa .content a[role="button"]{min-height:40px;padding-inline:14px}
+@media(max-width:760px){
+  .dxa .btn{height:44px;padding:0 18px;font-size:13.5px}
+  .dxa .icon-btn{width:42px;height:42px}
+  .dxa .content button{min-height:44px;padding-inline:16px;font-size:13px}
+  .dxa .content button[aria-label]{min-height:42px;padding-inline:0}
+  .dxa .seg span{padding:8px 13px;font-size:12.5px}
+  .dxa .mtabs button{min-height:56px}
+}
