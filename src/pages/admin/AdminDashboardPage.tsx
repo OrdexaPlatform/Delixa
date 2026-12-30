@@ -273,7 +273,7 @@ export const AdminDashboardPage: React.FC<AdminDashboardPageProps> = ({ navigate
         {recentOrders.slice(0, 4).map((o: any) => (
           <div className="it" key={o.id}>
             <div className="sq">{(o.merchant_name || o.customer_name || 'ش').slice(0, 2)}</div>
-            <div style={{ minWidth: 0 }}>
+            <div style={{ minWidth: 0, flex: "1 1 auto", overflow: "hidden" }}>
               <b>{o.merchant_name || o.customer_name || 'شحنة'} · #{String(o.order_number || o.id).slice(0, 6)}</b>
               <s className="num">{o.customer_phone || ''} · {o.courier_name || 'بدون مندوب'}</s>
             </div>
