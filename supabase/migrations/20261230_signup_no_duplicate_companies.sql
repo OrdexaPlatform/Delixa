@@ -69,14 +69,18 @@ BEGIN
     )
     RETURNING id INTO new_company_id;
   ELSE
-    -- No company name and no existing company: leave the user without a company
-    -- instead of creating a junk row. The registration screen creates it.
-    INSERT INTO public.profiles (auth_user_id, company_id, full_name, phone, role)
-    VALUES (new.id, NULL, user_full_name, user_phone, 'admin')
-    ON CONFLICT (auth_user_id) DO UPDATE
-    SET full_name = EXCLUDED.full_name,
-        phone = EXCLUDED.phone;
-    RETURN new;
+    -- No company name and no existing company (an API-created user, a magic
+    -- link, a retry): name the row after the email instead of inventing
+    -- "شركة شحن جديدة". One company per email, always identifiable.
+    INSERT INTO public.companies (name, phone, email, address, delivery_slots)
+    VALUES (
+      COALESCE(split_part(COALESCE(new.email, ''), '@', 1), 'حساب جديد'),
+      user_phone,
+      COALESCE(new.email, user_phone || '@delixa.eg'),
+      user_address,
+      '[{"id":"slot-1","name":"الفترة الصباحية (Morning)","from_time":"10:00","to_time":"14:00","is_active":true},{"id":"slot-2","name":"الفترة المسائية (Evening)","from_time":"17:00","to_time":"21:00","is_active":true}]'::jsonb
+    )
+    RETURNING id INTO new_company_id;
   END IF;
 
   INSERT INTO public.profiles (auth_user_id, company_id, full_name, phone, role)
