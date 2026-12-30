@@ -343,3 +343,16 @@
   .dxa .seg span{padding:8px 13px;font-size:12.5px}
   .dxa .mtabs button{min-height:56px}
 }
+
+/* Legacy inner pages inside the new shell: one type scale and one field size,
+   so every screen reads the same (Rabeea: the whole site, not one page). */
+.dxa .content h1{font-size:var(--fs-h1);font-weight:var(--fw-bold);letter-spacing:-.2px;line-height:var(--lh-heading)}
+.dxa .content h2{font-size:var(--fs-card-title);font-weight:var(--fw-semibold);letter-spacing:-.1px}
+.dxa .content input:not([type="checkbox"]):not([type="radio"]):not([type="file"]),
+.dxa .content select,
+.dxa .content textarea{min-height:40px;border-radius:9px;font-size:13px}
+@media(max-width:760px){
+  .dxa .content h1{font-size:var(--fs-h1-m)}
+  .dxa .content input:not([type="checkbox"]):not([type="radio"]):not([type="file"]),
+  .dxa .content select{min-height:44px;font-size:13.5px}
+}
