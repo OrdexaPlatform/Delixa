@@ -17,6 +17,11 @@ export const AdminRouteGuard: React.FC<AdminRouteGuardProps> = ({ children, navi
     const status = activeAdmin?.company?.status;
     return status === 'suspended' || status === 'disabled';
   });
+  // The session's company row is a snapshot from login, so the expiry is
+  // re-checked against the server below; this is only the first guess.
+  const [subscriptionExpired, setSubscriptionExpired] = useState<boolean>(() =>
+    isCompanySubscriptionActive(activeAdmin?.company).isExpired
+  );
 
   // Verify real-time status from backend if session exists
   useEffect(() => {
@@ -27,8 +32,18 @@ export const AdminRouteGuard: React.FC<AdminRouteGuardProps> = ({ children, navi
         },
       })
         .then(({ ok, data }) => {
-          if (ok && data?.success && data?.isSuspended !== undefined) {
-            setIsSuspended(Boolean(data.isSuspended));
+          if (ok && data?.success) {
+            if (data?.isSuspended !== undefined) setIsSuspended(Boolean(data.isSuspended));
+            const serverCompany = data?.company;
+            if (serverCompany) {
+              const status = serverCompany.status;
+              if (status === 'suspended' || status === 'disabled') {
+                setIsSuspended(true);
+              }
+              const end = serverCompany.subscription_end_date ? new Date(serverCompany.subscription_end_date) : null;
+              if (end) end.setHours(23, 59, 59, 999);
+              setSubscriptionExpired(status === 'expired' || Boolean(end && end.getTime() < Date.now()));
+            }
           }
         })
         .catch(() => {});
@@ -113,8 +128,7 @@ export const AdminRouteGuard: React.FC<AdminRouteGuardProps> = ({ children, navi
 
   // Free trial or paid period ended: the owner picks a plan (and the platform
   // keeps working for up to one month while the payment is confirmed).
-  const subscription = isCompanySubscriptionActive(activeAdmin?.company);
-  if (subscription.isExpired) {
+  if (subscriptionExpired) {
     return <SubscriptionPlansPage navigate={navigate} />;
   }
 
