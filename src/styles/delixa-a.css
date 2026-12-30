@@ -100,9 +100,8 @@
 }
 
 
-@media (min-width: 1024px){
 .dxa, .dxa *{box-sizing:border-box;margin:0;padding:0}
-.dxa{font-family:'Noto Sans Arabic',system-ui,sans-serif;background:#F6F7F9;color:#101828;font-size:14px;line-height:1.55;-webkit-font-smoothing:antialiased}
+.dxa{font-family:'Noto Sans Arabic',system-ui,sans-serif;background:#F6F7F9;color:#101828;font-size:14px;line-height:1.55;-webkit-font-smoothing:antialiased;font-feature-settings:"ss01"}
 .dxa{--bg:#F6F7F9; --surface:#FFFFFF; --line:#E6E8EE; --line-2:#EFF1F5;
   --text:#101828; --text-2:#475467; --muted:#8A93A3;
   --accent:#2A5BD7; --accent-soft:#EDF2FE;
@@ -197,11 +196,8 @@
 .dxa .pill.p-info{color:var(--accent);background:var(--accent-soft)}
 .dxa .muted{color:var(--muted)}
 .dxa .tfoot{display:flex;align-items:center;justify-content:space-between;padding:9px 16px;border-top:1px solid var(--line-2);font-size:11.5px;color:var(--muted);margin-top:auto}
-}
 
 @media (max-width: 1023px){
-.dxa, .dxa *{box-sizing:border-box;margin:0;padding:0}
-.dxa{font-family:'Noto Sans Arabic',system-ui,sans-serif;background:#F6F7F9;color:#101828;font-size:14px;line-height:1.5;-webkit-font-smoothing:antialiased}
 .dxa{--bg:#F6F7F9; --surface:#FFFFFF; --line:#E6E8EE; --line-2:#EFF1F5;
   --text:#101828; --text-2:#475467; --muted:#8A93A3;
   --accent:#2A5BD7; --accent-soft:#EDF2FE;
@@ -256,17 +252,15 @@
 .dxa .m-content>*{flex:0 0 auto}
 }
 
-/* Responsive shells: the phone layout is its own tree, not a shrunk desktop */
+/* Responsive shells: phone chrome below 1024px */
+.dxa .mtabs{display:none}
 @media (min-width: 1024px){
   .dxa .dxa-m-only{display:none !important}
+  .dxa .app{height:100vh;height:100dvh}
+  .dxa .content{overflow:auto}
 }
 @media (max-width: 1023px){
   .dxa .dxa-d-only{display:none !important}
-}
-
-/* Shell: one tree, desktop chrome above 1024px and phone chrome below it */
-.dxa .mtabs{display:none}
-@media (max-width: 1023px){
   .dxa .app{display:flex;flex-direction:column;height:auto;min-height:100vh}
   .dxa .sidebar{display:none}
   .dxa .main{overflow:visible}
@@ -289,7 +283,6 @@
   .dxa .kpi-f{font-size:9.5px;margin-top:2px}
   .dxa .delta{font-size:9.5px;padding:0 4px;border-radius:4px}
   .dxa .mid{grid-template-columns:1fr;gap:11px}
-  .dxa .card{border-radius:11px}
   .dxa .card-t{font-size:12.5px}
   .dxa .card-s{font-size:10.5px}
   .dxa .table-card{overflow:visible}
@@ -299,16 +292,10 @@
     background:#fff;border-top:1px solid var(--line);
     padding-bottom:env(safe-area-inset-bottom);
   }
-  .dxa .mtabs a,.dxa .mtabs button{
+  .dxa .mtabs button{
     display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;
-    font-size:9px;font-weight:500;color:var(--muted);text-decoration:none;background:none;border:0;
+    font-size:9px;font-weight:500;color:var(--muted);text-decoration:none;background:none;border:0;font-family:inherit;
   }
   .dxa .mtabs .on{color:var(--accent);font-weight:700}
   .dxa .mtabs svg{width:18px;height:18px;stroke:currentColor;fill:none;stroke-width:1.5}
-}
-
-/* Real app shell fills the viewport instead of the 900px design frame */
-@media (min-width: 1024px){
-  .dxa .app{height:100vh;height:100dvh}
-  .dxa .content{overflow:auto}
 }
