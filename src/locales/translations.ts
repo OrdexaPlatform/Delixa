@@ -208,10 +208,10 @@ export const translations = {
     otherReason: 'توضيح سبب الإرجاع',
     returnNotes: 'ملاحظات الإرجاع الداخلية',
     returnStatus: 'حالة الإرجاع',
-    statusReturnCreated: 'تم الإنشاء (Created)',
-    statusReturnWithCourier: 'مع المندوب (With Courier)',
-    statusReturnReturned: 'تم الإرجاع للمتجر (Returned)',
-    statusReturnCancelled: 'ملغي (Cancelled)',
+    statusReturnCreated: 'تم الإنشاء',
+    statusReturnWithCourier: 'مع المندوب',
+    statusReturnReturned: 'تم الإرجاع للمتجر',
+    statusReturnCancelled: 'ملغي',
     assignedReturnCourier: 'مندوب استلام المرتجع',
     unassignedReturnCourier: 'لم يتم تعيين مندوب',
     startReturnAction: 'استلام المرتجع وبدء النقل',
@@ -250,12 +250,12 @@ export const translations = {
     noEventsYet: 'لا توجد حركات مسجلة حتى الآن.',
 
     // Status Names
-    statusPending: 'معلق (Pending)',
-    statusAssigned: 'معين للمندوب (Assigned)',
-    statusOutForDelivery: 'خرج للتوصيل (Out for Delivery)',
-    statusDelivered: 'تم التسليم بنجاح (Delivered)',
-    statusFailed: 'تعذر التسليم (Failed)',
-    statusCancelled: 'ملغي (Cancelled)',
+    statusPending: 'جديدة',
+    statusAssigned: 'مُسندة',
+    statusOutForDelivery: 'في الطريق',
+    statusDelivered: 'تم التسليم',
+    statusFailed: 'متعثرة',
+    statusCancelled: 'ملغاة',
 
     // Courier Workflow & Actions
     startDelivery: 'بدء التوصيل',

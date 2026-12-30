@@ -407,8 +407,8 @@ export const AdminDashboardPage: React.FC<AdminDashboardPageProps> = ({ navigate
               </button>
             </div>
           ) : (
-            <div className="overflow-x-auto">
-              <table className="w-full text-start text-xs">
+            <div className="overflow-x-auto -mx-1 px-1">
+              <table className="w-full min-w-[440px] text-start text-xs">
                 <thead>
                   <tr className="border-b border-slate-100 text-slate-400 text-[11px] font-bold">
                     <th className="pb-3 text-start">المندوب</th>
@@ -557,13 +557,13 @@ export const AdminDashboardPage: React.FC<AdminDashboardPageProps> = ({ navigate
               </button>
             </div>
           ) : (
-            <div className="overflow-x-auto">
-              <table className="w-full text-start text-xs">
+            <div className="overflow-x-auto -mx-1 px-1">
+              <table className="w-full min-w-[440px] text-start text-xs">
                 <thead>
                   <tr className="border-b border-slate-100 text-slate-400 text-[11px] font-bold">
                     <th className="pb-3 text-start">{t.orderNumber}</th>
                     <th className="pb-3 text-start">{t.customerName}</th>
-                    <th className="pb-3 text-start">{t.assignedCourier}</th>
+                    <th className="pb-3 text-start hidden xl:table-cell">{t.assignedCourier}</th>
                     <th className="pb-3 text-start">{t.codAmount}</th>
                     <th className="pb-3 text-start">{t.orderStatus}</th>
                   </tr>
@@ -580,7 +580,7 @@ export const AdminDashboardPage: React.FC<AdminDashboardPageProps> = ({ navigate
                           <div>{order.customer_name}</div>
                           <span className="text-[10px] text-slate-400 font-mono">{order.customer_phone}</span>
                         </td>
-                        <td className="py-3 text-slate-600">
+                        <td className="py-3 text-slate-600 hidden xl:table-cell">
                           {assigned ? (
                             <span className="inline-flex items-center gap-1 font-medium text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded">
                               <Truck className="w-3 h-3" />
@@ -609,15 +609,7 @@ export const AdminDashboardPage: React.FC<AdminDashboardPageProps> = ({ navigate
                                 : 'bg-amber-100 text-amber-800'
                             }`}
                           >
-                            {order.status === 'delivered'
-                              ? t.statusDelivered
-                              : order.status === 'out_for_delivery'
-                              ? t.statusOutForDelivery
-                              : order.status === 'failed'
-                              ? t.statusFailed
-                              : order.status === 'assigned'
-                              ? t.statusAssigned
-                              : t.statusPending}
+                            {orderStatusLabel(order.status)}
                           </span>
                         </td>
                       </tr>
