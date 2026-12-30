@@ -525,7 +525,9 @@ const requirePermission = (permission: string) => {
         console.warn('[API] courier session minting failed:', sessionErr?.message || sessionErr);
       }
 
-      const { password_hash, password, ...safeCourier } = courier;
+      const safeCourier: any = { ...courier };
+      delete safeCourier.password_hash;
+      delete safeCourier.password;
       return res.json({ success: true, courier: safeCourier, company, session });
     } catch (e: any) {
       console.error('[API] courier login failed:', e?.message || e);
