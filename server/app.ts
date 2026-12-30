@@ -3,7 +3,7 @@ import crypto from 'crypto';
 import { createClient, SupabaseClient } from '@supabase/supabase-js';
 import dotenv from 'dotenv';
 import { setupSuperAdminRoutes } from './superAdminRoutes';
-import { hashPassword } from './crypto';
+import { hashPassword, verifyCourierPassword, normalizeEmployeeId } from './crypto';
 import { sendPushForNotification, pushServiceStatus } from './push';
 
 dotenv.config();
@@ -383,6 +383,156 @@ const requirePermission = (permission: string) => {
   });
 
   
+  // ============================================================================
+  // COURIER LOGIN (server verified)
+  // Couriers sign in with an employee code + password. The lookup, the password
+  // check and the company resolution all happen here with the service role, so
+  // the couriers table is never readable by an anonymous browser. On success we
+  // hand back a real Supabase session for that courier, so every later read is
+  // scoped by RLS to their own company and their own shipments.
+  // ============================================================================
+  const courierLoginAttempts = new Map<string, { count: number; first: number }>();
+  const COURIER_LOGIN_WINDOW_MS = 10 * 60 * 1000;
+  const COURIER_LOGIN_MAX = 12;
+
+  function courierRateLimited(key: string): boolean {
+    const now = Date.now();
+    const entry = courierLoginAttempts.get(key);
+    if (!entry || now - entry.first > COURIER_LOGIN_WINDOW_MS) {
+      courierLoginAttempts.set(key, { count: 1, first: now });
+      return false;
+    }
+    entry.count += 1;
+    return entry.count > COURIER_LOGIN_MAX;
+  }
+
+  async function ensureCourierAuthSession(courier: any, company: any) {
+    if (!supabaseUrl || !supabaseServiceKey) return null;
+    const admin = createClient(supabaseUrl, supabaseServiceKey, {
+      auth: { persistSession: false, autoRefreshToken: false },
+    });
+    const anon = createClient(supabaseUrl, supabaseAnonKey, {
+      auth: { persistSession: false, autoRefreshToken: false },
+    });
+    const companyShort = String(courier.company_id || '').replace(/[^a-z0-9]/gi, '').slice(0, 8).toLowerCase();
+    const email = `${String(courier.employee_id || courier.id).toLowerCase()}.${companyShort}@courier.delixa.app`;
+
+    let authUserId: string | null = null;
+    let link = await admin.auth.admin.generateLink({ type: 'magiclink', email });
+    if (link.error || !link.data?.properties?.hashed_token) {
+      const created = await admin.auth.admin.createUser({
+        email,
+        email_confirm: true,
+        user_metadata: {
+          role: 'courier',
+          company_id: courier.company_id,
+          full_name: courier.full_name,
+          phone: courier.phone,
+        },
+      });
+      authUserId = created.data?.user?.id || null;
+      link = await admin.auth.admin.generateLink({ type: 'magiclink', email });
+    } else {
+      authUserId = link.data?.user?.id || null;
+    }
+    const tokenHash = link.data?.properties?.hashed_token;
+    if (!tokenHash) return null;
+
+    const verified = await anon.auth.verifyOtp({ type: 'magiclink', token_hash: tokenHash });
+    if (verified.error || !verified.data?.session) return null;
+
+    // Make sure the courier row points at this auth user's profile, so the RLS
+    // helpers (get_auth_courier_id / get_auth_company_id) resolve correctly.
+    if (!authUserId) authUserId = verified.data.user?.id || null;
+    if (authUserId) {
+      const { data: profile } = await admin
+        .from('profiles')
+        .select('id, company_id')
+        .eq('auth_user_id', authUserId)
+        .maybeSingle();
+      if (profile && (profile.company_id !== courier.company_id || courier.profile_id !== profile.id)) {
+        await admin.from('couriers').update({ profile_id: profile.id }).eq('id', courier.id);
+      }
+    }
+    return verified.data.session;
+  }
+
+  app.post('/api/courier/login', async (req, res) => {
+    try {
+      const { employee_id, password, company_id } = req.body || {};
+      if (!employee_id || !password) {
+        return res.status(400).json({ success: false, error: 'يرجى إدخال كود الموظف وكلمة المرور' });
+      }
+      if (!supabaseUrl || !supabaseServiceKey) {
+        return res.status(500).json({ success: false, error: 'server not configured' });
+      }
+      const ip = (req.headers['x-forwarded-for'] as string || '').split(',')[0].trim() || req.socket.remoteAddress || 'unknown';
+      if (courierRateLimited(`${ip}:${normalizeEmployeeId(employee_id)}`)) {
+        return res.status(429).json({ success: false, error: 'محاولات كثيرة، يرجى المحاولة بعد قليل' });
+      }
+
+      const db = createClient(supabaseUrl, supabaseServiceKey, {
+        auth: { persistSession: false, autoRefreshToken: false },
+      });
+      const clean = normalizeEmployeeId(employee_id);
+      const fetchMatches = async (value: string) => {
+        let q = db.from('couriers').select('*').ilike('employee_id', value);
+        if (company_id) q = q.eq('company_id', company_id);
+        const { data } = await q;
+        return (data || []) as any[];
+      };
+      let matches = await fetchMatches(clean);
+      if (matches.length === 0) matches = await fetchMatches(String(employee_id).trim());
+      if (matches.length === 0) {
+        return res.status(401).json({ success: false, error: 'كود الموظف غير صحيح أو غير مسجل' });
+      }
+
+      const companyIds = Array.from(new Set(matches.map((m) => m.company_id)));
+      if (!company_id && companyIds.length > 1) {
+        const { data: comps } = await db.from('companies').select('id, name').in('id', companyIds);
+        return res.status(409).json({
+          success: false,
+          needsCompany: true,
+          companies: comps || [],
+          error: 'كود الموظف مستخدم في أكثر من شركة. اختر الشركة التابع لها.',
+        });
+      }
+
+      const courier = matches[0];
+      if (courier.status !== 'active') {
+        return res.status(403).json({ success: false, error: 'حساب المندوب غير نشط، يرجى مراجعة إدارة الشركة' });
+      }
+      if (!verifyCourierPassword(password, courier.password_hash || courier.password || '', courier.employee_id)) {
+        return res.status(401).json({ success: false, error: 'كلمة المرور غير صحيحة' });
+      }
+
+      const { data: company } = await db
+        .from('companies')
+        .select('id, name, phone, logo_url, status, subscription_end_date, plan_name, is_trial, delivery_slots')
+        .eq('id', courier.company_id)
+        .maybeSingle();
+      if (!company) {
+        return res.status(404).json({ success: false, error: 'شركة الشحن التابعة للمندوب غير متوفرة' });
+      }
+      if (company.status === 'suspended' || company.status === 'disabled') {
+        return res.status(403).json({ success: false, error: 'حساب الشركة موقوف حالياً. يرجى التواصل مع إدارة DELIXA.' });
+      }
+
+      let session: any = null;
+      try {
+        session = await ensureCourierAuthSession(courier, company);
+      } catch (sessionErr: any) {
+        console.warn('[API] courier session minting failed:', sessionErr?.message || sessionErr);
+      }
+
+      const { password_hash, password, ...safeCourier } = courier;
+      return res.json({ success: true, courier: safeCourier, company, session });
+    } catch (e: any) {
+      console.error('[API] courier login failed:', e?.message || e);
+      return res.status(500).json({ success: false, error: 'حدث خطأ داخلي' });
+    }
+  });
+
   // GET /api/courier/resolve-token/:token -> Resolves a public token to an order ID for couriers
   app.get('/api/courier/resolve-token/:token', async (req, res) => {
     try {

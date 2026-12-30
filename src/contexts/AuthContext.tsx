@@ -3,6 +3,7 @@ import { AuthSession, Company, Profile, Courier, SessionMode } from '../types';
 import { db, setDatabaseSessionMode, getDatabaseSessionMode, DEMO_COMPANY_ID, demoDb } from '../lib/db';
 import { supabase, isSupabaseConfigured } from '../lib/supabase';
 import { normalizeEmployeeId } from '../lib/crypto';
+import { safeFetchJson } from '../utils/apiClient';
 
 // Separate storage keys for complete isolation between Admin and Courier
 const ADMIN_STORAGE_KEY = 'delixa_admin_session_v3';
@@ -375,55 +376,42 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
       const hasImmediateSession = Boolean(authData.session);
 
-      // Step 2: Create Company & Admin Profile in Supabase
-      try {
-        const company = await db.createCompany({
-          name: params.companyName.trim(),
-          phone: params.phone.trim(),
-          email: email,
-          address: params.address?.trim() || 'جمهورية مصر العربية',
-        });
-
-        const profile = await db.createProfile({
-          auth_user_id: authUser.id,
-          company_id: company.id,
-          full_name: params.adminFullName.trim(),
-          phone: params.phone.trim(),
-          role: 'admin',
-        });
-
-        if (hasImmediateSession) {
-          const newSession: AuthSession = {
-            mode: 'production',
-            user: {
-              id: authUser.id,
-              email: authUser.email || email,
-            },
-            profile,
-            company,
-          };
-          saveAdminStorage(newSession);
-          setAdminSession(newSession);
-          setActiveRole('admin');
-          return { success: true };
-        } else {
-          return {
-            success: true,
-            requiresEmailConfirmation: true,
-            message: 'تم إنشاء حساب الشركة بنجاح! يرجى مراجعة بريدك الإلكتروني لتأكيد الحساب ثم تسجيل الدخول.',
-          };
+      // Step 2: the database trigger (handle_new_user) has already created the
+      // company and the admin profile for this auth user. Creating them again
+      // from the browser duplicated a company (and sometimes a profile) on every
+      // signup, so the client only reads back what the trigger provisioned.
+      if (hasImmediateSession) {
+        try {
+          const { data: prof } = await supabase
+            .from('profiles')
+            .select('*')
+            .eq('auth_user_id', authUser.id)
+            .maybeSingle();
+          const { data: comp } = prof?.company_id
+            ? await supabase.from('companies').select('*').eq('id', prof.company_id).maybeSingle()
+            : { data: null } as any;
+          if (prof && comp) {
+            const newSession: AuthSession = {
+              mode: 'production',
+              user: { id: authUser.id, email: authUser.email || email },
+              profile: prof as Profile,
+              company: comp as Company,
+            };
+            saveAdminStorage(newSession);
+            setAdminSession(newSession);
+            setActiveRole('admin');
+          }
+        } catch (provisionErr) {
+          console.warn('Could not read the provisioned company/profile:', provisionErr);
         }
-      } catch (dbErr: any) {
-        console.error('Database provisioning error after auth signup:', dbErr);
-        if (hasImmediateSession) {
-          return { success: true };
-        }
-        return { 
-          success: true, 
-          requiresEmailConfirmation: true,
-          message: 'تم تسجيل الحساب في نظام المصادقة. يرجى تأكيد بريدك الإلكتروني ثم تسجيل الدخول.',
-        };
+        return { success: true };
       }
+
+      return {
+        success: true,
+        requiresEmailConfirmation: true,
+        message: 'تم إنشاء حساب الشركة بنجاح! يرجى مراجعة بريدك الإلكتروني لتأكيد الحساب ثم تسجيل الدخول.',
+      };
     } catch (err: any) {
       console.error('Company registration exception:', err);
       return { success: false, error: err.message || 'فشل تسجيل الشركة' };
@@ -570,73 +558,71 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       }
 
       const cleanEmpId = normalizeEmployeeId(employeeId);
+      const DEMO_COURIER_CODES = ['CR-101', 'CR-102', 'CR-103', 'CR101', 'CR102', 'CR103'];
 
-      // Employee codes are unique per company, not platform-wide, so the same
-      // code can exist in several companies. A real courier record always wins
-      // over the demo shortcuts, and an ambiguous code asks which company
-      // instead of silently opening someone else's company.
-      let courier: Courier | null = null;
-
-      if (isSupabaseConfigured) {
-        setDatabaseSessionMode('production');
-        const matches = await db.getCouriersByEmployeeId(cleanEmpId, companyId);
-        const companyIds = Array.from(new Set((matches || []).map((m) => m.company_id)));
-
-        if (!companyId && companyIds.length > 1) {
-          const companies = await Promise.all(
-            companyIds.map(async (id) => {
-              const comp = await db.getCompanyById(id);
-              return { id, name: comp?.name || id };
-            })
-          );
-          return {
-            success: false,
-            needsCompany: true,
-            companies,
-            error: 'كود الموظف مستخدم في أكثر من شركة. اختر الشركة التابع لها.',
-          };
-        }
-
-        courier = ((matches && matches[0]) as Courier) || null;
-      }
-
-      // Demo couriers only when no real courier owns this code.
-      if (!courier && ['CR-101', 'CR-102', 'CR-103', 'CR101', 'CR102', 'CR103'].includes(cleanEmpId)) {
+      // Demo couriers only when the platform has no backend configured.
+      if (!isSupabaseConfigured && DEMO_COURIER_CODES.includes(cleanEmpId)) {
         const demoCourier = await demoDb.getCourierByEmployeeId(cleanEmpId);
         if (demoCourier) {
           if (password) {
             const isMatch = demoDb.verifyCourierPassword(demoCourier, password);
-            if (!isMatch) {
-              return { success: false, error: 'كلمة المرور غير صحيحة' };
-            }
+            if (!isMatch) return { success: false, error: 'كلمة المرور غير صحيحة' };
           }
           return loginDemoUser('courier', cleanEmpId);
         }
-      }
-
-      if (!courier) {
-        return { success: false, error: 'كود الموظف غير صحيح أو غير مسجل' };
-      }
-
-      if (courier.status !== 'active') {
-        return { success: false, error: 'حساب المندوب غير نشط، يرجى مراجعة إدارة الشركة' };
       }
 
       if (!password) {
         return { success: false, error: 'يرجى إدخال كلمة المرور' };
       }
 
-      const isMatch = db.verifyCourierPassword(courier, password);
-      if (!isMatch) {
-        return { success: false, error: 'كلمة المرور غير صحيحة' };
+      setDatabaseSessionMode('production');
+
+      // The courier lookup and the password check happen on the server, so the
+      // couriers table (with its password hashes) is never readable by a
+      // browser without a session.
+      const { ok, status, data } = await safeFetchJson<any>('/api/courier/login', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ employee_id: cleanEmpId, password, company_id: companyId }),
+      });
+
+      if (status === 409 && data?.needsCompany) {
+        return {
+          success: false,
+          needsCompany: true,
+          companies: data.companies || [],
+          error: data?.error || 'كود الموظف مستخدم في أكثر من شركة. اختر الشركة التابع لها.',
+        };
       }
 
-      const company = await db.getCompanyById(courier.company_id);
-      if (!company) {
-        return { success: false, error: 'شركة الشحن التابع لها المندوب غير متوفرة' };
+      if (!ok || !data?.success || !data?.courier || !data?.company) {
+        if (DEMO_COURIER_CODES.includes(cleanEmpId)) {
+          const demoCourier = await demoDb.getCourierByEmployeeId(cleanEmpId);
+          if (demoCourier) {
+            const isMatch = demoDb.verifyCourierPassword(demoCourier, password);
+            if (isMatch) return loginDemoUser('courier', cleanEmpId);
+          }
+        }
+        return { success: false, error: data?.error || 'كود الموظف غير صحيح أو غير مسجل' };
       }
 
-      // Construct dedicated Courier Profile
+      // Real Supabase session for this courier: every later read is scoped by
+      // RLS to their own company and their own shipments.
+      if (data.session?.access_token) {
+        try {
+          await supabase.auth.setSession({
+            access_token: data.session.access_token,
+            refresh_token: data.session.refresh_token,
+          });
+        } catch (sessionErr) {
+          console.warn('Could not apply courier auth session:', sessionErr);
+        }
+      }
+
+      const courier = data.courier as Courier;
+      const company = data.company as Company;
+
       const courierProfile: Profile = {
         id: courier.profile_id || `prof-${courier.id}`,
         auth_user_id: courier.id,

@@ -25,20 +25,28 @@ export const CourierQRHandler: React.FC<CourierQRHandlerProps> = ({ token, navig
           return;
         }
 
-        const res = await db.getOrderByToken(token);
+        // Resolved on the server, which checks that this shipment belongs to the
+        // courier's own company and is assigned to them.
+        const { data: sess } = await supabase.auth.getSession();
+        const accessToken = sess?.session?.access_token;
+        if (!accessToken) {
+          setError('يجب تسجيل الدخول كمندوب أولاً.');
+          setLoading(false);
+          return;
+        }
+
+        const { ok, data } = await safeFetchJson<any>(
+          `/api/courier/resolve-token/${encodeURIComponent(token)}`,
+          { headers: { Authorization: `Bearer ${accessToken}` } }
+        );
 
         if (!mounted) return;
 
-        if (res && res.order) {
-          if (res.order.company_id !== courierSession.company.id || res.order.courier_id !== courierSession.courier.id) {
-             setError('هذه الشحنة ليست تابعة لك');
-             setLoading(false);
-          } else {
-             navigate(`/courier/orders/${res.order.id}`);
-          }
+        if (ok && data?.success && data?.order_id) {
+          navigate(`/courier/orders/${data.order_id}`);
         } else {
           setLoading(false);
-          setError('الشحنة غير موجودة');
+          setError(data?.error || 'هذه الشحنة ليست تابعة لك');
         }
       } catch (err) {
         if (mounted) {

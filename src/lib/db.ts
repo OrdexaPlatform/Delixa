@@ -1004,39 +1004,52 @@ const supabaseDb = {
     return data as Order;
   },
 
+  /**
+   * Public tracking lookup. Goes through the SECURITY DEFINER RPC that returns
+   * only the sanitized fields of the one shipment behind this token, so the
+   * orders table never has to be readable by an anonymous browser.
+   */
   async getOrderByToken(token: string): Promise<{ order: Order; merchant?: Merchant | null; company?: Company | null } | null> {
     if (!token || !token.trim()) return null;
     const cleanToken = token.trim();
-    let order: any = null;
+    const { data, error } = await supabase.rpc('get_public_shipment_by_token', { p_token: cleanToken });
+    if (error || !data) return null;
+    const payload: any = data;
+    if (!payload?.success || !payload?.shipment) return null;
+    const s = payload.shipment;
 
-    const { data: byToken } = await supabase
-      .from('orders')
-      .select('*')
-      .eq('confirmation_token', cleanToken)
-      .maybeSingle();
-
-    if (byToken) {
-      order = byToken;
-    } else if (/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(cleanToken)) {
-      const { data: byId } = await supabase
-        .from('orders')
-        .select('*')
-        .eq('id', cleanToken)
-        .maybeSingle();
-      if (byId) order = byId;
-    }
-
-    if (!order) return null;
-
-    const [compRes, merchRes] = await Promise.all([
-      supabase.from('companies').select('*').eq('id', order.company_id).maybeSingle(),
-      supabase.from('merchants').select('*').eq('id', order.merchant_id).maybeSingle(),
-    ]);
+    const order = {
+      id: s.id || cleanToken,
+      confirmation_token: s.token,
+      order_number: s.order_number,
+      status: s.status,
+      customer_name: s.customer_name,
+      customer_phone: s.customer_phone,
+      customer_address: s.customer_address,
+      city_area: s.city_area,
+      governorate: s.governorate,
+      customer_landmark: s.customer_landmark,
+      cod_amount: s.cod_amount,
+      delivery_date: s.delivery_date,
+      delivery_from: s.delivery_from,
+      delivery_to: s.delivery_to,
+      customer_response_status: s.customer_response_status,
+      customer_responded_at: s.customer_responded_at,
+      customer_selected_date: s.customer_selected_date,
+      customer_selected_from: s.customer_selected_from,
+      customer_selected_to: s.customer_selected_to,
+      customer_note: s.customer_note,
+      customer_cancellation_reason: s.customer_cancellation_reason,
+      created_at: s.created_at,
+      link_opened_at: s.link_opened_at,
+      last_link_opened_at: s.last_link_opened_at,
+      link_open_count: s.link_open_count,
+    } as unknown as Order;
 
     return {
-      order: order as Order,
-      company: (compRes.data || null) as Company | null,
-      merchant: (merchRes.data || null) as Merchant | null,
+      order,
+      merchant: (s.merchant || null) as Merchant | null,
+      company: (s.company || null) as Company | null,
     };
   },
 
@@ -1360,165 +1373,45 @@ const supabaseDb = {
   // CUSTOMER CONFIRMATION & SELF SERVICE
   // ==========================================
   async recordCustomerLinkOpened(token: string): Promise<void> {
-    const res = await this.getOrderByToken(token);
-    if (!res) return;
-    await this.addOrderEvent(res.order.company_id, {
-      order_id: res.order.id,
-      event_type: 'link_opened',
-      actor: 'customer',
-      actor_name: res.order.customer_name,
-      details: 'فتح العميل رابط التأكيد والتتبع من هاتفه',
-    });
+    // The public shipment RPC already records the open counter and the audit
+    // event server-side, so there is nothing to write from the browser.
+    void token;
   },
 
   async customerConfirmDelivery(token: string, note?: string): Promise<{ success: boolean; order?: Order; error?: string }> {
-    const res = await this.getOrderByToken(token);
-    if (!res) return { success: false, error: 'رابط الشحنة غير صالح' };
-    const order = res.order;
-
-    const updates = {
-      customer_response_status: 'confirmed' as CustomerResponseStatus,
-      customer_note: note?.trim() || order.customer_note || null,
-      customer_responded_at: new Date().toISOString(),
-      updated_at: new Date().toISOString(),
-    };
-
-    const { data: updated, error } = await supabase
-      .from('orders')
-      .update(updates)
-      .eq('id', order.id)
-      .select()
-      .single();
-
-    if (error || !updated) return { success: false, error: 'تعذر تأكيد الموعد' };
-
-    await this.addOrderEvent(order.company_id, {
-      order_id: order.id,
-      event_type: 'customer_confirmed',
-      actor: 'customer',
-      actor_name: order.customer_name,
-      details: `أكد العميل موعد الاستلام المجدول${note ? ` (ملاحظة: ${note})` : ''}`,
+    const { ok, data } = await safeFetchJson<any>(`/api/customer/shipment/${encodeURIComponent(token)}/confirm`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ note: note || null }),
     });
-
-    await this.addNotification(order.company_id, {
-      recipient_role: 'admin',
-      type: 'customer_confirmed',
-      title: 'تأكيد موعد استلام من العميل',
-      message: `قام العميل ${order.customer_name} بتأكيد استلام الشحنة #${order.order_number}`,
-      order_id: order.id,
-      order_number: order.order_number,
-    });
-
-    if (order.courier_id) {
-      await this.addNotification(order.company_id, {
-        recipient_role: 'courier',
-        recipient_courier_id: order.courier_id,
-        type: 'customer_confirmed',
-        title: 'تأكيد موعد استلام',
-        message: `أكد العميل ${order.customer_name} موعد الشحنة #${order.order_number}`,
-        order_id: order.id,
-        order_number: order.order_number,
-      });
+    if (ok && data?.success) {
+      return { success: true, order: (data.order || data.shipment) as Order };
     }
-
-    notifyOrderUpdated(order.id);
-    return { success: true, order: updated as Order };
+    return { success: false, error: data?.error || 'تعذر تأكيد الموعد' };
   },
 
   async customerRescheduleDelivery(token: string, newDate: string, newFrom: string, newTo: string, note?: string): Promise<{ success: boolean; order?: Order; error?: string }> {
-    const res = await this.getOrderByToken(token);
-    if (!res) return { success: false, error: 'رابط الشحنة غير صالح' };
-    const order = res.order;
-
-    const updates = {
-      delivery_date: newDate,
-      delivery_from: newFrom,
-      delivery_to: newTo,
-      customer_selected_date: newDate,
-      customer_selected_from: newFrom,
-      customer_selected_to: newTo,
-      customer_response_status: 'reschedule_requested' as CustomerResponseStatus,
-      customer_note: note?.trim() || null,
-      customer_responded_at: new Date().toISOString(),
-      updated_at: new Date().toISOString(),
-    };
-
-    const { data: updated, error } = await supabase
-      .from('orders')
-      .update(updates)
-      .eq('id', order.id)
-      .select()
-      .single();
-
-    if (error || !updated) return { success: false, error: 'تعذر تعديل موعد الاستلام' };
-
-    await this.addOrderEvent(order.company_id, {
-      order_id: order.id,
-      event_type: 'customer_rescheduled',
-      actor: 'customer',
-      actor_name: order.customer_name,
-      details: `طلب العميل تعديل الموعد إلى ${newDate} (${newFrom} - ${newTo})${note ? ` - ملاحظة: ${note}` : ''}`,
+    const { ok, data } = await safeFetchJson<any>(`/api/customer/shipment/${encodeURIComponent(token)}/reschedule`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ new_date: newDate, new_from: newFrom, new_to: newTo, note: note || null }),
     });
-
-    await this.addNotification(order.company_id, {
-      recipient_role: 'admin',
-      type: 'customer_rescheduled',
-      title: 'طلب تأجيل موعد استلام',
-      message: `طلب العميل ${order.customer_name} تأجيل الشحنة #${order.order_number} لتاريخ ${newDate}`,
-      order_id: order.id,
-      order_number: order.order_number,
-    });
-
-    notifyOrderUpdated(order.id);
-    return { success: true, order: updated as Order };
+    if (ok && data?.success) {
+      return { success: true, order: (data.order || data.shipment) as Order };
+    }
+    return { success: false, error: data?.error || 'تعذر تعديل موعد الاستلام' };
   },
 
-  async customerCancelDelivery(token: string): Promise<{ success: boolean; order?: Order; error?: string }> {
-    const res = await this.getOrderByToken(token);
-    if (!res) return { success: false, error: 'رابط الشحنة غير صالح' };
-    const order = res.order;
-
-    if (order.status === 'delivered') {
-      return { success: false, error: 'لا يمكن إلغاء شحنة تم تسليمها بالفعل' };
+  async customerCancelDelivery(token: string, reason?: string): Promise<{ success: boolean; order?: Order; error?: string }> {
+    const { ok, data } = await safeFetchJson<any>(`/api/customer/shipment/${encodeURIComponent(token)}/cancel`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ reason: reason || null }),
+    });
+    if (ok && data?.success) {
+      return { success: true, order: (data.order || data.shipment) as Order };
     }
-
-    const updates = {
-      status: 'cancelled' as OrderStatus,
-      customer_response_status: 'cancelled' as CustomerResponseStatus,
-      cancellation_source: 'customer',
-      cancellation_timestamp: new Date().toISOString(),
-      customer_responded_at: new Date().toISOString(),
-      updated_at: new Date().toISOString(),
-    };
-
-    const { data: updated, error } = await supabase
-      .from('orders')
-      .update(updates)
-      .eq('id', order.id)
-      .select()
-      .single();
-
-    if (error || !updated) return { success: false, error: 'تعذر إلغاء الشحنة' };
-
-    await this.addOrderEvent(order.company_id, {
-      order_id: order.id,
-      event_type: 'customer_cancelled',
-      actor: 'customer',
-      actor_name: order.customer_name,
-      details: 'قام العميل بإلغاء طلب الشحنة من خلال رابط التتبع',
-    });
-
-    await this.addNotification(order.company_id, {
-      recipient_role: 'admin',
-      type: 'customer_cancelled',
-      title: 'إلغاء شحنة من قبل العميل',
-      message: `قام العميل ${order.customer_name} بإلغاء الشحنة #${order.order_number}`,
-      order_id: order.id,
-      order_number: order.order_number,
-    });
-
-    notifyOrderUpdated(order.id);
-    return { success: true, order: updated as Order };
+    return { success: false, error: data?.error || 'تعذر إلغاء الشحنة' };
   },
 
   async recordWhatsAppSent(companyId: string, orderId: string, actor: 'admin' | 'courier', actorName?: string): Promise<void> {
