@@ -340,10 +340,9 @@ export const ReportsPage: React.FC = () => {
     };
   }, [filteredReturns]);
 
-  // Export CSV Handler
-  const handleExportCSV = () => {
-    let filename = `delixa_${activeTab}_report_${new Date().toISOString().split('T')[0]}.csv`;
-    let csvRows: string[][] = [];
+  // The current report as rows: one builder feeds both the CSV and the PDF.
+  const buildReportRows = (): string[][] => {
+    const csvRows: string[][] = [];
 
     if (activeTab === 'orders') {
       csvRows.push([
@@ -506,6 +505,13 @@ export const ReportsPage: React.FC = () => {
       });
     }
 
+    return csvRows;
+  };
+
+  const handleExportCSV = () => {
+    const csvRows = buildReportRows();
+    const filename = `delixa_${activeTab}_report_${new Date().toISOString().split('T')[0]}.csv`;
+
     // Convert array to CSV with BOM for Arabic support
     const csvContent =
       '\uFEFF' +
@@ -531,6 +537,69 @@ export const ReportsPage: React.FC = () => {
     URL.revokeObjectURL(url);
 
     showToast('success', isRTL ? 'تم تصدير التقرير بنجاح' : 'Report exported successfully');
+  };
+
+  // PDF export (Rabeea, 2026-12-30): the same filtered rows, laid out for A4 in
+  // Arabic RTL. The browser's print-to-PDF does the rendering, so the Arabic
+  // text keeps its shaping on every device instead of being drawn as boxes.
+  const handleExportPDF = () => {
+    const rows = buildReportRows();
+    if (rows.length < 2) {
+      showToast('warning', isRTL ? 'مفيش بيانات للتصدير' : 'Nothing to export');
+      return;
+    }
+    const [header, ...body] = rows;
+    const reportName = tabs.find((tab) => tab.id === activeTab)?.label || 'تقرير';
+    const companyName = (session?.company as any)?.name || 'شركتي';
+    const rangeLabel = startDate || endDate
+      ? `من ${startDate || 'البداية'} إلى ${endDate || 'اليوم'}`
+      : 'كل الفترات';
+    const esc = (value: any) =>
+      `${value ?? ''}`.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    const html = `<!doctype html><html dir="rtl" lang="ar"><head><meta charset="utf-8" />
+<title>${esc(reportName)} — ${esc(companyName)}</title>
+<style>
+  @page { size: A4 landscape; margin: 12mm; }
+  body { font-family: 'Noto Sans Arabic', 'Segoe UI', Tahoma, sans-serif; color: #171430; margin: 0; }
+  h1 { font-size: 17px; margin: 0 0 3px; }
+  .meta { font-size: 10.5px; color: #6B6485; margin-bottom: 10px; }
+  table { width: 100%; border-collapse: collapse; font-size: 10px; }
+  th { background: #F1EDFF; color: #4B3AA8; text-align: right; padding: 6px; border: 1px solid #E4DEF7; }
+  td { padding: 5px 6px; border: 1px solid #EEE9FA; }
+  tbody tr:nth-child(even) td { background: #FBFAFF; }
+  .foot { margin-top: 10px; font-size: 9.5px; color: #8A84A8; }
+</style></head><body>
+<h1>${esc(reportName)}</h1>
+<div class="meta">${esc(companyName)} · ${esc(rangeLabel)} · ${body.length} سجل · ${new Date().toLocaleDateString('ar-EG', { day: 'numeric', month: 'long', year: 'numeric' })}</div>
+<table><thead><tr>${header.map((cell) => `<th>${esc(cell)}</th>`).join('')}</tr></thead>
+<tbody>${body.map((row) => `<tr>${row.map((cell) => `<td>${esc(cell)}</td>`).join('')}</tr>`).join('')}</tbody></table>
+<div class="foot">DELIXA — تقرير مُصدَّر من منصة ديليكسا</div>
+<script>window.onload = function () { setTimeout(function () { window.print(); }, 300); };</script>
+</body></html>`;
+
+    const win = window.open('', '_blank');
+    if (win) {
+      win.document.open();
+      win.document.write(html);
+      win.document.close();
+      showToast('info', isRTL ? 'اختر «حفظ كملف PDF» من نافذة الطباعة' : 'Choose "Save as PDF" in the print dialog');
+      return;
+    }
+    // Popup blocked (common on phones): print from a hidden frame instead.
+    const frame = document.createElement('iframe');
+    frame.style.position = 'fixed';
+    frame.style.width = '0';
+    frame.style.height = '0';
+    frame.style.border = '0';
+    document.body.appendChild(frame);
+    const doc = frame.contentWindow?.document;
+    if (doc) {
+      doc.open();
+      doc.write(html);
+      doc.close();
+    }
+    showToast('info', isRTL ? 'اختر «حفظ كملف PDF» من نافذة الطباعة' : 'Choose "Save as PDF" in the print dialog');
+    setTimeout(() => frame.remove(), 60000);
   };
 
   const tabs: { id: ReportTab; label: string; icon: React.ElementType }[] = [
@@ -570,6 +639,15 @@ export const ReportsPage: React.FC = () => {
           >
             <Download className="w-4 h-4" />
             <span>تصدير CSV (Excel)</span>
+          </button>
+          <button
+            id="export-pdf-btn"
+            onClick={handleExportPDF}
+            className="px-4 py-2 text-xs font-bold text-white bg-[#6D4AFF] hover:brightness-110 rounded-xl shadow-sm transition-colors flex items-center gap-2 cursor-pointer"
+            title="تصدير التقرير الحالي كملف PDF بنفس الفلاتر"
+          >
+            <FileText className="w-4 h-4" />
+            <span>تصدير PDF</span>
           </button>
         </div>
       </div>

@@ -4,6 +4,7 @@ import { AlertTriangle, Phone, Mail, LogOut, ShieldAlert, Clock } from 'lucide-r
 import { safeFetchJson } from '../../utils/apiClient';
 import { supabase } from '../../lib/supabase';
 import { isCompanySubscriptionActive } from '../../lib/db';
+import { ReadOnlyLock } from '../subscription/ReadOnlyLock';
 
 interface AdminRouteGuardProps {
   children: React.ReactNode;
@@ -161,6 +162,7 @@ export const AdminRouteGuard: React.FC<AdminRouteGuardProps> = ({ children, navi
     const renewalPending = paymentPending === true;
     return (
       <>
+        <ReadOnlyLock />
         <div
           id="read-only-subscription-banner"
           dir="rtl"
