@@ -677,17 +677,15 @@ export const CollectionsPage: React.FC<CollectionsPageProps> = ({ navigate }) =>
               </select>
 
               {/* Date Filters */}
-              <input
-                type="date" lang="ar-EG"
+              <DateField
                 value={dateFrom}
-                onChange={e => setDateFrom(e.target.value)}
+                onChange={(v) => setDateFrom(v)}
                 className="py-1.5 px-2 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-700"
                 title="من تاريخ"
               />
-              <input
-                type="date" lang="ar-EG"
+              <DateField
                 value={dateTo}
-                onChange={e => setDateTo(e.target.value)}
+                onChange={(v) => setDateTo(v)}
                 className="py-1.5 px-2 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-700"
                 title="إلى تاريخ"
               />

@@ -29,6 +29,7 @@ import {
   Sparkles,
 } from 'lucide-react';
 import { orderStatusLabelAr, returnStatusLabelAr } from '../../lib/statusLabels';
+import { DateField } from '../../components/common/DateField';
 
 type ReportTab = 'orders' | 'confirmations' | 'couriers' | 'merchants' | 'returns';
 type DatePreset = 'all' | 'today' | 'yesterday' | 'last7days' | 'thisMonth' | 'custom';
@@ -612,30 +613,28 @@ export const ReportsPage: React.FC = () => {
           {/* Start Date */}
           <div>
             <label className="block text-[11px] font-bold text-slate-600 mb-1">من تاريخ</label>
-            <input
-              type="date" lang="ar-EG"
+            <DateField
               id="report-start-date"
               value={startDate}
-              onChange={e => {
-                setStartDate(e.target.value);
+              onChange={(v) => {
+                setStartDate(v);
                 setDatePreset('custom');
               }}
-              className="w-full px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500 font-mono text-xs"
+              className="w-full px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500 text-xs"
             />
           </div>
 
           {/* End Date */}
           <div>
             <label className="block text-[11px] font-bold text-slate-600 mb-1">إلى تاريخ</label>
-            <input
-              type="date" lang="ar-EG"
+            <DateField
               id="report-end-date"
               value={endDate}
-              onChange={e => {
-                setEndDate(e.target.value);
+              onChange={(v) => {
+                setEndDate(v);
                 setDatePreset('custom');
               }}
-              className="w-full px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500 font-mono text-xs"
+              className="w-full px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500 text-xs"
             />
           </div>
 
