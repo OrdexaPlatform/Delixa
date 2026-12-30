@@ -149,7 +149,21 @@ export const AdminPwaBar: React.FC = () => {
         return;
       }
 
-      const reg = await navigator.serviceWorker.ready;
+      // On iOS the freshly installed app may not have an active worker yet, and
+      // navigator.serviceWorker.ready would then hang forever (this is exactly
+      // how an "enabled" button ends up with no subscription row). Register and
+      // fall back to the registration itself after a short wait.
+      let reg: ServiceWorkerRegistration;
+      try {
+        const registered = await navigator.serviceWorker.register('/super-admin-sw.js', { scope: '/super-admin' });
+        reg = await Promise.race([
+          navigator.serviceWorker.ready,
+          new Promise<ServiceWorkerRegistration>((resolve) => setTimeout(() => resolve(registered), 4000)),
+        ]);
+      } catch (swErr: any) {
+        setMessage(`تعذر تشغيل خدمة الإشعارات على المتصفح ده: ${swErr?.message || swErr}`);
+        return;
+      }
       const keyRes = await safeFetchJson<any>('/api/super-admin/push/public-key', {
         headers: { Authorization: `Bearer ${token}` },
       });
@@ -262,6 +276,9 @@ export const AdminPwaBar: React.FC = () => {
           {message && <div className="text-[11px] text-amber-700 bg-amber-50 border border-amber-200 rounded-lg px-2 py-1">{message}</div>}
           {testResult && <div className="text-[11px] text-slate-700 bg-slate-50 border border-slate-200 rounded-lg px-2 py-1">{testResult}</div>}
           {subscribed && deviceInfo && <div className="text-[11px] text-emerald-700">{deviceInfo}</div>}
+          <div className="text-[10.5px] text-slate-400">
+            الحالة: إذن {permission === 'granted' ? 'ممنوح' : permission === 'denied' ? 'مرفوض' : 'غير مطلوب'} · {standalone ? 'تطبيق مثبت' : 'متصفح'} · {subscribed ? 'الجهاز مربوط بالسيرفر' : 'الجهاز غير مربوط'}
+          </div>
         </div>
       </div>
 
