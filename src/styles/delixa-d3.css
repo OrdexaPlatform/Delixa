@@ -46,8 +46,8 @@
 /* list */
 .d3-list .it{display:flex;align-items:center;gap:10px;padding:11px 0;border-top:1px solid #F4F1FC;min-width:0;max-width:100%}
 .d3-list .it:first-child{border-top:0}
-.d3-list .sq{width:34px;height:34px;border-radius:10px;background:#F1EDFF;color:var(--d3-accent);display:grid;place-items:center;font-size:11px;font-weight:700;flex:0 0 auto}
-.d3-list .it>div{min-width:110px;flex:1 1 auto;overflow:hidden}
+.d3-list .sq{flex:0 0 34px!important;width:34px!important;height:34px;border-radius:10px;background:#F1EDFF;color:var(--d3-accent);display:grid;place-items:center;font-size:11px;font-weight:700;flex:0 0 auto}
+.d3-list .it>div:not(.sq){min-width:110px;flex:1 1 auto;overflow:hidden}
 .d3-list b{font-size:12.5px;color:var(--d3-text);display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
 .d3-list s{text-decoration:none;font-size:10.5px;color:var(--d3-muted);display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
 .d3-list .amt{margin-inline-start:auto;font-weight:700;font-size:12.5px;color:var(--d3-text);flex:0 0 auto;white-space:nowrap}
