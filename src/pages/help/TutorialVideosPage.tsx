@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { ArrowRight, Clock, PlayCircle, Sparkles, CheckCircle2 } from 'lucide-react';
 import { TUTORIAL_EPISODES } from '../../data/tutorialVideos';
 import { trackVideoPlay } from '../../lib/tracking';
@@ -10,7 +10,17 @@ interface TutorialVideosPageProps {
 
 export const TutorialVideosPage: React.FC<TutorialVideosPageProps> = ({ navigate, publicView = false }) => {
   const [activeId, setActiveId] = useState<number>(TUTORIAL_EPISODES[0]?.id ?? 1);
+  const playerRef = useRef<HTMLVideoElement | null>(null);
   const active = TUTORIAL_EPISODES.find((e) => e.id === activeId) || TUTORIAL_EPISODES[0];
+
+  // Record one play per episode play event, straight from the media element.
+  useEffect(() => {
+    const el = playerRef.current;
+    if (!el || !active) return;
+    const onPlay = () => trackVideoPlay(active.slug);
+    el.addEventListener('play', onPlay);
+    return () => el.removeEventListener('play', onPlay);
+  }, [activeId, active?.slug]);
 
   return (
     <div className={`${publicView ? 'min-h-screen bg-slate-50 py-6 px-4 sm:px-6' : ''}`} dir="rtl">
@@ -54,7 +64,7 @@ export const TutorialVideosPage: React.FC<TutorialVideosPageProps> = ({ navigate
               id="tutorial-player"
               src={active.url}
               controls
-              onPlay={() => trackVideoPlay(active.slug)}
+              ref={playerRef}
               playsInline
               preload="metadata"
               className="w-full aspect-video bg-black"
