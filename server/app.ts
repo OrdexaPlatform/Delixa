@@ -471,6 +471,17 @@ const requirePermission = (permission: string) => {
         .select('id, company_id')
         .eq('auth_user_id', authUserId)
         .maybeSingle();
+      if (!profile) {
+        // Legacy auth user whose profile was removed (older signups could create
+        // a junk company): provision the courier profile explicitly.
+        await admin.from('profiles').insert([{
+          auth_user_id: authUserId,
+          company_id: courier.company_id,
+          full_name: courier.full_name,
+          phone: courier.phone,
+          role: 'courier',
+        }]);
+      }
       if (profile) {
         // Repair a profile that was provisioned without the courier metadata
         // (role/company), then point the courier row at it so the RLS helpers
