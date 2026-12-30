@@ -1384,6 +1384,7 @@ export function setupSuperAdminRoutes(router: Router, getDbClient: () => Supabas
           userAgent: String(r.user_agent || '').slice(0, 120),
           createdAt: r.created_at,
           lastSeenAt: r.last_seen_at,
+          lastSeenAt: r.last_seen_at,
         })),
       });
     } catch (e: any) {
@@ -1394,6 +1395,25 @@ export function setupSuperAdminRoutes(router: Router, getDbClient: () => Supabas
   // Diagnostic: send a real push to every subscribed admin device and return
   // the push service's answer per subscription (status code / error). Used to
   // prove delivery end-to-end from the admin PWA.
+  // Called by the service worker itself the moment a push arrives on the device.
+  // No admin session exists inside a service worker, so this is unauthenticated
+  // but writes only a heartbeat timestamp on an endpoint that must already exist.
+  router.post('/api/super-admin/push/received', async (req, res) => {
+    try {
+      const endpoint = String(req.body?.endpoint || '');
+      if (!endpoint) return res.status(400).json({ success: false });
+      const supabase = getDbClient();
+      if (!supabase) return res.status(500).json({ success: false });
+      await supabase
+        .from('super_admin_push_subscriptions')
+        .update({ last_seen_at: new Date().toISOString() })
+        .eq('endpoint', endpoint);
+      return res.json({ success: true });
+    } catch {
+      return res.status(500).json({ success: false });
+    }
+  });
+
   router.post('/api/super-admin/push/test', requireSuperAdmin, async (req: any, res) => {
     try {
       const title = String(req.body?.title || 'اختبار إشعارات DELIXA');

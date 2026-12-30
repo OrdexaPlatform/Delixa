@@ -111,16 +111,22 @@ export const SubscriptionPlansPage: React.FC<SubscriptionPlansPageProps> = ({ na
   useEffect(() => {
     let mounted = true;
     (async () => {
-      const { data } = await supabase
-        .from('platform_subscription_plans')
-        .select('id, code, name, price, currency, billing_cycle, order_limit, courier_limit, merchant_limit, features')
-        .eq('is_public', true)
-        .eq('is_active', true)
-        .order('price', { ascending: true });
-      if (!mounted) return;
-      setPlans((data || []) as PublicPlan[]);
-      setLoading(false);
-      await loadPaymentInfo();
+      try {
+        const { data, error: plansError } = await supabase
+          .from('platform_subscription_plans')
+          .select('id, code, name, price, currency, billing_cycle, order_limit, courier_limit, merchant_limit, features')
+          .eq('is_public', true)
+          .eq('is_active', true)
+          .order('price', { ascending: true });
+        if (!mounted) return;
+        if (plansError) setError('تعذر تحميل الباقات، اسحب لتحديث الصفحة');
+        setPlans((data || []) as PublicPlan[]);
+      } catch (e) {
+        if (mounted) setError('تعذر تحميل الباقات، اسحب لتحديث الصفحة');
+      } finally {
+        if (mounted) setLoading(false);
+      }
+      try { await loadPaymentInfo(); } catch { /* payment info is optional */ }
     })();
     return () => { mounted = false; };
   }, [loadPaymentInfo]);

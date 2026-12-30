@@ -128,11 +128,24 @@ export async function sendSuperAdminPush(
   if (error) return { sent: 0, skipped: `query_error:${error.message}` };
   if (!subs || subs.length === 0) return { sent: 0, skipped: 'no_subscriptions' };
 
+  const url = payload.url || '/super-admin/payments';
   const body = JSON.stringify({
+    // Both shapes: the service worker reads title/message, and Chrome's own
+    // fallback renderer reads notification.title/body if the SW is asleep.
     title: payload.title,
     message: payload.body,
-    url: payload.url || '/super-admin/payments',
+    body: payload.body,
+    url,
     tag: 'delixa-admin-payment',
+    notification: {
+      title: payload.title,
+      body: payload.body,
+      icon: '/super-admin-192.png',
+      badge: '/super-admin-192.png',
+      data: { url },
+    },
+    data: { url },
+    fcm_options: { link: url },
   });
 
   let sent = 0;
@@ -142,7 +155,8 @@ export async function sendSuperAdminPush(
     try {
       const resp: any = await webpush.sendNotification(
         { endpoint: sub.endpoint, keys: { p256dh: sub.p256dh, auth: sub.auth } },
-        body
+        body,
+        { TTL: 3600, urgency: 'high' }
       );
       sent += 1;
       results.push({ endpointTail: tail, status: resp?.statusCode ?? 201, ok: true });

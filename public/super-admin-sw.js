@@ -27,7 +27,23 @@ self.addEventListener('push', (event) => {
     lang: 'ar',
     data: { url: data.url || '/super-admin/payments' },
   };
-  event.waitUntil(self.registration.showNotification(title, options));
+  event.waitUntil(
+    self.registration.showNotification(title, options).then(async () => {
+      // Proof-of-arrival: tell the server this device actually received a push.
+      try {
+        const sub = await self.registration.pushManager.getSubscription();
+        await fetch('/api/super-admin/push/received', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            endpoint: sub && sub.endpoint,
+            received_at: new Date().toISOString(),
+            title,
+          }),
+        });
+      } catch (e) { /* offline is fine */ }
+    })
+  );
 });
 
 self.addEventListener('notificationclick', (event) => {
