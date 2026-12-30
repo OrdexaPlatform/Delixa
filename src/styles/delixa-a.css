@@ -100,7 +100,10 @@
 }
 
 
-.dxa, .dxa *{box-sizing:border-box;margin:0;padding:0}
+.dxa, .dxa *{box-sizing:border-box;margin:0}
+/* Padding is NOT reset here: zeroing it killed every Tailwind spacing
+   utility inside the shell (Rabeea: cramped buttons everywhere). Each
+   direction-A component sets its own padding. */
 .dxa{font-family:'Noto Sans Arabic',system-ui,sans-serif;background:#F6F7F9;color:#101828;font-size:14px;line-height:1.55;-webkit-font-smoothing:antialiased;font-feature-settings:"ss01"}
 .dxa{--bg:#F6F7F9; --surface:#FFFFFF; --line:#E6E8EE; --line-2:#EFF1F5;
   --text:#101828; --text-2:#475467; --muted:#8A93A3;
