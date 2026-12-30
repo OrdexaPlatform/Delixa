@@ -136,202 +136,90 @@ export const AdminDashboardPage: React.FC<AdminDashboardPageProps> = ({ navigate
     }
   };
 
+  const today = new Date().toLocaleDateString('ar-EG', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+  const money = (v: any) => Math.round(Number(v) || 0).toLocaleString('en-US');
+
   return (
-    <div className="space-y-6 pb-12">
-      
-      {/* 1. Welcome & Quick Action Header */}
-      <div className="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm flex flex-col md:flex-row md:items-center justify-between gap-4">
+    <div className="space-y-4 pb-12">
+
+      {/* 1. Page header — design direction A */}
+      <div className="head-row">
         <div>
-          <div className="flex items-center gap-2.5 flex-wrap">
-            <h1 className="text-xl sm:text-2xl font-black text-slate-900">
-              {session.company.name}
-            </h1>
-            <span className="px-2.5 py-0.5 text-xs font-bold bg-blue-50 text-blue-700 border border-blue-200 rounded-lg">
-              {t.roleAdmin}
-            </span>
-            <span className="px-2.5 py-0.5 text-[11px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200 rounded-lg flex items-center gap-1">
-              <Shield className="w-3 h-3" />
-              <span>مساحة معزولة Multi-Tenant</span>
-            </span>
-          </div>
-          <p className="text-xs sm:text-sm text-slate-500 font-medium mt-1">
-            مرحباً {session.profile.full_name}، إليك نظرة تشغيلية شاملة وإحصائيات دقيقة لعمليات الشحن والتوصيل اليوم.
-          </p>
+          <div className="h1">أهلًا {(session.profile.full_name || '').split(' ')[0]}، إليك ملخص {(session.company as any).name}</div>
+          <div className="sub">{today} · تحديث مباشر</div>
         </div>
-
-        {/* Quick action buttons */}
-        <div className="flex flex-wrap items-center gap-2">
-          <button
-            id="dash-create-order-btn"
-            onClick={() => navigate('/orders')}
-            className="px-3.5 py-2 text-xs font-bold text-white bg-[#2563EB] hover:bg-[#1D4ED8] shadow-[0_4px_12px_rgba(37,99,235,0.2)] hover:shadow-[0_4px_16px_rgba(37,99,235,0.3)] hover:-translate-y-0.5 transition-all duration-200 rounded-xl shadow-sm transition-colors flex items-center gap-1.5 cursor-pointer"
-          >
-            <Plus className="w-4 h-4" />
-            <span>{t.createOrderButton}</span>
-          </button>
-
-          <button
-            id="dash-collections-btn"
-            onClick={() => navigate('/collections')}
-            className="px-3.5 py-2 text-xs font-bold text-amber-800 bg-amber-50 hover:bg-amber-100 border border-amber-200 rounded-xl transition-colors flex items-center gap-1.5 cursor-pointer"
-          >
-            <Banknote className="w-4 h-4 text-amber-600" />
-            <span>تحصيلات المناديب</span>
-          </button>
-
-          <button
-            id="dash-create-return-btn"
-            onClick={() => navigate('/returns')}
-            className="px-3.5 py-2 text-xs font-bold text-purple-700 bg-purple-50 hover:bg-purple-100 border border-purple-200 rounded-xl transition-colors flex items-center gap-1.5 cursor-pointer"
-          >
-            <RotateCcw className="w-4 h-4 text-purple-600" />
-            <span>تسجيل إرجاع</span>
-          </button>
-
-          <button
-            id="dash-view-reports-btn"
-            onClick={() => navigate('/reports')}
-            className="px-3.5 py-2 text-xs font-bold text-slate-700 hover:text-slate-900 bg-slate-100 hover:bg-slate-200 rounded-xl transition-colors flex items-center gap-1.5 border border-slate-200 cursor-pointer"
-          >
-            <BarChart3 className="w-4 h-4 text-slate-600" />
-            <span>التقارير</span>
-          </button>
-        </div>
+        <button className="btn" onClick={() => navigate('/reports')}>
+          <BarChart3 style={{ width: 14, height: 14 }} />
+          التقارير
+        </button>
+        <button className="btn" onClick={() => navigate('/collections')}>
+          <Banknote style={{ width: 14, height: 14 }} />
+          تحصيلات المناديب
+        </button>
+        <button className="btn primary" onClick={() => navigate('/orders')}>
+          <Plus style={{ width: 14, height: 14 }} />
+          {t.createOrderButton}
+        </button>
       </div>
 
-      {/* 1.5 Video guide banner */}
       <VideoGuideBanner onClick={() => navigate('/videos')} />
 
-      {/* 2. Top Primary Operational & Collection Metric Cards */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
-        
-        {/* Outstanding Courier Collections (Prompt 4 Section 19) */}
-        <div
-          id="kpi-outstanding-collections-dash"
-          onClick={() => navigate('/collections')}
-          className="bg-white p-5 rounded-2xl border border-amber-200 shadow-xs hover:border-amber-400 hover:shadow-md transition-all cursor-pointer group bg-gradient-to-br from-amber-50/40 via-white to-amber-50/10"
-        >
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-bold text-amber-900/80">تحصيلات المناديب المعلقة</span>
-            <div className="p-2.5 rounded-xl bg-amber-100 text-amber-700 group-hover:scale-105 transition-transform">
-              <Coins className="w-5 h-5" />
-            </div>
-          </div>
-          <div className="mt-3 flex items-baseline justify-between">
-            <span className="text-2xl font-black text-slate-900 tracking-tight">
-              {Number(metrics.outstandingCourierCollections ?? metrics.outstandingCollections ?? 0).toLocaleString()}
-            </span>
-            <span className="text-xs font-bold text-slate-500 font-medium">{t.currency}</span>
-          </div>
-          <div className="mt-2 text-xs text-amber-800 font-semibold flex items-center justify-between">
-            <span>{metrics.couriersWithOutstandingCount ?? metrics.couriersWithDebtCount ?? 0} {t.couriersWithOutstanding || 'مندوب بحوزتهم نقدية'}</span>
-            <span className="text-blue-600 group-hover:underline text-[11px]">تسوية &larr;</span>
-          </div>
+      {/* 2. KPI row */}
+      <section className="kpis">
+        <div className="kpi" id="kpi-orders-total" onClick={() => navigate('/orders')} style={{ cursor: 'pointer' }}>
+          <div className="kpi-l">إجمالي الشحنات</div>
+          <div className="kpi-v num">{money(metrics.totalOrders ?? 0)}</div>
+          <div className="kpi-f">مسلّمة <b className="num" style={{ color: 'var(--pos)', fontWeight: 600 }}>{money(metrics.deliveredOrders ?? 0)}</b> · متعثرة <b className="num" style={{ color: 'var(--neg)', fontWeight: 600 }}>{money(metrics.failedOrders ?? 0)}</b></div>
         </div>
 
-        {/* Total Orders & Delivery Success Rate */}
-        <div
-          id="kpi-orders-total"
-          onClick={() => navigate('/orders')}
-          className="bg-white p-5 rounded-2xl border border-slate-200 shadow-xs hover:border-blue-300 hover:shadow-md transition-all cursor-pointer group"
-        >
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-bold text-slate-500 font-medium">إجمالي الشحنات</span>
-            <div className="p-2.5 rounded-xl bg-blue-50 text-blue-600 group-hover:scale-105 transition-transform">
-              <Package className="w-5 h-5" />
-            </div>
-          </div>
-          <div className="mt-3 flex items-baseline justify-between">
-            <span className="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight">
-              {metrics.totalOrders ?? 0}
-            </span>
-            <span className="text-xs font-bold px-2 py-0.5 rounded-xl bg-emerald-50 text-emerald-700 border border-emerald-200">
-              {metrics.deliverySuccessRate ?? 100}% تسليم
-            </span>
-          </div>
-          <div className="mt-2 text-xs text-slate-500 font-medium flex items-center justify-between">
-            <span>مسلّمة: {metrics.deliveredOrders ?? 0}</span>
-            <span>متعثرة: {metrics.failedOrders ?? 0}</span>
-          </div>
+        <div className="kpi" id="kpi-cod-amount" onClick={() => navigate('/orders')} style={{ cursor: 'pointer' }}>
+          <div className="kpi-l">المبالغ المسلّمة (COD)</div>
+          <div className="kpi-v num">{money(metrics.deliveredCodAmount ?? metrics.totalCodDelivered ?? 0)}<small>{t.currency}</small></div>
+          <div className="kpi-f">من إجمالي مستهدف <b className="num" style={{ color: 'var(--text)', fontWeight: 600 }}>{money(metrics.totalCodAmount ?? 0)}</b> {t.currency}</div>
         </div>
 
-        {/* Total COD Collected & Target */}
-        <div
-          id="kpi-cod-amount"
-          onClick={() => navigate('/orders')}
-          className="bg-white p-5 rounded-2xl border border-slate-200 shadow-xs hover:border-emerald-300 hover:shadow-md transition-all cursor-pointer group"
-        >
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-bold text-slate-500 font-medium">المبالغ المسلمة (COD)</span>
-            <div className="p-2.5 rounded-xl bg-emerald-50 text-emerald-600 group-hover:scale-105 transition-transform">
-              <DollarSign className="w-5 h-5" />
-            </div>
-          </div>
-          <div className="mt-3 flex items-baseline justify-between">
-            <span className="text-2xl font-extrabold text-emerald-700 tracking-tight">
-              {Number(metrics.deliveredCodAmount ?? metrics.totalCodDelivered ?? 0).toLocaleString()}
-              <span className="text-xs font-bold text-slate-500 font-medium ms-1">{t.currency}</span>
-            </span>
-          </div>
-          <div className="mt-2 text-xs text-slate-500 font-medium flex items-center justify-between">
-            <span>إجمالي مستهدف: {Number(metrics.totalCodAmount ?? 0).toLocaleString()} {t.currency}</span>
-          </div>
+        <div className="kpi" id="kpi-outstanding-collections-dash" onClick={() => navigate('/collections')} style={{ cursor: 'pointer' }}>
+          <div className="kpi-l">تحصيلات المناديب المعلقة</div>
+          <div className="kpi-v num" style={{ color: 'var(--warn)' }}>{money(metrics.outstandingCourierCollections ?? metrics.outstandingCollections ?? 0)}<small>{t.currency}</small></div>
+          <div className="kpi-f">{money(metrics.couriersWithOutstandingCount ?? metrics.couriersWithDebtCount ?? 0)} مندوب بحوزتهم نقدية · <a className="link" href="/collections" onClick={(e) => { e.preventDefault(); navigate('/collections'); }}>تسوية</a></div>
         </div>
 
-        {/* Customer Confirmation Rate */}
-        <div
-          id="kpi-confirmation-rate"
-          onClick={() => navigate('/orders')}
-          className="bg-white p-5 rounded-2xl border border-slate-200 shadow-xs hover:border-amber-300 hover:shadow-md transition-all cursor-pointer group"
-        >
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-bold text-slate-500 font-medium">تأكيد استلام العملاء</span>
-            <div className="p-2.5 rounded-xl bg-amber-50 text-amber-600 group-hover:scale-105 transition-transform">
-              <CheckCheck className="w-5 h-5" />
-            </div>
-          </div>
-          <div className="mt-3 flex items-baseline justify-between">
-            <span className="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight">
-              {metrics.confirmationMetrics?.confirmationRate ?? 0}%
-            </span>
-            <span className="text-xs font-bold px-2 py-0.5 rounded-xl bg-blue-50 text-blue-700 border border-blue-200">
-              {metrics.confirmationMetrics?.confirmed ?? 0} مؤكدة
-            </span>
-          </div>
-          <div className="mt-2 text-xs text-slate-500 font-medium flex items-center justify-between">
-            <span>تأجيل: {metrics.confirmationMetrics?.reschedule_requested ?? metrics.confirmationMetrics?.rescheduled ?? 0}</span>
-            <span>إلغاء: {metrics.confirmationMetrics?.cancelled ?? 0}</span>
+        <div className="kpi" id="kpi-confirmation-rate" onClick={() => navigate('/orders')} style={{ cursor: 'pointer' }}>
+          <div className="kpi-l">تأكيد استلام العملاء</div>
+          <div className="kpi-v num">{money(metrics.confirmationMetrics?.confirmationRate ?? 0)}%</div>
+          <div className="kpi-f">
+            <b className="num" style={{ color: 'var(--pos)', fontWeight: 600 }}>{money(metrics.confirmationMetrics?.confirmed ?? 0)}</b> مؤكدة ·
+            {' '}تأجيل <b className="num" style={{ color: 'var(--text)', fontWeight: 600 }}>{money(metrics.confirmationMetrics?.reschedule_requested ?? metrics.confirmationMetrics?.rescheduled ?? 0)}</b> ·
+            {' '}إلغاء <b className="num" style={{ color: 'var(--neg)', fontWeight: 600 }}>{money(metrics.confirmationMetrics?.cancelled ?? 0)}</b>
           </div>
         </div>
+      </section>
 
-        {/* Returns & Courier Fleet */}
-        <div
-          id="kpi-returns-stat"
-          onClick={() => navigate('/returns')}
-          className="bg-white p-5 rounded-2xl border border-slate-200 shadow-xs hover:border-purple-300 hover:shadow-md transition-all cursor-pointer group"
-        >
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-bold text-slate-500 font-medium">المرتجعات والمناديب</span>
-            <div className="p-2.5 rounded-xl bg-purple-50 text-purple-600 group-hover:scale-105 transition-transform">
-              <RotateCcw className="w-5 h-5" />
-            </div>
+      {/* 2.5 Fleet & returns strip */}
+      <section className="card" style={{ padding: '12px 16px' }}>
+        <div className="dxa-strip">
+          <div>
+            <span>المرتجعات</span>
+            <b className="num">{money(metrics.totalReturns ?? 0)}</b>
+            <small>{money(metrics.activeReturns ?? 0)} معلقة</small>
           </div>
-          <div className="mt-3 flex items-baseline justify-between">
-            <span className="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight">
-              {metrics.totalReturns ?? 0}
-              <span className="text-xs font-medium text-slate-500 font-medium ms-1">مرتجع</span>
-            </span>
-            <span className="text-xs font-bold px-2 py-0.5 rounded-xl bg-purple-50 text-purple-700 border border-purple-200">
-              {metrics.activeReturns ?? 0} معلقة
-            </span>
+          <div>
+            <span>المناديب النشطون</span>
+            <b className="num">{money(metrics.activeCouriers ?? 0)}</b>
+            <small>من {money(metrics.totalCouriers ?? 0)} مندوب</small>
           </div>
-          <div className="mt-2 text-xs text-slate-500 font-medium flex items-center justify-between">
-            <span>المناديب: {metrics.activeCouriers ?? 0} / {metrics.totalCouriers ?? 0}</span>
-            <span>متاجر: {metrics.activeMerchants ?? 0}</span>
+          <div>
+            <span>المتاجر النشطة</span>
+            <b className="num">{money(metrics.activeMerchants ?? 0)}</b>
+            <small>تاجر على المنصة</small>
+          </div>
+          <div>
+            <span>نسبة التسليم</span>
+            <b className="num">{money(metrics.deliverySuccessRate ?? 100)}%</b>
+            <small>من إجمالي الشحنات</small>
           </div>
         </div>
-
-      </div>
+      </section>
 
       {/* 3. Today's Delivery Operational Breakdown (Card Grid) */}
       <div className="bg-white rounded-2xl border border-slate-200 shadow-sm p-6">

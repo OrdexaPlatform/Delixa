@@ -299,3 +299,29 @@
   .dxa .mtabs .on{color:var(--accent);font-weight:700}
   .dxa .mtabs svg{width:18px;height:18px;stroke:currentColor;fill:none;stroke-width:1.5}
 }
+
+/* mobile "more" sheet (company shell) */
+.dxa-sheet-wrap{position:fixed;inset:0;background:rgba(16,24,40,.38);z-index:80;display:flex;align-items:flex-end}
+.dxa-sheet{background:var(--surface);width:100%;border-start-start-radius:16px;border-start-end-radius:16px;padding:6px 10px 18px;max-height:80vh;overflow:auto}
+.dxa-sheet-head{display:flex;align-items:center;justify-content:space-between;padding:8px 6px 10px;font-size:var(--fs-label);font-weight:var(--fw-bold);color:var(--text-2);border-bottom:1px solid var(--line-2);margin-bottom:4px}
+.dxa-sheet-row{display:flex;align-items:center;gap:10px;width:100%;padding:12px 6px;background:none;border:0;border-bottom:1px solid var(--line-2);font-family:var(--font);font-size:var(--fs-body);color:var(--text-2);cursor:pointer;text-align:start}
+.dxa-sheet-row:last-child{border-bottom:0}
+.dxa-sheet-row svg{width:16px;height:16px;flex:0 0 auto;color:var(--muted)}
+.dxa-sheet-row.on{color:var(--accent);font-weight:var(--fw-semibold)}
+.dxa-sheet-row.on svg{color:var(--accent)}
+
+/* fleet / returns strip (company dashboard) */
+.dxa-strip{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+.dxa-strip>div{display:flex;flex-direction:column;gap:2px;padding-inline-start:12px;border-inline-start:1px solid var(--line-2)}
+.dxa-strip>div:first-child{border-inline-start:0;padding-inline-start:0}
+.dxa-strip>div>span{font-size:var(--fs-micro);color:var(--muted);font-weight:var(--fw-medium)}
+.dxa-strip>div>b{font-size:16px;font-weight:var(--fw-bold);color:var(--text);line-height:1.3}
+.dxa-strip>div>small{font-size:var(--fs-micro);color:var(--muted)}
+@media(max-width:760px){
+  .dxa-strip{grid-template-columns:1fr 1fr;gap:12px 10px}
+  .dxa-strip>div:nth-child(3){border-inline-start:0;padding-inline-start:0}
+}
+
+/* flatten the legacy Tailwind cards inside the new shell */
+.dxa .shadow,.dxa .shadow-sm,.dxa .shadow-xs,.dxa .shadow-md,.dxa .shadow-lg{box-shadow:none!important}
+.dxa .rounded-2xl{border-radius:11px!important}

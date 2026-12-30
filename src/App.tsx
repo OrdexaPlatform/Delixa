@@ -19,6 +19,7 @@ import { safeFetchJson } from './utils/apiClient';
 // Super Admin Components & Pages
 import { SuperAdminRouteGuard } from './components/superAdmin/SuperAdminRouteGuard';
 import { SuperAdminLayout } from './components/superAdmin/SuperAdminLayout';
+import { CompanyLayout } from './components/admin/CompanyLayout';
 import { SuperAdminLoginPage } from './pages/superAdmin/SuperAdminLoginPage';
 import { SuperAdminDashboardPage } from './pages/superAdmin/SuperAdminDashboardPage';
 import { SuperAdminCompaniesPage } from './pages/superAdmin/SuperAdminCompaniesPage';
@@ -241,25 +242,11 @@ const AppRouter: React.FC = () => {
     return <CourierLoginPage navigate={navigate} />;
   }
 
-  // 4. Authenticated Application Layout with Header & Sidebar
-  return (
-    <div className="min-h-screen bg-slate-50 flex flex-col antialiased">
-      <Header 
-        navigate={navigate} 
-        currentPath={currentPath} 
-        onToggleMobileMenu={() => setMobileMenuOpen(prev => !prev)} 
-      />
-
-      <div className="flex-1 flex max-w-7xl w-full mx-auto px-3 sm:px-6 lg:px-8 py-4 sm:py-6 gap-6">
-        {/* Desktop & Mobile Responsive Sidebar */}
-        <Sidebar 
-          currentPath={currentPath} 
-          navigate={navigate} 
-          mobileOpen={mobileMenuOpen} 
-          onCloseMobile={() => setMobileMenuOpen(false)} 
-        />
-
-        {/* Dynamic Main Workspace Content */}
+  // 4. Authenticated Application Layout.
+  // Company area renders inside the design-direction-A shell (sidebar + topbar
+  // + mobile bottom tabs). The courier area keeps the legacy header/sidebar.
+  const workspace = (
+    <>
         <main className="flex-1 min-w-0 pb-16 md:pb-6">
           {/* Admin Routes with Strict AdminRouteGuard */}
           {(currentPath === '/dashboard' || currentPath === '/admin/dashboard' || currentPath === '/admin') && (
@@ -434,7 +421,32 @@ const AppRouter: React.FC = () => {
                 </button>
               </div>
             )}
-        </main>
+    </>
+  );
+
+  if (!currentPath.startsWith('/courier')) {
+    return (
+      <CompanyLayout activePath={currentPath} onNavigate={navigate}>
+        {workspace}
+      </CompanyLayout>
+    );
+  }
+
+  return (
+    <div className="min-h-screen bg-slate-50 flex flex-col antialiased">
+      <Header
+        navigate={navigate}
+        currentPath={currentPath}
+        onToggleMobileMenu={() => setMobileMenuOpen(prev => !prev)}
+      />
+      <div className="flex-1 flex max-w-7xl w-full mx-auto px-3 sm:px-6 lg:px-8 py-4 sm:py-6 gap-6">
+        <Sidebar
+          currentPath={currentPath}
+          navigate={navigate}
+          mobileOpen={mobileMenuOpen}
+          onCloseMobile={() => setMobileMenuOpen(false)}
+        />
+        <main className="flex-1 min-w-0 pb-16 md:pb-6">{workspace}</main>
       </div>
     </div>
   );
