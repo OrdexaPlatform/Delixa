@@ -52,6 +52,7 @@ export const SuperAdminPaymentsPage: React.FC<SuperAdminPaymentsPageProps> = ({ 
   // --- Manual payment requests (company files, super admin approves) ---
   const [requests, setRequests] = useState<any[]>([]);
   const [requestCounts, setRequestCounts] = useState<any>(null);
+  const [revenue, setRevenue] = useState<any>(null);
   const [requestsLoading, setRequestsLoading] = useState(true);
   const [requestStatus, setRequestStatus] = useState('pending');
   const [proofUrl, setProofUrl] = useState<string | null>(null);
@@ -70,6 +71,7 @@ export const SuperAdminPaymentsPage: React.FC<SuperAdminPaymentsPageProps> = ({ 
       if (ok && data?.success) {
         setRequests(data.requests || []);
         setRequestCounts(data.counts || null);
+        setRevenue(data.revenue || null);
       } else {
         setRequestError(data?.error || 'تعذر تحميل طلبات الدفع');
       }
@@ -325,6 +327,12 @@ export const SuperAdminPaymentsPage: React.FC<SuperAdminPaymentsPageProps> = ({ 
                       <span className="text-slate-500">تاريخ الطلب: </span>
                       <span className="text-slate-700">{new Date(r.created_at).toLocaleString('ar-EG')}</span>
                     </div>
+                    <div>
+                      <span className="text-slate-500">{r.status === 'approved' ? 'تاريخ التأكيد: ' : r.status === 'rejected' ? 'تاريخ الرفض: ' : 'الحالة: '}</span>
+                      <span className="text-slate-700">
+                        {r.reviewed_at ? new Date(r.reviewed_at).toLocaleString('ar-EG') : 'بانتظار المراجعة'}
+                      </span>
+                    </div>
                     {r.rejection_reason && (
                       <div className="col-span-2 sm:col-span-3">
                         <span className="text-slate-500">سبب الرفض: </span>
@@ -379,27 +387,30 @@ export const SuperAdminPaymentsPage: React.FC<SuperAdminPaymentsPageProps> = ({ 
         )}
       </div>
 
-      {/* Revenue Summary Cards */}
+      {/* Revenue Summary Cards — approved payment requests only */}
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
         <div className="bg-white border border-slate-200 rounded-2xl p-5 shadow-lg">
-          <span className="text-xs font-bold text-slate-500">إجمالي الإيرادات المسجلة</span>
+          <span className="text-xs font-bold text-slate-500">إجمالي الإيرادات المؤكدة</span>
           <div className="mt-2 text-2xl font-black text-emerald-600">
-            {(summary?.totalRevenue || 0).toLocaleString()} <span className="text-xs text-slate-500">ج.م</span>
+            {Number(revenue?.total || 0).toLocaleString('en-US')} <span className="text-xs text-slate-500">ج.م</span>
           </div>
+          <span className="text-[11px] text-slate-500">{Number(revenue?.approvedCount || 0)} طلب مؤكد</span>
         </div>
 
         <div className="bg-white border border-slate-200 rounded-2xl p-5 shadow-lg">
           <span className="text-xs font-bold text-slate-500">إيرادات هذا الشهر</span>
           <div className="mt-2 text-2xl font-black text-slate-900">
-            {(summary?.revenueThisMonth || 0).toLocaleString()} <span className="text-xs text-slate-500">ج.م</span>
+            {Number(revenue?.thisMonth || 0).toLocaleString('en-US')} <span className="text-xs text-slate-500">ج.م</span>
           </div>
+          <span className="text-[11px] text-slate-500">من الطلبات المؤكدة فقط</span>
         </div>
 
         <div className="bg-white border border-slate-200 rounded-2xl p-5 shadow-lg">
           <span className="text-xs font-bold text-slate-500">إيرادات اليوم</span>
           <div className="mt-2 text-2xl font-black text-blue-600">
-            {(summary?.revenueToday || 0).toLocaleString()} <span className="text-xs text-slate-500">ج.م</span>
+            {Number(revenue?.today || 0).toLocaleString('en-US')} <span className="text-xs text-slate-500">ج.م</span>
           </div>
+          <span className="text-[11px] text-slate-500">الطلبات المرفوضة لا تُحسب</span>
         </div>
       </div>
 

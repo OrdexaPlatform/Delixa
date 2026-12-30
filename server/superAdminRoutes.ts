@@ -1475,9 +1475,30 @@ export function setupSuperAdminRoutes(router: Router, getDbClient: () => Supabas
       }
 
       const enriched = (requests || []).map((r: any) => ({ ...r, company: companyMap[r.company_id] || null }));
+
+      // Revenue = approved money only. Rejected and pending never count.
+      const { data: approvedRows } = await supabase
+        .from('payment_requests')
+        .select('amount, currency, reviewed_at, created_at')
+        .eq('status', 'approved')
+        .limit(5000);
+      const now = new Date();
+      const monthStart = new Date(now.getFullYear(), now.getMonth(), 1);
+      const dayStart = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+      const when = (r: any) => new Date(r.reviewed_at || r.created_at).getTime();
+      const sum = (rows: any[]) => rows.reduce((total, r) => total + Number(r.amount || 0), 0);
+      const approvedAll = approvedRows || [];
+      const revenue = {
+        total: sum(approvedAll),
+        thisMonth: sum(approvedAll.filter((r: any) => when(r) >= monthStart.getTime())),
+        today: sum(approvedAll.filter((r: any) => when(r) >= dayStart.getTime())),
+        approvedCount: approvedAll.length,
+      };
+
       return res.json({
         success: true,
         requests: enriched,
+        revenue,
         counts: {
           pending: enriched.filter((r: any) => r.status === 'pending').length,
           approved: enriched.filter((r: any) => r.status === 'approved').length,
@@ -1536,9 +1557,23 @@ export function setupSuperAdminRoutes(router: Router, getDbClient: () => Supabas
         .maybeSingle();
 
       const iso = (d: Date) => d.toISOString().split('T')[0];
-      const start = new Date();
-      const end = new Date(start);
       const cycle = plan?.billing_cycle || request.billing_cycle || 'monthly';
+
+      // Renewal keeps whatever time the customer already paid for: the new
+      // period starts where the current one ends. Only an expired (or missing)
+      // subscription starts from today (Rabeea, 2026-12-30).
+      const { data: currentCompany } = await supabase
+        .from('companies')
+        .select('subscription_start_date, subscription_end_date')
+        .eq('id', request.company_id)
+        .maybeSingle();
+      const today = new Date();
+      today.setHours(0, 0, 0, 0);
+      const currentEnd = currentCompany?.subscription_end_date
+        ? new Date(`${currentCompany.subscription_end_date}T00:00:00`)
+        : null;
+      const start = currentEnd && currentEnd.getTime() > today.getTime() ? currentEnd : today;
+      const end = new Date(start);
       if (cycle === 'annual') end.setFullYear(end.getFullYear() + 1);
       else if (cycle === 'semi_annual') end.setMonth(end.getMonth() + 6);
       else end.setMonth(end.getMonth() + 1);
@@ -1551,7 +1586,7 @@ export function setupSuperAdminRoutes(router: Router, getDbClient: () => Supabas
           max_orders: plan?.order_limit ?? undefined,
           max_couriers: plan?.courier_limit ?? undefined,
           max_merchants: plan?.merchant_limit ?? undefined,
-          subscription_start_date: iso(start),
+          subscription_start_date: currentCompany?.subscription_start_date || iso(start),
           subscription_end_date: iso(end),
           is_trial: false,
           status: 'active',
@@ -1559,6 +1594,13 @@ export function setupSuperAdminRoutes(router: Router, getDbClient: () => Supabas
         })
         .eq('id', request.company_id);
       if (companyError) return res.status(500).json({ success: false, error: companyError.message });
+
+      // Retire the previous periods so a company always has one active row.
+      await supabase
+        .from('platform_subscriptions')
+        .update({ status: 'expired' })
+        .eq('company_id', request.company_id)
+        .eq('status', 'active');
 
       await supabase.from('platform_subscriptions').insert([{
         company_id: request.company_id,
