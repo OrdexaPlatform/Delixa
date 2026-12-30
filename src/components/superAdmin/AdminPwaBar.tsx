@@ -38,10 +38,19 @@ export const AdminPwaBar: React.FC = () => {
   useEffect(() => {
     setInstalled(standalone);
 
-    const manifest = document.createElement('link');
-    manifest.rel = 'manifest';
-    manifest.href = '/super-admin-manifest.webmanifest';
-    document.head.appendChild(manifest);
+    // The app shell ships its own manifest; on /super-admin the admin one has to
+    // win, otherwise the phone installs the merchant app instead.
+    const existingManifest = document.querySelector('link[rel="manifest"]') as HTMLLinkElement | null;
+    const previousManifestHref = existingManifest?.href || null;
+    let manifest = existingManifest;
+    if (manifest) {
+      manifest.href = '/super-admin-manifest.webmanifest';
+    } else {
+      manifest = document.createElement('link');
+      manifest.rel = 'manifest';
+      manifest.href = '/super-admin-manifest.webmanifest';
+      document.head.appendChild(manifest);
+    }
     const theme = document.createElement('meta');
     theme.name = 'theme-color';
     theme.content = '#0f172a';
@@ -71,7 +80,8 @@ export const AdminPwaBar: React.FC = () => {
     return () => {
       window.removeEventListener('beforeinstallprompt', onPrompt);
       window.removeEventListener('appinstalled', onInstalled);
-      manifest.remove();
+      if (existingManifest && previousManifestHref) existingManifest.href = previousManifestHref;
+      else manifest?.remove();
       theme.remove();
       appleCapable.remove();
     };
