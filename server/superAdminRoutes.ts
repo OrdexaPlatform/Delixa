@@ -1450,6 +1450,82 @@ export function setupSuperAdminRoutes(router: Router, getDbClient: () => Supabas
   // The company files a request with its account code, the plan, the method and
   // a transfer screenshot. Nothing is unlocked until the super admin approves.
   // ==========================================================================
+  // Real traffic numbers: unique visitors (distinct device ids), total views,
+  // and per-episode video plays. Everything is counted from stored rows.
+  router.get('/api/super-admin/analytics/traffic', requireSuperAdmin, async (req, res) => {
+    try {
+      const supabase = getDbClient();
+      if (!supabase) return res.status(500).json({ success: false, error: 'قاعدة البيانات غير متصلة' });
+      const range = String(req.query.range || 'today');
+      const now = new Date();
+      let since = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+      if (range === 'week') since = new Date(now.getTime() - 7 * 24 * 60 * 60 * 1000);
+      else if (range === 'month') since = new Date(now.getTime() - 30 * 24 * 60 * 60 * 1000);
+      else if (range === 'all') since = new Date(0);
+
+      const { data: views, error: viewsError } = await supabase
+        .from('page_views')
+        .select('visitor_id, path, ts')
+        .gte('ts', since.toISOString())
+        .order('ts', { ascending: false })
+        .limit(50000);
+      if (viewsError) return res.status(500).json({ success: false, error: viewsError.message });
+
+      const { data: plays, error: playsError } = await supabase
+        .from('video_views')
+        .select('video_slug, visitor_id, ts')
+        .gte('ts', since.toISOString())
+        .limit(50000);
+      if (playsError) return res.status(500).json({ success: false, error: playsError.message });
+
+      const rows = views || [];
+      const uniqueVisitors = new Set(rows.map((r: any) => r.visitor_id)).size;
+      const totalViews = rows.length;
+      const avgViewsPerVisitor = uniqueVisitors > 0 ? Number((totalViews / uniqueVisitors).toFixed(2)) : 0;
+
+      const dayStart = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
+      const weekStart = now.getTime() - 7 * 24 * 60 * 60 * 1000;
+      const monthStart = now.getTime() - 30 * 24 * 60 * 60 * 1000;
+      const playRows = plays || [];
+      const bySlug: Record<string, any> = {};
+      for (const p of playRows) {
+        const key = String((p as any).video_slug || '');
+        if (!bySlug[key]) bySlug[key] = { slug: key, views: 0, uniqueViewers: new Set<string>(), today: 0, week: 0, month: 0 };
+        const t = new Date((p as any).ts).getTime();
+        bySlug[key].views += 1;
+        bySlug[key].uniqueViewers.add((p as any).visitor_id);
+        if (t >= dayStart) bySlug[key].today += 1;
+        if (t >= weekStart) bySlug[key].week += 1;
+        if (t >= monthStart) bySlug[key].month += 1;
+      }
+      const videoRows = Object.values(bySlug).map((v: any) => ({
+        slug: v.slug,
+        views: v.views,
+        uniqueViewers: v.uniqueViewers.size,
+        today: v.today,
+        week: v.week,
+        month: v.month,
+      })).sort((a: any, b: any) => b.views - a.views);
+
+      const topPages: Record<string, number> = {};
+      for (const r of rows) topPages[(r as any).path] = (topPages[(r as any).path] || 0) + 1;
+
+      return res.json({
+        success: true,
+        range,
+        since: since.toISOString(),
+        uniqueVisitors,
+        totalViews,
+        avgViewsPerVisitor,
+        totalVideoPlays: playRows.length,
+        videos: videoRows,
+        topPages: Object.entries(topPages).sort((a, b) => b[1] - a[1]).slice(0, 8).map(([path, count]) => ({ path, count })),
+      });
+    } catch (e: any) {
+      return res.status(500).json({ success: false, error: e?.message || 'حدث خطأ' });
+    }
+  });
+
   router.get('/api/super-admin/payment-requests', requireSuperAdmin, async (req, res) => {
     try {
       const supabase = getDbClient();

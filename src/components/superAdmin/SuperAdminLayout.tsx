@@ -34,8 +34,7 @@ const navGroups = [
       { id: 'nav-dashboard', label: 'نظرة عامة', path: '/super-admin/dashboard', icon: LayoutDashboard },
       { id: 'nav-payments', label: 'طلبات الدفع', path: '/super-admin/payments', icon: Receipt },
       { id: 'nav-companies', label: 'الشركات', path: '/super-admin/companies', icon: Building2 },
-      { id: 'nav-online', label: 'الشركات النشطة الآن', path: '/super-admin/online', icon: Radio },
-      { id: 'nav-analytics', label: 'الإيرادات والتحليلات', path: '/super-admin/analytics', icon: BarChart3 },
+      { id: 'nav-analytics', label: 'التحليلات', path: '/super-admin/analytics', icon: BarChart3 },
     ],
   },
   {
@@ -60,7 +59,7 @@ const tabs = [
   { id: 'tab-overview', label: 'نظرة عامة', path: '/super-admin/dashboard', icon: LayoutDashboard },
   { id: 'tab-payments', label: 'طلبات الدفع', path: '/super-admin/payments', icon: Receipt },
   { id: 'tab-companies', label: 'الشركات', path: '/super-admin/companies', icon: Building2 },
-  { id: 'tab-analytics', label: 'الإيرادات', path: '/super-admin/analytics', icon: BarChart3 },
+  { id: 'tab-analytics', label: 'التحليلات', path: '/super-admin/analytics', icon: BarChart3 },
 ];
 
 /**

@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { ArrowRight, Clock, PlayCircle, Sparkles, CheckCircle2 } from 'lucide-react';
 import { TUTORIAL_EPISODES } from '../../data/tutorialVideos';
+import { trackVideoPlay } from '../../lib/tracking';
 
 interface TutorialVideosPageProps {
   navigate: (path: string) => void;
@@ -53,6 +54,7 @@ export const TutorialVideosPage: React.FC<TutorialVideosPageProps> = ({ navigate
               id="tutorial-player"
               src={active.url}
               controls
+              onPlay={() => trackVideoPlay(active.slug)}
               playsInline
               preload="metadata"
               className="w-full aspect-video bg-black"

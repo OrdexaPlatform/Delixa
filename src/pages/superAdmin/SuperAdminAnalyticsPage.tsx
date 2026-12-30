@@ -1,54 +1,50 @@
-import React, { useState, useEffect } from 'react';
-import {
-  BarChart3,
-  Users,
-  Eye,
-  Smartphone,
-  Laptop,
-  Globe,
-  RefreshCw,
-  TrendingUp,
-  Loader2
-} from 'lucide-react';
-import {
-  AreaChart,
-  Area,
-  BarChart,
-  Bar,
-  XAxis,
-  YAxis,
-  CartesianGrid,
-  Tooltip,
-  ResponsiveContainer,
-  PieChart,
-  Pie,
-  Cell
-} from 'recharts';
+import React, { useEffect, useState } from 'react';
+import { Users, Eye, TrendingUp, RefreshCw, Loader2, Film, BarChart3 } from 'lucide-react';
 import { useSuperAdmin } from '../../contexts/SuperAdminContext';
 import { safeFetchJson } from '../../utils/apiClient';
+import { TUTORIAL_EPISODES } from '../../data/tutorialVideos';
 
 interface SuperAdminAnalyticsPageProps {
   onNavigate: (path: string) => void;
 }
 
-export const SuperAdminAnalyticsPage: React.FC<SuperAdminAnalyticsPageProps> = ({ onNavigate }) => {
+type RangeKey = 'today' | 'week' | 'month' | 'all';
+
+const RANGE_LABELS: Record<RangeKey, string> = {
+  today: 'النهاردة',
+  week: 'آخر ٧ أيام',
+  month: 'آخر ٣٠ يوم',
+  all: 'كل الوقت',
+};
+
+/**
+ * Analytics: real numbers only.
+ *
+ * Unique visitors = distinct device ids stored in page_views, so one device
+ * counts once however many pages it opens. Views = every stored page view.
+ * Average = views ÷ unique visitors. Video plays come from video_views, one row
+ * per play, so a paused-and-resumed episode is not counted twice by accident
+ * (only the play event is recorded). Nothing here is estimated.
+ */
+export const SuperAdminAnalyticsPage: React.FC<SuperAdminAnalyticsPageProps> = ({ onNavigate: _onNavigate }) => {
   const { token } = useSuperAdmin();
+  const [range, setRange] = useState<RangeKey>('today');
   const [data, setData] = useState<any>(null);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
-  const [days, setDays] = useState(30);
+  const [error, setError] = useState<string | null>(null);
 
-  const fetchAnalytics = async (isManual = false) => {
+  const load = async (isManual = false) => {
     if (isManual) setRefreshing(true);
+    setError(null);
     try {
-      const { ok, data: json } = await safeFetchJson<any>(`/api/super-admin/analytics?days=${days}`, {
+      const { ok, data: json } = await safeFetchJson<any>(`/api/super-admin/analytics/traffic?range=${range}`, {
         headers: { Authorization: `Bearer ${token}` },
       });
-      if (ok && json?.success) {
-        setData(json);
-      }
-    } catch (err) {
-      console.error('Failed to load analytics:', err);
+      if (ok && json?.success) setData(json);
+      else setError(json?.error || 'تعذر تحميل الأرقام');
+    } catch {
+      setError('تعذر تحميل الأرقام');
     } finally {
       setLoading(false);
       setRefreshing(false);
@@ -56,176 +52,134 @@ export const SuperAdminAnalyticsPage: React.FC<SuperAdminAnalyticsPageProps> = (
   };
 
   useEffect(() => {
-    fetchAnalytics();
-  }, [days, token]);
+    setLoading(true);
+    load();
+  }, [range, token]);
 
-  const deviceData = [
-    { name: 'هواتف ذكية (Mobile)', value: data?.devices?.mobile || 0, color: '#3b82f6' },
-    { name: 'أجهزة حاسوب (Desktop)', value: data?.devices?.desktop || 0, color: '#10b981' },
-    { name: 'أجهزة لوحية (Tablet)', value: data?.devices?.tablet || 0, color: '#a855f7' },
-  ];
+  const episodes = TUTORIAL_EPISODES.length;
+  const videosBySlug = new Map<string, any>((data?.videos || []).map((v: any) => [v.slug, v]));
+  const totalPlays = Number(data?.totalVideoPlays || 0);
 
   return (
-    <div id="super-admin-analytics-view" className="space-y-6 animate-in fade-in duration-200">
-      {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-white border border-slate-200 rounded-2xl p-5 shadow-xl">
+    <div className="space-y-5 pb-12" dir="rtl">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>
-          <div className="flex items-center gap-2">
-            <BarChart3 className="w-5 h-5 text-blue-600" />
-            <h1 className="text-xl font-black text-slate-900">تحليلات الزوار والمنصة (Platform Analytics)</h1>
-          </div>
+          <h1 className="text-xl font-black text-slate-900 flex items-center gap-2">
+            <BarChart3 className="w-5 h-5 text-blue-600" /> التحليلات
+          </h1>
           <p className="text-xs text-slate-500 mt-1">
-            إحصائيات تفاعل الزوار، المشاهدات اليومية، الأجهزة، والصفحات الأكثر زيارة
+            كل رقم هنا محسوب من صفوف مسجلة فعلًا. لو مفيش زيارات في الفترة المختارة الرقم يظهر صفر.
           </p>
         </div>
-
-        <div className="flex items-center gap-2.5">
+        <div className="flex items-center gap-2">
           <select
-            value={days}
-            onChange={(e) => setDays(Number(e.target.value))}
-            className="bg-slate-50 border border-slate-200 text-slate-700 rounded-xl px-3 py-2 text-xs font-semibold outline-hidden focus:border-blue-500"
+            value={range}
+            onChange={(e) => setRange(e.target.value as RangeKey)}
+            className="bg-white border border-slate-200 rounded-xl px-3 py-2 text-xs font-bold text-slate-700"
           >
-            <option value={7}>آخر 7 أيام</option>
-            <option value={30}>آخر 30 يوم</option>
-            <option value={90}>آخر 90 يوم</option>
+            {(Object.keys(RANGE_LABELS) as RangeKey[]).map((key) => (
+              <option key={key} value={key}>{RANGE_LABELS[key]}</option>
+            ))}
           </select>
-
           <button
-            onClick={() => fetchAnalytics(true)}
-            disabled={refreshing}
-            className="flex items-center gap-1.5 px-3 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl text-xs font-semibold border border-slate-200 transition"
+            onClick={() => load(true)}
+            className="flex items-center gap-1.5 px-3 py-2 bg-white border border-slate-200 rounded-xl text-xs font-bold text-slate-700 hover:bg-slate-50"
           >
-            <RefreshCw className={`w-3.5 h-3.5 ${refreshing ? 'animate-spin' : ''}`} />
-            <span>تحديث</span>
+            <RefreshCw className={`w-3.5 h-3.5 ${refreshing ? 'animate-spin' : ''}`} /> تحديث
           </button>
         </div>
       </div>
 
-      {/* Summary KPI Cards */}
+      {error && <div className="bg-rose-50 border border-rose-200 text-rose-700 text-xs rounded-xl p-3">{error}</div>}
+
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-        <div className="bg-white border border-slate-200 rounded-2xl p-5 shadow-lg">
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-bold text-slate-500">إجمالي مشاهدات الصفحات (Page Views)</span>
-            <Eye className="w-4 h-4 text-blue-600" />
+        <div className="bg-white border border-slate-200 rounded-2xl p-5">
+          <span className="text-xs font-bold text-slate-500 flex items-center gap-1.5"><Users className="w-4 h-4" /> عدد الزوار الفريدين</span>
+          <div className="mt-2 text-3xl font-black text-slate-900">
+            {loading ? <Loader2 className="w-5 h-5 animate-spin" /> : Number(data?.uniqueVisitors || 0).toLocaleString('en-US')}
           </div>
-          <div className="mt-2 text-2xl font-black text-slate-900">
-            {(data?.summary?.totalPageViews || 0).toLocaleString()}
-          </div>
+          <span className="text-[11px] text-slate-500">أجهزة مختلفة — الجهاز اللي يزور ١٠ مرات يتحسب واحد</span>
         </div>
 
-        <div className="bg-white border border-slate-200 rounded-2xl p-5 shadow-lg">
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-bold text-slate-500">إجمالي الزوار الفريدين (Unique Visitors)</span>
-            <Users className="w-4 h-4 text-emerald-600" />
+        <div className="bg-white border border-slate-200 rounded-2xl p-5">
+          <span className="text-xs font-bold text-slate-500 flex items-center gap-1.5"><Eye className="w-4 h-4" /> المشاهدات</span>
+          <div className="mt-2 text-3xl font-black text-blue-600">
+            {loading ? <Loader2 className="w-5 h-5 animate-spin" /> : Number(data?.totalViews || 0).toLocaleString('en-US')}
           </div>
-          <div className="mt-2 text-2xl font-black text-emerald-600">
-            {(data?.summary?.totalUniqueVisitors || 0).toLocaleString()}
-          </div>
+          <span className="text-[11px] text-slate-500">إجمالي الصفحات المفتوحة في {RANGE_LABELS[range]}</span>
         </div>
 
-        <div className="bg-white border border-slate-200 rounded-2xl p-5 shadow-lg">
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-bold text-slate-500">متوسط المشاهدات لكل زائر</span>
-            <TrendingUp className="w-4 h-4 text-purple-400" />
+        <div className="bg-white border border-slate-200 rounded-2xl p-5">
+          <span className="text-xs font-bold text-slate-500 flex items-center gap-1.5"><TrendingUp className="w-4 h-4" /> متوسط المشاهدات لكل زائر</span>
+          <div className="mt-2 text-3xl font-black text-emerald-600">
+            {loading ? <Loader2 className="w-5 h-5 animate-spin" /> : Number(data?.avgViewsPerVisitor || 0).toFixed(2)}
           </div>
-          <div className="mt-2 text-2xl font-black text-purple-400">
-            {data?.summary?.totalUniqueVisitors
-              ? ((data.summary.totalPageViews || 0) / (data.summary.totalUniqueVisitors || 1)).toFixed(1)
-              : '0'}
-          </div>
+          <span className="text-[11px] text-slate-500">المشاهدات ÷ الزوار الفريدين</span>
         </div>
       </div>
 
-      {/* Charts Section */}
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        {/* Visitors Trend Line Chart */}
-        <div className="lg:col-span-2 bg-white border border-slate-200 rounded-2xl p-5 shadow-xl space-y-4">
-          <h2 className="text-sm font-bold text-slate-900">مخطط الزيارات والمشاهدات اليومية</h2>
-          <div className="h-72 w-full pt-4">
-            <ResponsiveContainer width="100%" height="100%">
-              <AreaChart data={data?.dailyTrends || []}>
-                <defs>
-                  <linearGradient id="colorViews" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="5%" stopColor="#3b82f6" stopOpacity={0.4} />
-                    <stop offset="95%" stopColor="#3b82f6" stopOpacity={0} />
-                  </linearGradient>
-                </defs>
-                <CartesianGrid strokeDasharray="3 3" stroke="#1e293b" />
-                <XAxis dataKey="visit_date" stroke="#64748b" fontSize={11} />
-                <YAxis stroke="#64748b" fontSize={11} />
-                <Tooltip
-                  contentStyle={{ backgroundColor: '#0f172a', borderColor: '#334155', borderRadius: '0.75rem' }}
-                />
-                <Area type="monotone" dataKey="page_views" name="المشاهدات" stroke="#3b82f6" fillOpacity={1} fill="url(#colorViews)" strokeWidth={2} />
-              </AreaChart>
-            </ResponsiveContainer>
+      <div className="bg-white border border-slate-200 rounded-2xl overflow-hidden">
+        <div className="p-4 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+          <div className="flex items-center gap-2">
+            <Film className="w-5 h-5 text-violet-600" />
+            <h2 className="text-sm font-black text-slate-900">الفيديوهات</h2>
+          </div>
+          <div className="flex flex-wrap items-center gap-2 text-[11px] font-bold">
+            <span className="px-2.5 py-1 rounded-lg bg-slate-100 text-slate-700">{episodes} حلقة على المنصة</span>
+            <span className="px-2.5 py-1 rounded-lg bg-violet-50 text-violet-700">{totalPlays.toLocaleString('en-US')} تشغيل في {RANGE_LABELS[range]}</span>
           </div>
         </div>
 
-        {/* Devices Donut Chart */}
-        <div className="bg-white border border-slate-200 rounded-2xl p-5 shadow-xl flex flex-col justify-between">
-          <div>
-            <h2 className="text-sm font-bold text-slate-900 mb-2">أنواع الأجهزة المستخدمة</h2>
-            <div className="h-52 w-full flex items-center justify-center">
-              <ResponsiveContainer width="100%" height="100%">
-                <PieChart>
-                  <Pie
-                    data={deviceData}
-                    cx="50%"
-                    cy="50%"
-                    innerRadius={50}
-                    outerRadius={75}
-                    paddingAngle={4}
-                    dataKey="value"
-                  >
-                    {deviceData.map((entry, index) => (
-                      <Cell key={`cell-${index}`} fill={entry.color} />
-                    ))}
-                  </Pie>
-                  <Tooltip
-                    contentStyle={{ backgroundColor: '#0f172a', borderColor: '#334155', borderRadius: '0.75rem' }}
-                  />
-                </PieChart>
-              </ResponsiveContainer>
-            </div>
-          </div>
+        <div className="overflow-x-auto">
+          <table className="w-full text-xs">
+            <thead>
+              <tr className="bg-slate-50 text-slate-600">
+                <th className="text-right font-bold px-4 py-2.5">الحلقة</th>
+                <th className="text-center font-bold px-3 py-2.5">مشاهدات الفترة</th>
+                <th className="text-center font-bold px-3 py-2.5">زوار مختلفين</th>
+                <th className="text-center font-bold px-3 py-2.5">النهاردة</th>
+                <th className="text-center font-bold px-3 py-2.5">٧ أيام</th>
+                <th className="text-center font-bold px-3 py-2.5">٣٠ يوم</th>
+              </tr>
+            </thead>
+            <tbody>
+              {TUTORIAL_EPISODES.map((ep) => {
+                const row = videosBySlug.get(ep.slug);
+                return (
+                  <tr key={ep.slug} className="border-t border-slate-100">
+                    <td className="px-4 py-2.5">
+                      <span className="font-bold text-slate-900">{ep.id}. {ep.title}</span>
+                      <span className="block text-[10px] text-slate-400 font-mono" dir="ltr">{ep.slug}</span>
+                    </td>
+                    <td className="text-center px-3 py-2.5 font-bold text-slate-900">{Number(row?.views || 0).toLocaleString('en-US')}</td>
+                    <td className="text-center px-3 py-2.5 text-slate-700">{Number(row?.uniqueViewers || 0).toLocaleString('en-US')}</td>
+                    <td className="text-center px-3 py-2.5 text-slate-700">{Number(row?.today || 0).toLocaleString('en-US')}</td>
+                    <td className="text-center px-3 py-2.5 text-slate-700">{Number(row?.week || 0).toLocaleString('en-US')}</td>
+                    <td className="text-center px-3 py-2.5 text-slate-700">{Number(row?.month || 0).toLocaleString('en-US')}</td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
+        <div className="px-4 py-3 text-[11px] text-slate-500 border-t border-slate-100">
+          كل تشغيل بيتسجل مرة واحدة عند بدء الفيديو، مربوط بمعرّف الجهاز ووقت التشغيل.
+        </div>
+      </div>
 
-          <div className="space-y-2 pt-4 border-t border-slate-200">
-            {deviceData.map((item, idx) => (
-              <div key={idx} className="flex items-center justify-between text-xs">
-                <div className="flex items-center gap-2">
-                  <div className="w-3 h-3 rounded-xl" style={{ backgroundColor: item.color }} />
-                  <span className="text-slate-700 font-medium">{item.name}</span>
-                </div>
-                <span className="font-bold text-slate-900">{item.value} زيارة</span>
+      {(data?.topPages?.length || 0) > 0 && (
+        <div className="bg-white border border-slate-200 rounded-2xl p-4">
+          <h2 className="text-sm font-black text-slate-900 mb-3">أكثر الصفحات زيارة</h2>
+          <div className="space-y-1.5">
+            {data.topPages.map((p: any) => (
+              <div key={p.path} className="flex items-center justify-between text-xs">
+                <span className="font-mono text-slate-600" dir="ltr">{p.path}</span>
+                <span className="font-bold text-slate-900">{Number(p.count).toLocaleString('en-US')}</span>
               </div>
             ))}
           </div>
         </div>
-      </div>
-
-      {/* Top Pages Table */}
-      <div className="bg-white border border-slate-200 rounded-2xl p-5 shadow-xl">
-        <h2 className="text-sm font-bold text-slate-900 mb-4">أكثر الصفحات والمسارات زيارة</h2>
-        <div className="overflow-x-auto">
-          <table className="w-full text-right text-xs">
-            <thead className="bg-slate-50 text-slate-500 font-bold border-b border-slate-200">
-              <tr>
-                <th className="py-2.5 px-4">رابط الصفحة</th>
-                <th className="py-2.5 px-4">عدد المشاهدات</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-slate-800">
-              {(data?.topPages || []).map((p: any, idx: number) => (
-                <tr key={idx} className="hover:bg-slate-100/40">
-                  <td className="py-3 px-4 font-mono text-slate-700">{p.page_path}</td>
-                  <td className="py-3 px-4 font-bold text-blue-600">{p.views?.toLocaleString()} مشاهدة</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      </div>
+      )}
     </div>
   );
 };

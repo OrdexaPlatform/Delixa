@@ -20,6 +20,7 @@ import { safeFetchJson } from './utils/apiClient';
 import { SuperAdminRouteGuard } from './components/superAdmin/SuperAdminRouteGuard';
 import { SuperAdminLayout } from './components/superAdmin/SuperAdminLayout';
 import { CompanyLayout } from './components/admin/CompanyLayout';
+import { trackPageView } from './lib/tracking';
 import { SuperAdminLoginPage } from './pages/superAdmin/SuperAdminLoginPage';
 import { SuperAdminDashboardPage } from './pages/superAdmin/SuperAdminDashboardPage';
 import { SuperAdminCompaniesPage } from './pages/superAdmin/SuperAdminCompaniesPage';
@@ -66,6 +67,11 @@ const AppRouter: React.FC = () => {
     return window.location.pathname || '/';
   });
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+
+  // One page view per navigation, stored server-side for the analytics page.
+  useEffect(() => {
+    if (currentPath) trackPageView(currentPath);
+  }, [currentPath]);
   const [platformSettings, setPlatformSettings] = useState<{
     maintenance_mode?: boolean;
     maintenance_message?: string;
