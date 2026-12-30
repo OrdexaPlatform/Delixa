@@ -141,9 +141,26 @@ export const ReadOnlyLock: React.FC = () => {
         <div
           id="read-only-lock-notice"
           dir="rtl"
-          className="fixed bottom-20 md:bottom-6 left-1/2 -translate-x-1/2 z-[70] flex items-center gap-2 rounded-xl bg-slate-900 text-white text-xs font-bold px-4 py-3 shadow-2xl"
+          style={{
+            position: 'fixed',
+            bottom: 84,
+            left: '50%',
+            transform: 'translateX(-50%)',
+            zIndex: 80,
+            display: 'flex',
+            alignItems: 'center',
+            gap: 8,
+            maxWidth: '92vw',
+            padding: '12px 16px',
+            borderRadius: 14,
+            background: '#171430',
+            color: '#FFFFFF',
+            fontSize: 12,
+            fontWeight: 700,
+            boxShadow: '0 12px 30px rgba(23,20,48,.35)',
+          }}
         >
-          <Lock className="w-4 h-4 shrink-0 text-amber-300" />
+          <Lock style={{ width: 16, height: 16, flex: '0 0 auto', color: '#FBBF24' }} />
           <span>{notice}</span>
         </div>
       )}
