@@ -566,12 +566,18 @@ export const ReportsPage: React.FC = () => {
   table { width: 100%; border-collapse: collapse; font-size: 10px; }
   th { background: #F1EDFF; color: #4B3AA8; text-align: right; padding: 6px; border: 1px solid #E4DEF7; }
   td { padding: 5px 6px; border: 1px solid #EEE9FA; }
+  th { line-height: 1.45; }
   tbody tr:nth-child(even) td { background: #FBFAFF; }
   .foot { margin-top: 10px; font-size: 9.5px; color: #8A84A8; }
 </style></head><body>
 <h1>${esc(reportName)}</h1>
 <div class="meta">${esc(companyName)} · ${esc(rangeLabel)} · ${body.length} سجل · ${new Date().toLocaleDateString('ar-EG', { day: 'numeric', month: 'long', year: 'numeric' })}</div>
-<table><thead><tr>${header.map((cell) => `<th>${esc(cell)}</th>`).join('')}</tr></thead>
+<table><thead><tr>${header.map((cell) => {
+  const parts = /^(.*?)\s*\(([^)]*)\)\s*$/.exec(cell);
+  return parts
+    ? `<th>${esc(parts[1])}<br /><span style="white-space:nowrap;font-size:8.6px">(${esc(parts[2])})</span></th>`
+    : `<th>${esc(cell)}</th>`;
+}).join('')}</tr></thead>
 <tbody>${body.map((row) => `<tr>${row.map((cell) => `<td>${esc(cell)}</td>`).join('')}</tr>`).join('')}</tbody></table>
 <div class="foot">DELIXA — تقرير مُصدَّر من منصة ديليكسا</div>
 <script>window.onload = function () { setTimeout(function () { window.print(); }, 300); };</script>
