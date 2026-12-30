@@ -240,7 +240,7 @@ export const SuperAdminCompanyDetailPage: React.FC<SuperAdminCompanyDetailPagePr
             <ArrowRight className="w-4 h-4" />
           </button>
           <div>
-            <div className="flex items-center gap-2">
+            <div className="col-span-2 grid grid-cols-2 gap-2 sm:flex sm:items-center">
               <h1 className="text-xl font-black text-slate-900">{company.name}</h1>
               {company.status === 'active' ? (
                 <span className="px-2.5 py-0.5 rounded-xl text-xs font-bold bg-emerald-500/10 text-emerald-600 border border-emerald-500/20">
@@ -263,7 +263,7 @@ export const SuperAdminCompanyDetailPage: React.FC<SuperAdminCompanyDetailPagePr
         </div>
 
         {/* Action Controls */}
-        <div className="flex flex-wrap items-center gap-2 w-full sm:w-auto">
+        <div className="grid grid-cols-2 gap-2 w-full sm:flex sm:w-auto sm:items-center">
           {hasPermission('companies.suspend') && company.status === 'active' && (
             <button
               onClick={() => handleStatusToggle('suspended')}
@@ -289,7 +289,7 @@ export const SuperAdminCompanyDetailPage: React.FC<SuperAdminCompanyDetailPagePr
               <button
                 onClick={() => handleExtend(7)}
                 disabled={actionLoading}
-                className="btn"
+                className="btn justify-center"
               >
                 <Plus style={{ width: 15, height: 15 }} />
                 تمديد 7 أيام
@@ -297,7 +297,7 @@ export const SuperAdminCompanyDetailPage: React.FC<SuperAdminCompanyDetailPagePr
               <button
                 onClick={() => handleExtend(30)}
                 disabled={actionLoading}
-                className="btn primary"
+                className="btn primary justify-center"
               >
                 <Plus style={{ width: 15, height: 15 }} />
                 تمديد 30 يومًا
