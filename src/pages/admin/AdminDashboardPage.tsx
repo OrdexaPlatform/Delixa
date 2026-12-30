@@ -156,6 +156,9 @@ export const AdminDashboardPage: React.FC<AdminDashboardPageProps> = ({ navigate
       case 'delivered': return 'تم التسليم';
       case 'in_transit': case 'out_for_delivery': return 'في الطريق';
       case 'pending': return 'جديدة';
+      case 'assigned': return 'مُسندة';
+      case 'picked_up': return 'تم الاستلام';
+      case 'cancelled': return 'ملغاة';
       case 'failed': return 'متعثرة';
       case 'returned': case 'return': return 'مرتجعة';
       default: return status || 'جديدة';
@@ -199,7 +202,7 @@ export const AdminDashboardPage: React.FC<AdminDashboardPageProps> = ({ navigate
           <h3>نتيجة الشحنات</h3>
           <div className="d3-donut">
             <div className="d3-ring" style={{ background: donutGradient }}>
-              <i className="num">{money(metrics.deliverySuccessRate ?? 100)}%</i>
+              <i className="num">{pct(deliveredCount)}%</i>
             </div>
             <div className="d3-lg">
               <div><em style={{ background: '#6D4AFF' }} />تم التسليم <b className="num">{money(metrics.deliveredOrders ?? 0)}</b></div>
