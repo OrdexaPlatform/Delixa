@@ -425,7 +425,10 @@ const AppRouter: React.FC = () => {
     </>
   );
 
-  if (!currentPath.startsWith('/courier')) {
+  // '/couriers' is the company's courier list, not the courier app: match the
+  // courier area exactly so it does not swallow the company page.
+  const isCourierArea = currentPath === '/courier' || currentPath.startsWith('/courier/');
+  if (!isCourierArea) {
     return (
       <CompanyLayout activePath={currentPath} onNavigate={navigate}>
         {workspace}
