@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import {
   CreditCard,
+  Receipt,
   LayoutDashboard,
   Package,
   FileSpreadsheet,
@@ -57,6 +58,7 @@ const navGroups: { label: string; items: NavItem[] }[] = [
     label: 'الإدارة',
     items: [
       { id: 'nav-subscription', label: 'الاشتراك والدفع', path: '/subscription', icon: CreditCard },
+      { id: 'nav-payments', label: 'سجل المدفوعات', path: '/payments', icon: Receipt },
       { id: 'nav-reports', label: 'التقارير', path: '/reports', icon: BarChart3, permission: 'reports.view' },
       { id: 'nav-activity', label: 'سجل النشاطات', path: '/activity', icon: History, permission: 'company_settings.view' },
       { id: 'nav-employees', label: 'الموظفين', path: '/employees', icon: ShieldCheck, permission: 'employees.view' },

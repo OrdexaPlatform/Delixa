@@ -9,6 +9,7 @@ import { Header } from './components/common/Header';
 import { Sidebar } from './components/common/Sidebar';
 import { AdminRouteGuard } from './components/auth/AdminRouteGuard';
 import { SubscriptionPlansPage } from './pages/admin/SubscriptionPlansPage';
+import { PaymentHistoryPage } from './pages/admin/PaymentHistoryPage';
 import { PermissionGuard } from './components/auth/PermissionGuard';
 import { CourierRouteGuard } from './components/auth/CourierRouteGuard';
 import { ErrorBoundary } from './components/common/ErrorBoundary';
@@ -268,6 +269,12 @@ const AppRouter: React.FC = () => {
             </AdminRouteGuard>
           )}
 
+          {(currentPath === '/payments' || currentPath === '/admin/payments') && (
+            <AdminRouteGuard navigate={navigate}>
+              <PaymentHistoryPage navigate={navigate} />
+            </AdminRouteGuard>
+          )}
+
           {(currentPath === '/merchants' || currentPath === '/admin/merchants') && (
             <AdminRouteGuard navigate={navigate}>
               <PermissionGuard permission={["merchants.view", "merchant_settlements.view"]}>
@@ -400,6 +407,7 @@ const AppRouter: React.FC = () => {
           {![
             '/dashboard', '/admin/dashboard', '/admin',
             '/subscription', '/admin/subscription',
+            '/payments', '/admin/payments',
             '/videos',
             '/orders', '/admin/orders',
             '/shipment-imports', '/admin/shipment-imports',

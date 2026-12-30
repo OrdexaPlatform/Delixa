@@ -726,6 +726,131 @@ const requirePermission = (permission: string) => {
     }
   });
 
+  // ----------------------------------------------------------------------------
+  // Company payment history (Rabeea, 2026-12-30): the company's own requests,
+  // its own transfer screenshot, and the reviewer's decision. Read-only.
+  // ----------------------------------------------------------------------------
+  async function resolveCompanyFromRequest(req: any) {
+    const authHeader = req.headers.authorization;
+    const token = authHeader?.startsWith('Bearer ') ? authHeader.substring(7) : null;
+    if (!token || !supabaseUrl || !supabaseAnonKey) return { error: 'unauthorized' as const };
+    const callerClient = createClient(supabaseUrl, supabaseAnonKey, {
+      auth: { persistSession: false, autoRefreshToken: false },
+    });
+    const { data: userData } = await callerClient.auth.getUser(token);
+    if (!userData?.user) return { error: 'unauthorized' as const };
+    const db = createClient(supabaseUrl, supabaseServiceKey || supabaseAnonKey, {
+      auth: { persistSession: false, autoRefreshToken: false },
+    });
+    const { data: profile } = await db
+      .from('profiles')
+      .select('id, company_id')
+      .eq('auth_user_id', userData.user.id)
+      .maybeSingle();
+    if (!profile?.company_id) return { error: 'no_company' as const };
+    return { db, profile };
+  }
+
+  app.get('/api/company/payment-requests', async (req, res) => {
+    try {
+      const ctx = await resolveCompanyFromRequest(req);
+      if ('error' in ctx) {
+        return res.status(ctx.error === 'no_company' ? 404 : 401).json({
+          success: false,
+          error: ctx.error === 'no_company' ? 'لا توجد شركة مرتبطة بالحساب' : 'غير مصرح',
+        });
+      }
+      const { db, profile } = ctx;
+      const { data: rows, error } = await db
+        .from('payment_requests')
+        .select('id, plan_code, plan_name, amount, currency, billing_cycle, payment_method, status, rejection_reason, created_at, reviewed_at, transfer_image_path')
+        .eq('company_id', profile.company_id)
+        .order('created_at', { ascending: false })
+        .limit(200);
+      if (error) return res.status(500).json({ success: false, error: error.message });
+
+      const requests = (rows || []).map((r: any) => ({
+        id: r.id,
+        plan_code: r.plan_code,
+        plan_name: r.plan_name,
+        amount: Number(r.amount || 0),
+        currency: r.currency || 'EGP',
+        billing_cycle: r.billing_cycle,
+        payment_method: r.payment_method,
+        status: r.status,
+        rejection_reason: r.rejection_reason,
+        created_at: r.created_at,
+        reviewed_at: r.reviewed_at,
+        has_proof: Boolean(r.transfer_image_path),
+      }));
+
+      const approved = requests.filter((r: any) => r.status === 'approved');
+      const byDecision = approved.slice().sort((a: any, b: any) =>
+        new Date(b.reviewed_at || b.created_at).getTime() - new Date(a.reviewed_at || a.created_at).getTime());
+      const last = byDecision[0] || null;
+
+      return res.json({
+        success: true,
+        requests,
+        summary: {
+          total_paid: approved.reduce((sum: number, r: any) => sum + Number(r.amount || 0), 0),
+          approved_count: approved.length,
+          request_count: requests.length,
+          pending_count: requests.filter((r: any) => r.status === 'pending').length,
+          rejected_count: requests.filter((r: any) => r.status === 'rejected').length,
+          currency: requests[0]?.currency || 'EGP',
+          last_payment: last
+            ? {
+                amount: Number(last.amount || 0),
+                currency: last.currency || 'EGP',
+                plan_name: last.plan_name || '',
+                paid_at: last.reviewed_at || last.created_at,
+              }
+            : null,
+        },
+      });
+    } catch (e: any) {
+      console.error('[API] company payment-requests failed:', e?.message || e);
+      return res.status(500).json({ success: false, error: 'حدث خطأ داخلي' });
+    }
+  });
+
+  app.get('/api/company/payment-requests/:id/proof', async (req, res) => {
+    try {
+      const ctx = await resolveCompanyFromRequest(req);
+      if ('error' in ctx) {
+        return res.status(ctx.error === 'no_company' ? 404 : 401).json({
+          success: false,
+          error: ctx.error === 'no_company' ? 'لا توجد شركة مرتبطة بالحساب' : 'غير مصرح',
+        });
+      }
+      const { db, profile } = ctx;
+      const { data: request } = await db
+        .from('payment_requests')
+        .select('id, company_id, transfer_image_path')
+        .eq('id', req.params.id)
+        .maybeSingle();
+      if (!request) return res.status(404).json({ success: false, error: 'الطلب غير موجود' });
+      // A company may only open the screenshots it uploaded itself.
+      if (request.company_id !== profile.company_id) {
+        return res.status(403).json({ success: false, error: 'غير مصرح' });
+      }
+      if (!request.transfer_image_path) {
+        return res.status(404).json({ success: false, error: 'لا توجد صورة تحويل لهذا الطلب' });
+      }
+      const { data: signed, error } = await db.storage
+        .from('payment-proofs')
+        .createSignedUrl(request.transfer_image_path, 3600);
+      if (error || !signed?.signedUrl) {
+        return res.status(500).json({ success: false, error: error?.message || 'تعذر إنشاء رابط الصورة' });
+      }
+      return res.json({ success: true, url: signed.signedUrl, expires_in: 3600 });
+    } catch (e: any) {
+      console.error('[API] company payment proof failed:', e?.message || e);
+      return res.status(500).json({ success: false, error: 'حدث خطأ داخلي' });
+    }
+  });
+
   // ============================================================================
   // COURIER LOGIN (server verified)
   // Couriers sign in with an employee code + password. The lookup, the password
