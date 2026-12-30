@@ -40,6 +40,15 @@ interface AdminDashboardPageProps {
   navigate: (path: string) => void;
 }
 
+
+// initials: first letter of the first two words ("Customer A" -> "CA"), never a cut word like "Cu"
+function initialsOf(name: string): string {
+  const words = String(name || '').trim().split(/\s+/).filter(Boolean);
+  if (words.length === 0) return 'ش';
+  if (words.length === 1) return words[0].slice(0, 2).toUpperCase();
+  return (words[0][0] + words[1][0]).toUpperCase();
+}
+
 export const AdminDashboardPage: React.FC<AdminDashboardPageProps> = ({ navigate }) => {
   const { session } = useAuth();
   const { t, isRTL } = useLanguage();
@@ -272,7 +281,7 @@ export const AdminDashboardPage: React.FC<AdminDashboardPageProps> = ({ navigate
         <h3>آخر الشحنات</h3>
         {recentOrders.slice(0, 4).map((o: any) => (
           <div className="it" key={o.id}>
-            <div className="sq">{(o.merchant_name || o.customer_name || 'ش').slice(0, 2)}</div>
+            <div className="sq">{initialsOf(o.merchant_name || o.customer_name || 'شحنة')}</div>
             <div style={{ minWidth: 0, flex: "1 1 auto", overflow: "hidden" }}>
               <b>{o.merchant_name || o.customer_name || 'شحنة'} · #{String(o.order_number || o.id).slice(0, 6)}</b>
               <s className="num">{o.customer_phone || ''} · {o.courier_name || 'بدون مندوب'}</s>
