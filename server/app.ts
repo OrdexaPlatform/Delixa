@@ -463,12 +463,17 @@ const requirePermission = (permission: string) => {
         .from('platform_subscriptions')
         .insert([{
           company_id: profile.company_id,
+          plan_id: plan.id,
           plan_code: plan.code,
           plan_name: plan.name,
+          price: plan.price,
+          currency: plan.currency,
+          billing_cycle: plan.billing_cycle,
           start_date: iso(today),
           end_date: iso(periodEnd),
           status: 'pending_payment',
           payment_status: 'pending',
+          auto_renewal: false,
         }])
         .select('*')
         .single();
