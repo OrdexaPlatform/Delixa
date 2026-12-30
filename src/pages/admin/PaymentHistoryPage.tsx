@@ -211,7 +211,8 @@ export const PaymentHistoryPage: React.FC<PaymentHistoryPageProps> = ({ navigate
   const currency = summary?.currency || 'EGP';
   const tiles = [
     { label: 'إجمالي المدفوع', value: money(summary?.total_paid || 0, currency), note: `${summary?.approved_count || 0} دفعة مقبولة` },
-    { label: 'عدد الطلبات', value: String(summary?.request_count ?? rows.length), note: `${summary?.pending_count || 0} قيد المراجعة` },
+    { label: 'عدد الطلبات', value: String(summary?.request_count ?? rows.length), note: `${summary?.rejected_count || 0} طلب مرفوض` },
+    { label: 'قيد المراجعة', value: String(summary?.pending_count || 0), note: summary?.pending_count ? 'بانتظار رد الإدارة' : 'مفيش طلبات معلقة' },
     { label: 'آخر دفعة', value: summary?.last_payment ? money(summary.last_payment.amount, summary.last_payment.currency) : '—', note: summary?.last_payment ? arabicDateTime(summary.last_payment.paid_at) : 'مفيش دفعات مقبولة بعد' },
   ];
 
@@ -225,10 +226,7 @@ export const PaymentHistoryPage: React.FC<PaymentHistoryPageProps> = ({ navigate
   return (
     <div className="space-y-4">
       <div className="flex items-start justify-between gap-3 flex-wrap">
-        <div>
-          <h1 className="text-xl font-black text-slate-900">سجل المدفوعات</h1>
-          <p className="text-xs text-slate-500 mt-1">كل طلبات الدفع اللي شركتك بعتتها، وحالة كل طلب ووقت الرد عليه.</p>
-        </div>
+        <p className="text-xs text-slate-500">كل طلبات الدفع اللي شركتك بعتتها، وحالة كل طلب ووقت الرد عليه.</p>
         <button
           type="button"
           onClick={load}
@@ -258,13 +256,13 @@ export const PaymentHistoryPage: React.FC<PaymentHistoryPageProps> = ({ navigate
       )}
 
       <div className="bg-white border border-slate-200 rounded-2xl overflow-hidden">
-        <div className="flex items-center gap-2 flex-wrap px-4 py-3 border-b border-slate-100">
+        <div className="flex items-center gap-2 flex-nowrap overflow-x-auto px-4 py-3 border-b border-slate-100">
           {filters.map((f) => (
             <button
               key={f.key}
               type="button"
               onClick={() => setStatusFilter(f.key)}
-              className={`rounded-full px-3 py-1.5 text-[11px] font-bold border transition ${
+              className={`shrink-0 whitespace-nowrap rounded-full px-3 py-1.5 text-[11px] font-bold border transition ${
                 statusFilter === f.key
                   ? 'bg-[#6D4AFF] border-[#6D4AFF] text-white'
                   : 'bg-white border-slate-200 text-slate-600'
@@ -273,7 +271,7 @@ export const PaymentHistoryPage: React.FC<PaymentHistoryPageProps> = ({ navigate
               {f.label}
             </button>
           ))}
-          <span className="ms-auto text-[11px] text-slate-400">{filtered.length} طلب</span>
+          <span className="ms-auto shrink-0 whitespace-nowrap text-[11px] text-slate-400">{filtered.length} طلب</span>
         </div>
 
         {loading && rows.length === 0 ? (
