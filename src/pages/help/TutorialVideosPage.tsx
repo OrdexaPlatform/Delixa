@@ -49,7 +49,7 @@ export const TutorialVideosPage: React.FC<TutorialVideosPageProps> = ({ navigate
           </p>
           <div className="mt-4 flex flex-wrap items-center gap-2 text-[11px] font-bold text-slate-200">
             <span className="px-2.5 py-1 rounded-lg bg-white/10 border border-white/15">٧ حلقات</span>
-            <span className="px-2.5 py-1 rounded-lg bg-white/10 border border-white/15">~٩ دقائق إجمالي</span>
+            <span className="px-2.5 py-1 rounded-lg bg-white/10 border border-white/15">~٨ دقائق إجمالي</span>
             <span className="px-2.5 py-1 rounded-lg bg-white/10 border border-white/15">صوت وتعليق عربي</span>
           </div>
         </div>
