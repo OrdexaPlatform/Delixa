@@ -1564,11 +1564,15 @@ export function setupSuperAdminRoutes(router: Router, getDbClient: () => Supabas
       const when = (r: any) => new Date(r.reviewed_at || r.created_at).getTime();
       const sum = (rows: any[]) => rows.reduce((total, r) => total + Number(r.amount || 0), 0);
       const approvedAll = approvedRows || [];
+      const monthRows = approvedAll.filter((r: any) => when(r) >= monthStart.getTime());
+      const todayRows = approvedAll.filter((r: any) => when(r) >= dayStart.getTime());
       const revenue = {
         total: sum(approvedAll),
-        thisMonth: sum(approvedAll.filter((r: any) => when(r) >= monthStart.getTime())),
-        today: sum(approvedAll.filter((r: any) => when(r) >= dayStart.getTime())),
+        thisMonth: sum(monthRows),
+        today: sum(todayRows),
         approvedCount: approvedAll.length,
+        monthCount: monthRows.length,
+        todayCount: todayRows.length,
       };
 
       return res.json({
