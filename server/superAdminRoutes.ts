@@ -1367,7 +1367,10 @@ export function setupSuperAdminRoutes(router: Router, getDbClient: () => Supabas
     try {
       const title = String(req.body?.title || 'اختبار إشعارات DELIXA');
       const body = String(req.body?.body || 'إشعار تجريبي من لوحة الأدمن');
-      const result = await sendSuperAdminPush(supabaseUrl, supabaseServiceKey, {
+      const rawUrl = process.env.SUPABASE_URL || process.env.VITE_SUPABASE_URL || '';
+      const pushUrl = rawUrl && !rawUrl.startsWith('http') ? `https://${rawUrl}.supabase.co` : rawUrl.replace(/\/+$/, '');
+      const pushKey = process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.VITE_SUPABASE_ANON_KEY || '';
+      const result = await sendSuperAdminPush(pushUrl, pushKey, {
         title,
         body,
         url: '/super-admin/payments',
