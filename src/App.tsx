@@ -393,6 +393,8 @@ const AppRouter: React.FC = () => {
           {/* Fallback 404 Route for unrecognized internal paths */}
           {![
             '/dashboard', '/admin/dashboard', '/admin',
+            '/subscription', '/admin/subscription',
+            '/videos',
             '/orders', '/admin/orders',
             '/shipment-imports', '/admin/shipment-imports',
             '/merchants', '/admin/merchants',
