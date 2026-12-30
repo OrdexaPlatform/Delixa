@@ -231,7 +231,7 @@ export const SuperAdminCompanyDetailPage: React.FC<SuperAdminCompanyDetailPagePr
   return (
     <div id="super-admin-company-detail-view" className="space-y-6 animate-in fade-in duration-200">
       {/* Top Breadcrumb & Actions Bar */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-white border border-slate-200 rounded-2xl p-5 shadow-xl">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-white border border-slate-200 rounded-2xl p-5 shadow-xl" style={{ overflow: "visible" }}>
         <div className="flex items-center gap-3">
           <button
             onClick={() => onNavigate('/super-admin/companies')}
@@ -263,7 +263,7 @@ export const SuperAdminCompanyDetailPage: React.FC<SuperAdminCompanyDetailPagePr
         </div>
 
         {/* Action Controls */}
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2 w-full sm:w-auto">
           {hasPermission('companies.suspend') && company.status === 'active' && (
             <button
               onClick={() => handleStatusToggle('suspended')}
@@ -322,7 +322,7 @@ export const SuperAdminCompanyDetailPage: React.FC<SuperAdminCompanyDetailPagePr
       )}
 
       {/* Tabs Bar */}
-      <div className="flex items-center gap-2 border-b border-slate-200 pb-2 overflow-x-auto">
+      <div className="flex items-center gap-2 border-b border-slate-200 pb-2 overflow-x-auto" style={{ marginTop: 4 }}>
         {[
           { id: 'overview', label: 'نظرة عامة والاشتراك', icon: Building2 },
           { id: 'couriers', label: `المناديب (${company.couriers?.length || 0})`, icon: Users },

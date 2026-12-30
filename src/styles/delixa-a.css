@@ -356,3 +356,7 @@
   .dxa .content input:not([type="checkbox"]):not([type="radio"]):not([type="file"]),
   .dxa .content select{min-height:44px;font-size:13.5px}
 }
+
+/* keep the mobile action row and the tab strip from colliding */
+.dxa .content .overflow-x-auto{scrollbar-width:none}
+.dxa .content .overflow-x-auto::-webkit-scrollbar{height:0}
