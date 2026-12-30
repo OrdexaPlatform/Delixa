@@ -1,0 +1,62 @@
+/* DELIXA design direction 3 — "modern app" (Rabeea, 2026-12-30).
+   Soft lavender canvas, one violet accent, big rounded cards, gradient hero,
+   donut + dark wallet card. Scoped to .dx3 so the rest of the app is untouched. */
+
+.dx3{--d3-bg:#F6F4FB;--d3-surface:#FFFFFF;--d3-line:#EFEBFA;--d3-text:#171430;--d3-muted:#8A84A8;--d3-accent:#6D4AFF;--d3-accent-2:#9B6BFF;--d3-ok:#22C55E;--d3-warn:#F59E0B;--d3-bad:#EF4444}
+
+.dx3 .content{background:var(--d3-bg)}
+.dx3 .topbar,.dx3 .sidebar{background:#fff}
+
+/* hero */
+.d3-hero{position:relative;overflow:hidden;border-radius:20px;padding:20px 22px;color:#fff;background:linear-gradient(135deg,#6D4AFF,#9B6BFF)}
+.d3-hero:after{content:"";position:absolute;inset-inline-start:-40px;bottom:-70px;width:210px;height:210px;border-radius:50%;background:rgba(255,255,255,.13)}
+.d3-hero .t{font-size:12.5px;opacity:.92}
+.d3-hero .v{font-size:34px;font-weight:800;letter-spacing:-1.2px;margin-top:2px;line-height:1.15}
+.d3-hero .v small{font-size:14px;font-weight:600;opacity:.85;margin-inline-start:4px}
+.d3-hero .m{display:flex;flex-wrap:wrap;gap:8px 18px;margin-top:12px;font-size:11.5px;opacity:.95;position:relative;z-index:1}
+.d3-hero .bar{height:6px;border-radius:20px;background:rgba(255,255,255,.28);margin-top:12px;overflow:hidden;position:relative;z-index:1}
+.d3-hero .bar i{display:block;height:100%;background:#fff;border-radius:20px}
+
+/* tiles */
+.d3-tiles{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-top:12px}
+.d3-tile{background:#fff;border:1px solid var(--d3-line);border-radius:16px;padding:14px 15px}
+.d3-tile span{font-size:11.5px;color:var(--d3-muted)}
+.d3-tile b{display:block;font-size:22px;font-weight:800;margin-top:5px;letter-spacing:-.6px;color:var(--d3-text)}
+.d3-tile i{font-style:normal;font-size:10.5px;color:var(--d3-muted)}
+
+/* two-column area */
+.d3-two{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:12px}
+.d3-card{background:#fff;border:1px solid var(--d3-line);border-radius:16px;padding:16px}
+.d3-card h3{font-size:13px;font-weight:700;margin-bottom:12px;color:var(--d3-text)}
+.d3-donut{display:flex;align-items:center;gap:16px}
+.d3-ring{width:104px;height:104px;border-radius:50%;display:grid;place-items:center;flex:0 0 auto}
+.d3-ring i{width:74px;height:74px;border-radius:50%;background:#fff;display:grid;place-items:center;font-style:normal;font-weight:800;font-size:16px;color:var(--d3-text)}
+.d3-lg{font-size:11.5px;color:#5B5578;min-width:0}
+.d3-lg div{display:flex;align-items:center;gap:7px;margin-bottom:7px}
+.d3-lg em{width:8px;height:8px;border-radius:3px;font-style:normal;flex:0 0 auto}
+.d3-lg b{margin-inline-start:auto;color:var(--d3-text)}
+
+/* wallet */
+.d3-wallet{background:#171430;color:#fff;border-radius:16px;padding:16px;display:flex;flex-direction:column;gap:8px}
+.d3-wallet .cap{font-size:11px;color:#A9A3C7}
+.d3-wallet .v{font-size:24px;font-weight:800;letter-spacing:-.8px}
+.d3-wallet .row{display:flex;align-items:center;gap:8px;font-size:11.5px;color:#CFC9E8}
+.d3-wallet button{margin-top:auto;min-height:42px;border-radius:12px;border:0;background:var(--d3-accent);color:#fff;font:700 12.5px 'Noto Sans Arabic',sans-serif;cursor:pointer}
+
+/* list */
+.d3-list .it{display:flex;align-items:center;gap:10px;padding:11px 0;border-top:1px solid #F4F1FC}
+.d3-list .it:first-child{border-top:0}
+.d3-list .sq{width:34px;height:34px;border-radius:10px;background:#F1EDFF;color:var(--d3-accent);display:grid;place-items:center;font-size:11px;font-weight:700;flex:0 0 auto}
+.d3-list b{font-size:12.5px;color:var(--d3-text)}
+.d3-list s{text-decoration:none;font-size:10.5px;color:var(--d3-muted);display:block}
+.d3-list .amt{margin-inline-start:auto;font-weight:700;font-size:12.5px;color:var(--d3-text)}
+.d3-chip{font-size:9.5px;font-weight:700;padding:3px 8px;border-radius:20px;white-space:nowrap}
+
+@media(max-width:900px){
+  .d3-tiles{grid-template-columns:1fr 1fr;gap:9px}
+  .d3-two{grid-template-columns:1fr}
+  .d3-hero{border-radius:18px;padding:16px 16px 18px}
+  .d3-hero .v{font-size:29px}
+  .d3-tile{padding:12px 13px;border-radius:14px}
+  .d3-tile b{font-size:19px}
+}

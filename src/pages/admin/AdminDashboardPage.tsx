@@ -139,87 +139,105 @@ export const AdminDashboardPage: React.FC<AdminDashboardPageProps> = ({ navigate
   const today = new Date().toLocaleDateString('ar-EG', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
   const money = (v: any) => Math.round(Number(v) || 0).toLocaleString('en-US');
 
+  const codTarget = Number(metrics.totalCodAmount ?? 0);
+  const codCollected = Number(metrics.deliveredCodAmount ?? metrics.totalCodDelivered ?? 0);
+  const codPercent = codTarget > 0 ? Math.min(100, Math.round((codCollected / codTarget) * 100)) : 0;
+
+  const deliveredCount = Number(metrics.deliveredOrders ?? 0);
+  const failedCount = Number(metrics.failedOrders ?? 0);
+  const returnsCount = Number(metrics.totalReturns ?? 0);
+  const totalCount = Math.max(1, Number(metrics.totalOrders ?? 0));
+  const inProgressCount = Math.max(0, totalCount - deliveredCount - failedCount - returnsCount);
+  const pct = (n: number) => Math.round((n / totalCount) * 100);
+  const donutGradient = `conic-gradient(#6D4AFF 0 ${pct(deliveredCount)}%, #22C55E ${pct(deliveredCount)}% ${pct(deliveredCount) + pct(failedCount)}%, #F59E0B ${pct(deliveredCount) + pct(failedCount)}% ${pct(deliveredCount) + pct(failedCount) + pct(returnsCount)}%, #E7E2F5 ${pct(deliveredCount) + pct(failedCount) + pct(returnsCount)}% 100%)`;
+
+  const orderStatusLabel = (status?: string) => {
+    switch (status) {
+      case 'delivered': return 'تم التسليم';
+      case 'in_transit': case 'out_for_delivery': return 'في الطريق';
+      case 'pending': return 'جديدة';
+      case 'failed': return 'متعثرة';
+      case 'returned': case 'return': return 'مرتجعة';
+      default: return status || 'جديدة';
+    }
+  };
+  const orderChipStyle = (status?: string): React.CSSProperties => {
+    switch (status) {
+      case 'delivered': return { background: '#ECFDF5', color: '#047857' };
+      case 'failed': return { background: '#FEE2E2', color: '#B91C1C' };
+      case 'returned': case 'return': return { background: '#FEF3C7', color: '#92400E' };
+      default: return { background: '#EEF2FF', color: '#4338CA' };
+    }
+  };
+
   return (
     <div className="space-y-4 pb-12">
 
-      {/* 1. Page header — design direction A */}
-      <div className="head-row">
-        <div>
-          <div className="h1">أهلًا {(session.profile.full_name || '').split(' ')[0]}، إليك ملخص {(session.company as any).name}</div>
-          <div className="sub">{today} · تحديث مباشر</div>
+      {/* Direction 3 header: gradient hero, tiles, donut + wallet, recent list */}
+      <div className="d3-hero">
+        <div className="t">تحصيلات الشهر — {(session.company as any).name}</div>
+        <div className="v num">
+          {money(metrics.deliveredCodAmount ?? metrics.totalCodDelivered ?? 0)}<small>{t.currency}</small>
         </div>
-        <button className="btn" onClick={() => navigate('/reports')}>
-          <BarChart3 style={{ width: 14, height: 14 }} />
-          التقارير
-        </button>
-        <button className="btn" onClick={() => navigate('/collections')}>
-          <Banknote style={{ width: 14, height: 14 }} />
-          تحصيلات المناديب
-        </button>
-        <button className="btn primary" onClick={() => navigate('/orders')}>
-          <Plus style={{ width: 14, height: 14 }} />
-          {t.createOrderButton}
-        </button>
+        <div className="m">
+          <span>مستهدف <b className="num">{money(metrics.totalCodAmount ?? 0)}</b> {t.currency}</span>
+          <span>متبقي <b className="num">{money(Math.max(0, Number(metrics.totalCodAmount ?? 0) - Number(metrics.deliveredCodAmount ?? metrics.totalCodDelivered ?? 0)))}</b></span>
+          <span>{codPercent}% من المستهدف</span>
+        </div>
+        <div className="bar"><i style={{ width: `${codPercent}%` }} /></div>
       </div>
 
-      <VideoGuideBanner onClick={() => navigate('/videos')} />
+      <div className="d3-tiles">
+        <div className="d3-tile"><span>شحنات الشهر</span><b className="num">{money(metrics.totalOrders ?? 0)}</b><i>{money(metrics.deliveredOrders ?? 0)} مسلّمة</i></div>
+        <div className="d3-tile"><span>نسبة التسليم</span><b className="num">{money(metrics.deliverySuccessRate ?? 100)}%</b><i>من إجمالي الشحنات</i></div>
+        <div className="d3-tile"><span>مع المناديب</span><b className="num">{money(metrics.outstandingCourierCollections ?? metrics.outstandingCollections ?? 0)}</b><i>{money(metrics.couriersWithOutstandingCount ?? 0)} مندوب</i></div>
+        <div className="d3-tile"><span>مرتجعات</span><b className="num">{money(metrics.totalReturns ?? 0)}</b><i>{money(metrics.activeReturns ?? 0)} معلقة</i></div>
+      </div>
 
-      {/* 2. KPI row */}
-      <section className="kpis">
-        <div className="kpi" id="kpi-orders-total" onClick={() => navigate('/orders')} style={{ cursor: 'pointer' }}>
-          <div className="kpi-l">إجمالي الشحنات</div>
-          <div className="kpi-v num">{money(metrics.totalOrders ?? 0)}</div>
-          <div className="kpi-f">مسلّمة <b className="num" style={{ color: 'var(--pos)', fontWeight: 600 }}>{money(metrics.deliveredOrders ?? 0)}</b> · متعثرة <b className="num" style={{ color: 'var(--neg)', fontWeight: 600 }}>{money(metrics.failedOrders ?? 0)}</b></div>
-        </div>
-
-        <div className="kpi" id="kpi-cod-amount" onClick={() => navigate('/orders')} style={{ cursor: 'pointer' }}>
-          <div className="kpi-l">المبالغ المسلّمة (COD)</div>
-          <div className="kpi-v num">{money(metrics.deliveredCodAmount ?? metrics.totalCodDelivered ?? 0)}<small>{t.currency}</small></div>
-          <div className="kpi-f">من إجمالي مستهدف <b className="num" style={{ color: 'var(--text)', fontWeight: 600 }}>{money(metrics.totalCodAmount ?? 0)}</b> {t.currency}</div>
-        </div>
-
-        <div className="kpi" id="kpi-outstanding-collections-dash" onClick={() => navigate('/collections')} style={{ cursor: 'pointer' }}>
-          <div className="kpi-l">تحصيلات المناديب المعلقة</div>
-          <div className="kpi-v num" style={{ color: 'var(--warn)' }}>{money(metrics.outstandingCourierCollections ?? metrics.outstandingCollections ?? 0)}<small>{t.currency}</small></div>
-          <div className="kpi-f">{money(metrics.couriersWithOutstandingCount ?? metrics.couriersWithDebtCount ?? 0)} مندوب بحوزتهم نقدية · <a className="link" href="/collections" onClick={(e) => { e.preventDefault(); navigate('/collections'); }}>تسوية</a></div>
-        </div>
-
-        <div className="kpi" id="kpi-confirmation-rate" onClick={() => navigate('/orders')} style={{ cursor: 'pointer' }}>
-          <div className="kpi-l">تأكيد استلام العملاء</div>
-          <div className="kpi-v num">{money(metrics.confirmationMetrics?.confirmationRate ?? 0)}%</div>
-          <div className="kpi-f">
-            <b className="num" style={{ color: 'var(--pos)', fontWeight: 600 }}>{money(metrics.confirmationMetrics?.confirmed ?? 0)}</b> مؤكدة ·
-            {' '}تأجيل <b className="num" style={{ color: 'var(--text)', fontWeight: 600 }}>{money(metrics.confirmationMetrics?.reschedule_requested ?? metrics.confirmationMetrics?.rescheduled ?? 0)}</b> ·
-            {' '}إلغاء <b className="num" style={{ color: 'var(--neg)', fontWeight: 600 }}>{money(metrics.confirmationMetrics?.cancelled ?? 0)}</b>
+      <div className="d3-two">
+        <div className="d3-card">
+          <h3>نتيجة الشحنات</h3>
+          <div className="d3-donut">
+            <div className="d3-ring" style={{ background: donutGradient }}>
+              <i className="num">{money(metrics.deliverySuccessRate ?? 100)}%</i>
+            </div>
+            <div className="d3-lg">
+              <div><em style={{ background: '#6D4AFF' }} />تم التسليم <b className="num">{money(metrics.deliveredOrders ?? 0)}</b></div>
+              <div><em style={{ background: '#22C55E' }} />متعثرة <b className="num">{money(metrics.failedOrders ?? 0)}</b></div>
+              <div><em style={{ background: '#F59E0B' }} />مرتجعة <b className="num">{money(metrics.totalReturns ?? 0)}</b></div>
+              <div><em style={{ background: '#E7E2F5' }} />قيد التنفيذ <b className="num">{money(inProgressCount)}</b></div>
+            </div>
           </div>
         </div>
-      </section>
 
-      {/* 2.5 Fleet & returns strip */}
-      <section className="card" style={{ padding: '12px 16px' }}>
-        <div className="dxa-strip">
-          <div>
-            <span>المرتجعات</span>
-            <b className="num">{money(metrics.totalReturns ?? 0)}</b>
-            <small>{money(metrics.activeReturns ?? 0)} معلقة</small>
-          </div>
-          <div>
-            <span>المناديب النشطون</span>
-            <b className="num">{money(metrics.activeCouriers ?? 0)}</b>
-            <small>من {money(metrics.totalCouriers ?? 0)} مندوب</small>
-          </div>
-          <div>
-            <span>المتاجر النشطة</span>
-            <b className="num">{money(metrics.activeMerchants ?? 0)}</b>
-            <small>تاجر على المنصة</small>
-          </div>
-          <div>
-            <span>نسبة التسليم</span>
-            <b className="num">{money(metrics.deliverySuccessRate ?? 100)}%</b>
-            <small>من إجمالي الشحنات</small>
-          </div>
+        <div className="d3-wallet">
+          <div className="cap">الاشتراك والمحفظة</div>
+          <div className="v num">{(session.company as any).plan_name || 'باقة غير محددة'}</div>
+          <div className="row">ينتهي في <b className="num">{session.company.subscription_end_date ? new Date(session.company.subscription_end_date).toLocaleDateString('ar-EG', { day: 'numeric', month: 'long', year: 'numeric' }) : '—'}</b></div>
+          <div className="row">كود الحساب <b className="num">{(session.company as any).account_code || '—'}</b></div>
+          <button onClick={() => navigate('/subscription')}>تجديد أو ترقية الاشتراك</button>
         </div>
-      </section>
+      </div>
+
+      <div className="d3-card d3-list" style={{ marginTop: 12 }}>
+        <h3>آخر الشحنات</h3>
+        {recentOrders.slice(0, 4).map((o: any) => (
+          <div className="it" key={o.id}>
+            <div className="sq">{(o.merchant_name || o.customer_name || 'ش').slice(0, 2)}</div>
+            <div style={{ minWidth: 0 }}>
+              <b>{o.merchant_name || o.customer_name || 'شحنة'} · #{String(o.order_number || o.id).slice(0, 6)}</b>
+              <s className="num">{o.customer_phone || ''} · {o.courier_name || 'بدون مندوب'}</s>
+            </div>
+            <span className="d3-chip" style={orderChipStyle(o.status)}>{orderStatusLabel(o.status)}</span>
+            <div className="amt num">{money(o.cod_amount ?? o.total_amount ?? 0)}</div>
+          </div>
+        ))}
+        {recentOrders.length === 0 && <div className="text-[11.5px] text-slate-500 py-3">مفيش شحنات مسجلة بعد.</div>}
+        <div style={{ display: 'flex', gap: 8, marginTop: 10 }}>
+          <button className="btn" onClick={() => navigate('/orders')}>كل الشحنات</button>
+          <button className="btn primary" onClick={() => navigate('/orders')}>+ شحنة جديدة</button>
+        </div>
+      </div>
 
       {/* 3. Today's Delivery Operational Breakdown (Card Grid) */}
       <div className="bg-white rounded-2xl border border-slate-200 shadow-sm p-6">

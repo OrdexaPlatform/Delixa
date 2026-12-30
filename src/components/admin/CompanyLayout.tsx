@@ -107,7 +107,7 @@ export const CompanyLayout: React.FC<CompanyLayoutProps> = ({ children, activePa
   const isTabActive = (path: string) => activePath === path || activePath.startsWith(path + '/');
 
   return (
-    <div className="dxa" dir="rtl">
+    <div className="dxa dx3" dir="rtl">
       <div className="app">
         <aside className="sidebar">
           <div className="brand">

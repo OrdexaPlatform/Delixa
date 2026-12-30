@@ -1,5 +1,6 @@
 @import "tailwindcss";
 @import "./styles/delixa-a.css";
+@import "./styles/delixa-d3.css";
 
 @layer base {
   :root {
