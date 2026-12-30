@@ -7,6 +7,7 @@ import { db, FAILURE_REASONS, getFailureReasonLabel, calculateShippingFee, DEFAU
 import { openWhatsAppChat, generateWhatsAppConfirmationMessage, getConfirmationUrl } from '../../lib/whatsapp';
 import { Order, OrderStatus, Merchant, Courier, DeliveryFailureReason, CustomerResponseStatus, OrderEvent, ReturnRecord, ShippingPricingSettings } from '../../types';
 import { Modal } from '../../components/common/Modal';
+import { DateField } from '../../components/common/DateField';
 import { ReturnInvoiceModal } from '../../components/returns/ReturnInvoiceModal';
 import { CreateReturnModal } from '../../components/returns/CreateReturnModal';
 import { ExcelImportWizard } from '../../components/admin/import/ExcelImportWizard';
@@ -713,11 +714,11 @@ export const OrdersFoundationPage: React.FC<OrdersFoundationPageProps> = ({ init
           {/* Filter by Delivery Date */}
           <div className="flex items-center gap-1.5">
             <Calendar className="w-3.5 h-3.5 text-slate-400 shrink-0" />
-            <input
-              type="date" lang="ar-EG"
+            <DateField
               value={dateFilter}
-              onChange={e => setDateFilter(e.target.value)}
+              onChange={(v) => setDateFilter(v)}
               className="w-full p-1.5 bg-slate-50 border border-slate-300 rounded-xl font-semibold text-slate-800"
+              title="تصفية بتاريخ الشحنة"
             />
             {dateFilter && (
               <button
