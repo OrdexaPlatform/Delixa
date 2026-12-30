@@ -124,3 +124,20 @@ give it a premium modern SaaS look without changing all the TSX files.
     border: 1px solid #f1f5f9;
   }
 }
+
+/* Rabeea (308676447 / 308682176): one consistent, app-grade button size across
+   the whole site — every page, desktop and mobile. */
+button,
+[role="button"] {
+  min-height: 40px;
+}
+button > svg,
+[role="button"] > svg {
+  flex: 0 0 auto;
+}
+@media (max-width: 760px) {
+  button,
+  [role="button"] {
+    min-height: 44px;
+  }
+}
