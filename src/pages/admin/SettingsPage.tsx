@@ -1,6 +1,8 @@
 import React, { useState, useEffect } from 'react';
 import { useAuth } from '../../contexts/AuthContext';
 import { useLanguage } from '../../contexts/LanguageContext';
+import { safeFetchJson } from '../../utils/apiClient';
+import { supabase } from '../../lib/supabase';
 import { useToast } from '../../contexts/ToastContext';
 import { db, DEFAULT_DELIVERY_SLOTS, DEFAULT_SHIPPING_PRICING, EGYPT_GOVERNORATES } from '../../lib/db';
 import { DeliverySlot, ShippingPricingSettings, PricingModel } from '../../types';
@@ -539,12 +541,18 @@ CREATE POLICY "Strict Tenant Isolation for Returns"
         reader.onerror = () => reject(new Error('تعذر قراءة الصورة'));
         reader.readAsDataURL(file);
       });
-      const res = await fetch('/api/company/upload-asset', {
+      const { data: sess } = await supabase.auth.getSession();
+      const accessToken = sess?.session?.access_token;
+      if (!accessToken) {
+        showToast('error', 'انتهت الجلسة', 'سجّل الدخول تاني');
+        return;
+      }
+      const res = await safeFetchJson<any>('/api/company/upload-asset', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${accessToken}` },
         body: JSON.stringify({ kind, image: dataUrl }),
       });
-      const data = await res.json().catch(() => ({}));
+      const data = res.data || ({} as any);
       if (!res.ok || !data?.success || !data?.url) {
         showToast('error', 'تعذر رفع الصورة', data?.error || 'جرب تاني');
         return;
