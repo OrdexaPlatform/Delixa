@@ -210,8 +210,8 @@ export const PaymentHistoryPage: React.FC<PaymentHistoryPageProps> = ({ navigate
 
   const currency = summary?.currency || 'EGP';
   const tiles = [
-    { label: 'إجمالي المدفوع', value: money(summary?.total_paid || 0, currency), note: `${summary?.approved_count || 0} دفعة مقبولة` },
-    { label: 'عدد الطلبات', value: String(summary?.request_count ?? rows.length), note: `${summary?.rejected_count || 0} طلب مرفوض` },
+    { label: 'إجمالي المدفوع', value: money(summary?.total_paid || 0, currency), note: `${summary?.approved_count || 0} ${(summary?.approved_count || 0) === 1 ? 'دفعة مقبولة' : 'دفعات مقبولة'}` },
+    { label: 'عدد الطلبات', value: String(summary?.request_count ?? rows.length), note: `${summary?.rejected_count || 0} ${(summary?.rejected_count || 0) === 1 ? 'طلب مرفوض' : 'طلبات مرفوضة'}` },
     { label: 'قيد المراجعة', value: String(summary?.pending_count || 0), note: summary?.pending_count ? 'بانتظار رد الإدارة' : 'مفيش طلبات معلقة' },
     { label: 'آخر دفعة', value: summary?.last_payment ? money(summary.last_payment.amount, summary.last_payment.currency) : '—', note: summary?.last_payment ? arabicDateTime(summary.last_payment.paid_at) : 'مفيش دفعات مقبولة بعد' },
   ];
