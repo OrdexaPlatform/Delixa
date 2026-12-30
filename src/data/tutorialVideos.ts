@@ -16,7 +16,7 @@ export const TUTORIAL_EPISODES: TutorialEpisode[] = [
     slug: 'ep01-create-account',
     title: 'إنشاء حساب شركة',
     summary: 'تسجيل شركة شحن جديدة، أول دخول للوحة التحكم، وضبط بيانات الشركة.',
-    duration: '١:١٣',
+    duration: '١:١١',
     url: `${STORAGE_BASE}/ep01-create-account.mp4`,
   },
   {
@@ -24,7 +24,7 @@ export const TUTORIAL_EPISODES: TutorialEpisode[] = [
     slug: 'ep02-merchants',
     title: 'المتاجر والتجار',
     summary: 'إضافة متجر، بياناته، وربطه بالشحنات والتسويات.',
-    duration: '١:١٢',
+    duration: '١:١٠',
     url: `${STORAGE_BASE}/ep02-merchants.mp4`,
   },
   {
@@ -32,7 +32,7 @@ export const TUTORIAL_EPISODES: TutorialEpisode[] = [
     slug: 'ep03-couriers',
     title: 'المناديب وبوابتهم',
     summary: 'إضافة مندوب، كود الموظف، ودخوله من بوابة المندوب على الموبايل.',
-    duration: '١:١٣',
+    duration: '١:١١',
     url: `${STORAGE_BASE}/ep03-couriers.mp4`,
   },
   {
@@ -40,7 +40,7 @@ export const TUTORIAL_EPISODES: TutorialEpisode[] = [
     slug: 'ep04-create-shipment',
     title: 'إنشاء شحنة',
     summary: 'شحنة جديدة من الصفر: العميل، العنوان، التحصيل، وموعد التسليم.',
-    duration: '١:١٣',
+    duration: '١:١١',
     url: `${STORAGE_BASE}/ep04-create-shipment.mp4`,
   },
   {
@@ -48,7 +48,7 @@ export const TUTORIAL_EPISODES: TutorialEpisode[] = [
     slug: 'ep05-excel-import',
     title: 'استيراد شحنات من Excel',
     summary: 'رفع ملف إكسل، مطابقة الأعمدة، مراجعة الصفوف، والاستيراد دفعة واحدة.',
-    duration: '١:٠٨',
+    duration: '١:٠٦',
     url: `${STORAGE_BASE}/ep05-excel-import.mp4`,
   },
   {
@@ -56,15 +56,15 @@ export const TUTORIAL_EPISODES: TutorialEpisode[] = [
     slug: 'ep06-collections-reports',
     title: 'التحصيلات والتقارير',
     summary: 'تسوية كاش بإيصال، سجل التسويات، وتصدير التقارير.',
-    duration: '١:١١',
+    duration: '١:٠٤',
     url: `${STORAGE_BASE}/ep06-collections-reports.mp4`,
   },
   {
     id: 7,
     slug: 'ep07-returns',
     title: 'المرتجعات',
-    summary: 'إنشاء طلب إرجاع على شحنة مسلّمة، تحميل التكلفة، وطباعة الإيصال.',
-    duration: '١:٢١',
+    summary: 'متابعة المرتجعات، فلترتها، وبدء نقل المرتجع واستلامه من المندوب.',
+    duration: '١:١٨',
     url: `${STORAGE_BASE}/ep07-returns.mp4`,
   },
 ];
