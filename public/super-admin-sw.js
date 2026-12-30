@@ -19,8 +19,8 @@ self.addEventListener('push', (event) => {
   const title = data.title || 'DELIXA Admin';
   const options = {
     body: data.message || '',
-    icon: '/pwa-192x192.png',
-    badge: '/pwa-192x192.png',
+    icon: '/super-admin-192.png',
+    badge: '/super-admin-192.png',
     tag: data.tag || 'delixa-admin',
     renotify: true,
     dir: 'rtl',
