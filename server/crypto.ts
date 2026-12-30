@@ -83,6 +83,25 @@ export function hashCourierPassword(plainText: string, salt = 'delixa_secure_sal
   return `dlx_hash_${part1}${part2}`;
 }
 
+
+/** Legacy client-side variant (float multiply, pre-2026 bundles). Verified for old rows. */
+export function hashCourierPasswordLegacy(plainText: string, salt = 'delixa_secure_salt_v1'): string {
+  if (!plainText) return '';
+  const normalized = normalizeCredentialString(plainText);
+  const input = `${salt}:${normalized}:${salt}`;
+  let hash1 = 0x811c9dc5;
+  let hash2 = 0x531fed21;
+  for (let i = 0; i < input.length; i++) {
+    const code = input.charCodeAt(i);
+    hash1 ^= code;
+    hash1 = (hash1 * 0x01000193) >>> 0;
+    hash2 = ((hash2 << 5) - hash2 + (code * 31)) >>> 0;
+  }
+  const part1 = (hash1 >>> 0).toString(16).padStart(8, '0');
+  const part2 = (hash2 >>> 0).toString(16).padStart(8, '0');
+  return `dlx_hash_${part1}${part2}`;
+}
+
 /** Verify a courier password the same way the client used to, but on the server. */
 export function verifyCourierPassword(enteredPassword: string, storedHash: string, employeeId?: string): boolean {
   if (!enteredPassword || !storedHash) return false;
@@ -90,7 +109,7 @@ export function verifyCourierPassword(enteredPassword: string, storedHash: strin
   if (!normalized) return false;
   const candidates = [normalized, normalized.toUpperCase(), normalized.toLowerCase()];
   if (storedHash.startsWith('dlx_hash_')) {
-    return candidates.some((c) => hashCourierPassword(c) === storedHash);
+    return candidates.some((c) => hashCourierPassword(c) === storedHash || hashCourierPasswordLegacy(c) === storedHash);
   }
   if (storedHash.includes(':')) {
     return verifyPassword(normalized, storedHash);
