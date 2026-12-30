@@ -437,23 +437,25 @@ const requirePermission = (permission: string) => {
     };
 
     let authUserId: string | null = null;
-    let link = await admin.auth.admin.generateLink({ type: 'magiclink', email });
-    if (link.error || !extractToken(link.data)) {
-      const created = await admin.auth.admin.createUser({
-        email,
-        email_confirm: true,
-        user_metadata: {
-          role: 'courier',
-          company_id: courier.company_id,
-          full_name: courier.full_name,
-          phone: courier.phone,
-        },
-      });
-      authUserId = created.data?.user?.id || null;
-      link = await admin.auth.admin.generateLink({ type: 'magiclink', email });
-    } else {
-      authUserId = (link.data as any)?.user?.id || null;
+    // Create the auth user first: generateLink() silently CREATES an unknown
+    // email, and a user created that way carries no metadata, so the signup
+    // trigger would provision a brand-new company for a courier.
+    const created = await admin.auth.admin.createUser({
+      email,
+      email_confirm: true,
+      user_metadata: {
+        role: 'courier',
+        company_id: courier.company_id,
+        full_name: courier.full_name,
+        phone: courier.phone,
+      },
+    });
+    if (created.error && !/already|exists|registered/i.test(created.error.message || '')) {
+      console.warn('[API] courier auth user create failed:', created.error.message);
+      return null;
     }
+    authUserId = created.data?.user?.id || null;
+    const link = await admin.auth.admin.generateLink({ type: 'magiclink', email });
     const tokenHash = extractToken(link.data);
     if (!tokenHash) return null;
 
@@ -469,8 +471,16 @@ const requirePermission = (permission: string) => {
         .select('id, company_id')
         .eq('auth_user_id', authUserId)
         .maybeSingle();
-      if (profile && (profile.company_id !== courier.company_id || courier.profile_id !== profile.id)) {
-        await admin.from('couriers').update({ profile_id: profile.id }).eq('id', courier.id);
+      if (profile) {
+        // Repair a profile that was provisioned without the courier metadata
+        // (role/company), then point the courier row at it so the RLS helpers
+        // (get_auth_company_id / get_auth_courier_id) resolve.
+        if (profile.company_id !== courier.company_id) {
+          await admin.from('profiles').update({ company_id: courier.company_id, role: 'courier' }).eq('id', profile.id);
+        }
+        if (courier.profile_id !== profile.id) {
+          await admin.from('couriers').update({ profile_id: profile.id }).eq('id', courier.id);
+        }
       }
     }
     return verified.data.session;
