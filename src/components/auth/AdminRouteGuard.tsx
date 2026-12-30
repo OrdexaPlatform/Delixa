@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { useAuth } from '../../contexts/AuthContext';
 import { AlertTriangle, Phone, Mail, LogOut, ShieldAlert } from 'lucide-react';
 import { safeFetchJson } from '../../utils/apiClient';
+import { supabase } from '../../lib/supabase';
 import { isCompanySubscriptionActive } from '../../lib/db';
 import { SubscriptionPlansPage } from '../../pages/admin/SubscriptionPlansPage';
 
@@ -25,13 +26,23 @@ export const AdminRouteGuard: React.FC<AdminRouteGuardProps> = ({ children, navi
 
   // Verify real-time status from backend if session exists
   useEffect(() => {
-    if (activeAdmin?.session?.access_token) {
+    let cancelled = false;
+    (async () => {
+      // A session restored from localStorage carries no token, so fall back to
+      // the live Supabase session before giving up on the server check.
+      let token = activeAdmin?.session?.access_token;
+      if (!token) {
+        const { data } = await supabase.auth.getSession();
+        token = data?.session?.access_token;
+      }
+      if (!token || cancelled) return;
       safeFetchJson<any>('/api/company/verify-status', {
         headers: {
-          Authorization: `Bearer ${activeAdmin.session.access_token}`,
+          Authorization: `Bearer ${token}`,
         },
       })
         .then(({ ok, data }) => {
+          if (cancelled) return;
           if (ok && data?.success) {
             if (data?.isSuspended !== undefined) setIsSuspended(Boolean(data.isSuspended));
             const serverCompany = data?.company;
@@ -47,7 +58,8 @@ export const AdminRouteGuard: React.FC<AdminRouteGuardProps> = ({ children, navi
           }
         })
         .catch(() => {});
-    }
+    })();
+    return () => { cancelled = true; };
   }, [activeAdmin]);
 
   useEffect(() => {
