@@ -306,3 +306,9 @@
   .dxa .mtabs .on{color:var(--accent);font-weight:700}
   .dxa .mtabs svg{width:18px;height:18px;stroke:currentColor;fill:none;stroke-width:1.5}
 }
+
+/* Real app shell fills the viewport instead of the 900px design frame */
+@media (min-width: 1024px){
+  .dxa .app{height:100vh;height:100dvh}
+  .dxa .content{overflow:auto}
+}

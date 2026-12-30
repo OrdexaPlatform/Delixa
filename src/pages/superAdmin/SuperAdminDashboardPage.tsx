@@ -118,7 +118,7 @@ export const SuperAdminDashboardPage: React.FC<SuperAdminDashboardPageProps> = (
     <>
       <div className="head-row">
         <div>
-          <div className="h1">أهلًا {admin?.full_name?.split(' ')[0] || 'ربيع'}، إليك ملخص اليوم</div>
+          <div className="h1">أهلًا {(admin?.full_name || 'ربيع').replace(/\s*\(.*\)\s*/g, '').trim()}، إليك ملخص اليوم</div>
           <div className="sub">{today} · تحديث الآن</div>
         </div>
         <div className="seg">
