@@ -44,6 +44,7 @@ export const SuperAdminSubscriptionsPage: React.FC<SuperAdminSubscriptionsPagePr
     merchant_limit: 50,
     featuresText: 'إدارة الطلبات\nمناديب التوصيل\nالمتاجر والتجار\nرابط تتبع العميل',
     is_active: true,
+    is_public: false,
   });
   const [submittingPlan, setSubmittingPlan] = useState(false);
   const [planError, setPlanError] = useState<string | null>(null);
@@ -85,6 +86,7 @@ export const SuperAdminSubscriptionsPage: React.FC<SuperAdminSubscriptionsPagePr
       merchant_limit: 50,
       featuresText: 'إدارة الطلبات\nمناديب التوصيل\nالمتاجر والتجار\nرابط تتبع العميل',
       is_active: true,
+      is_public: false,
     });
     setPlanError(null);
     setIsPlanModalOpen(true);
@@ -104,6 +106,7 @@ export const SuperAdminSubscriptionsPage: React.FC<SuperAdminSubscriptionsPagePr
       merchant_limit: plan.merchant_limit,
       featuresText: (plan.features || []).join('\n'),
       is_active: plan.is_active,
+      is_public: Boolean(plan.is_public),
     });
     setPlanError(null);
     setIsPlanModalOpen(true);
@@ -334,7 +337,7 @@ export const SuperAdminSubscriptionsPage: React.FC<SuperAdminSubscriptionsPagePr
                 </div>
                 <div className="flex items-center justify-between gap-2 mb-3">
                   <span className={`text-[11px] font-bold ${plan.is_public ? 'text-blue-600' : 'text-slate-400'}`}>
-                    {plan.is_public ? 'ظاهرة في صفحة الأسعار' : 'مخفية عن الزوار'}
+                    {plan.is_public ? 'منشورة في صفحة الأسعار' : 'غير منشورة للزوار'}
                   </span>
                   <button
                     type="button"
@@ -345,7 +348,7 @@ export const SuperAdminSubscriptionsPage: React.FC<SuperAdminSubscriptionsPagePr
                         : 'bg-slate-100 text-slate-600 border-slate-200 hover:bg-slate-200'
                     }`}
                   >
-                    {plan.is_public ? 'إخفاء من الأسعار' : 'إظهار في الأسعار'}
+                    {plan.is_public ? 'إخفاء من الأسعار' : 'نشر في الأسعار'}
                   </button>
                 </div>
 
@@ -525,6 +528,19 @@ export const SuperAdminSubscriptionsPage: React.FC<SuperAdminSubscriptionsPagePr
                   className="rounded bg-slate-50 border-slate-200 text-blue-600 focus:ring-0"
                 />
                 <label htmlFor="plan-active-check" className="text-slate-700 font-bold">تفعيل الباقة للمنصة</label>
+              </div>
+
+              <div className="flex items-center gap-2 pt-2">
+                <input
+                  type="checkbox"
+                  id="plan-public-check"
+                  checked={planForm.is_public}
+                  onChange={(e) => setPlanForm({ ...planForm, is_public: e.target.checked })}
+                  className="rounded bg-slate-50 border-slate-200 text-blue-600 focus:ring-0"
+                />
+                <label htmlFor="plan-public-check" className="text-slate-700 font-bold">
+                  نشر الباقة في صفحة الأسعار (تظهر للزوار)
+                </label>
               </div>
 
               <div className="flex items-center justify-end gap-2 pt-4 border-t border-slate-200">

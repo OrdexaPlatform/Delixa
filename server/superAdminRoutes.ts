@@ -103,6 +103,7 @@ export function setupSuperAdminRoutes(router: Router, getDbClient: () => Supabas
             'دعم فني وتحديثات مستمرة',
           ],
           is_active: true,
+          is_public: true,
         },
         {
           name: 'باقة سنة كاملة (12 شهر)',
@@ -127,6 +128,7 @@ export function setupSuperAdminRoutes(router: Router, getDbClient: () => Supabas
             'سجل تدقيق كامل للعمليات',
           ],
           is_active: true,
+          is_public: true,
         },
       ];
 
@@ -1213,7 +1215,7 @@ export function setupSuperAdminRoutes(router: Router, getDbClient: () => Supabas
   // Create or Update Plan
   router.post('/api/super-admin/plans', requireSuperAdmin, requirePermission('subscriptions.edit', 'subscriptions.manage'), async (req, res) => {
     try {
-      const { name, code, price, currency, billing_cycle, trial_days, order_limit, courier_limit, merchant_limit, features, is_active } = req.body || {};
+      const { name, code, price, currency, billing_cycle, trial_days, order_limit, courier_limit, merchant_limit, features, is_active, is_public } = req.body || {};
       const admin = (req as any).superAdmin;
 
       if (!name || !code || price === undefined) {
@@ -1235,6 +1237,8 @@ export function setupSuperAdminRoutes(router: Router, getDbClient: () => Supabas
         merchant_limit: Number(merchant_limit) || 50,
         features: Array.isArray(features) ? features : [],
         is_active: is_active !== false,
+        // A new plan is private until a super admin publishes it to the pricing page.
+        is_public: is_public === true,
       };
 
       const { data: created, error } = await supabase
