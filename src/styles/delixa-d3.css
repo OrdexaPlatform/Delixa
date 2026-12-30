@@ -71,3 +71,7 @@
 .dx3 .content button.bg-blue-600,.dx3 .content button.bg-indigo-600,.dx3 .content button.bg-slate-900{background:linear-gradient(135deg,#6D4AFF,#8B5CFF)}
 .dx3 .content h1{letter-spacing:-.5px}
 .dx3 .content .dx-tabstrip button[aria-selected="true"],.dx3 .content .tab-active{color:var(--d3-accent);border-color:var(--d3-accent)}
+
+/* Direction 3 primary action colour (violet, not orange) */
+.dx3 .content .btn.primary{background:linear-gradient(135deg,#6D4AFF,#8B5CFF);border-color:transparent;color:#fff}
+.dx3 .content .btn.primary:hover{filter:brightness(1.05)}
