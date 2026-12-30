@@ -6,6 +6,8 @@ import { CheckCircle2, Crown, Loader2, MessageCircle, ShieldCheck, Sparkles } fr
 
 interface SubscriptionPlansPageProps {
   navigate: (path: string) => void;
+  /** Set by the route guard when the server says the period has ended. */
+  expired?: boolean;
 }
 
 interface PublicPlan {
@@ -29,8 +31,12 @@ const cycleLabel = (cycle: string) =>
  * ended, and reachable from settings at any time. Choosing a plan records the
  * subscription as "بانتظار الدفع" and keeps the platform usable for one month
  * while the manual payment is confirmed by DELIXA.
+ *
+ * The dashboard is light, so this page is light too: the global theme in
+ * index.css forces every .bg-slate-900/.text-white container to white and
+ * slate, which made a dark card render white text on white.
  */
-export const SubscriptionPlansPage: React.FC<SubscriptionPlansPageProps> = ({ navigate }) => {
+export const SubscriptionPlansPage: React.FC<SubscriptionPlansPageProps> = ({ navigate, expired: expiredProp }) => {
   const { adminSession, refreshAdminCompany, logoutAdmin } = useAuth();
   const [plans, setPlans] = useState<PublicPlan[]>([]);
   const [loading, setLoading] = useState(true);
@@ -40,11 +46,12 @@ export const SubscriptionPlansPage: React.FC<SubscriptionPlansPageProps> = ({ na
 
   const company = adminSession?.company;
   const expired = useMemo(() => {
+    if (typeof expiredProp === 'boolean') return expiredProp;
     if (!company?.subscription_end_date) return false;
     const end = new Date(company.subscription_end_date);
     end.setHours(23, 59, 59, 999);
     return end.getTime() < Date.now();
-  }, [company?.subscription_end_date]);
+  }, [expiredProp, company?.subscription_end_date]);
 
   useEffect(() => {
     let mounted = true;
@@ -92,31 +99,31 @@ export const SubscriptionPlansPage: React.FC<SubscriptionPlansPageProps> = ({ na
 
   if (done) {
     return (
-      <div className="min-h-screen bg-slate-950 flex items-center justify-center p-4" dir="rtl">
-        <div className="w-full max-w-lg bg-slate-900 border border-slate-800 rounded-3xl p-6 sm:p-8 shadow-2xl space-y-5 text-center">
-          <div className="inline-flex items-center justify-center w-16 h-16 rounded-2xl bg-emerald-500/10 border border-emerald-500/20 text-emerald-400">
+      <div className="min-h-screen bg-slate-50 flex items-center justify-center p-4" dir="rtl">
+        <div className="w-full max-w-lg bg-white border border-slate-200 rounded-3xl p-6 sm:p-8 shadow-xl space-y-5 text-center">
+          <div className="inline-flex items-center justify-center w-16 h-16 rounded-2xl bg-emerald-50 border border-emerald-200 text-emerald-600">
             <CheckCircle2 className="w-8 h-8" />
           </div>
-          <h1 className="text-xl font-black text-white">تم تسجيل اشتراكك: {done.planName}</h1>
-          <p className="text-sm text-slate-300">
-            الاشتراك مسجّل بحالة <span className="font-bold text-amber-400">بانتظار الدفع</span>. المنصة شغالة معاك،
-            {done.endDate ? <> والفترة المتاحة لحد تأكيد الدفع تنتهي في <span className="font-bold text-white">{new Date(done.endDate).toLocaleDateString('ar-EG')}</span>.</> : ' ولحد تأكيد الدفع.'}
+          <h1 className="text-xl font-black text-slate-900">تم تسجيل اشتراكك: {done.planName}</h1>
+          <p className="text-sm text-slate-600">
+            الاشتراك مسجّل بحالة <span className="font-bold text-amber-600">بانتظار الدفع</span>. المنصة شغالة معاك
+            {done.endDate ? <> والفترة المتاحة لحد تأكيد الدفع تنتهي في <span className="font-bold text-slate-900">{new Date(done.endDate).toLocaleDateString('ar-EG')}</span>.</> : ' ولحد تأكيد الدفع.'}
           </p>
-          <div className="bg-slate-950 border border-slate-800 rounded-2xl p-4 text-right text-xs text-slate-300 space-y-2">
-            <div className="font-bold text-white">إتمام الدفع</div>
+          <div className="bg-slate-50 border border-slate-200 rounded-2xl p-4 text-right text-xs text-slate-600 space-y-2">
+            <div className="font-bold text-slate-900">إتمام الدفع</div>
             <div className="flex items-center justify-between">
-              <span className="text-slate-400">واتساب / هاتف الدعم:</span>
-              <a href={`https://wa.me/${String(done.instructions?.whatsapp || '').replace(/[^0-9]/g, '')}`} className="text-emerald-400 font-mono" dir="ltr">
+              <span className="text-slate-500">واتساب / هاتف الدعم:</span>
+              <a href={`https://wa.me/${String(done.instructions?.whatsapp || '').replace(/[^0-9]/g, '')}`} className="text-emerald-600 font-mono" dir="ltr">
                 {done.instructions?.whatsapp || '—'}
               </a>
             </div>
             <div className="flex items-center justify-between">
-              <span className="text-slate-400">إنستاباي:</span>
-              <span className="text-slate-200 font-mono" dir="ltr">{done.instructions?.instapay || 'يُرسل عند التواصل'}</span>
+              <span className="text-slate-500">إنستاباي:</span>
+              <span className="text-slate-800 font-mono" dir="ltr">{done.instructions?.instapay || 'يُرسل عند التواصل'}</span>
             </div>
             <div className="flex items-center justify-between">
-              <span className="text-slate-400">البريد:</span>
-              <span className="text-slate-200 font-mono" dir="ltr">{done.instructions?.email || '—'}</span>
+              <span className="text-slate-500">البريد:</span>
+              <span className="text-slate-800 font-mono" dir="ltr">{done.instructions?.email || '—'}</span>
             </div>
           </div>
           <button onClick={() => navigate('/dashboard')} className="w-full py-2.5 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-sm font-bold">
@@ -128,16 +135,16 @@ export const SubscriptionPlansPage: React.FC<SubscriptionPlansPageProps> = ({ na
   }
 
   return (
-    <div className="min-h-screen bg-slate-950 p-4 sm:p-8" dir="rtl">
+    <div className="min-h-screen bg-slate-50 p-4 sm:p-8" dir="rtl">
       <div className="max-w-5xl mx-auto space-y-6">
         <div className="text-center space-y-2">
-          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-blue-500/10 border border-blue-500/20 text-blue-300 text-xs font-bold">
+          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-blue-50 border border-blue-200 text-blue-700 text-xs font-bold">
             <Sparkles className="w-3.5 h-3.5" /> اشتراك منصة DELIXA
           </div>
-          <h1 className="text-2xl font-black text-white">
+          <h1 className="text-2xl font-black text-slate-900">
             {expired ? 'انتهت فترتك المجانية — اختر الباقة المناسبة' : 'اختر باقة الاشتراك'}
           </h1>
-          <p className="text-sm text-slate-400">
+          <p className="text-sm text-slate-500">
             {expired
               ? 'اختار الباقة وهنسجّل اشتراكك فورًا. المنصة هتفضل شغالة معاك لحد تأكيد الدفع (بحد أقصى شهر).'
               : 'تقدر تغيّر باقتك في أي وقت. الاشتراك بيتسجل فورًا وبانتظار تأكيد الدفع.'}
@@ -145,11 +152,11 @@ export const SubscriptionPlansPage: React.FC<SubscriptionPlansPageProps> = ({ na
         </div>
 
         {error && (
-          <div className="bg-rose-500/10 border border-rose-500/30 text-rose-300 text-sm rounded-xl p-3 text-center">{error}</div>
+          <div className="bg-rose-50 border border-rose-200 text-rose-700 text-sm rounded-xl p-3 text-center">{error}</div>
         )}
 
         {loading ? (
-          <div className="flex items-center justify-center py-16 text-slate-400 gap-2 text-sm">
+          <div className="flex items-center justify-center py-16 text-slate-500 gap-2 text-sm">
             <Loader2 className="w-5 h-5 animate-spin" /> جاري تحميل الباقات...
           </div>
         ) : (
@@ -157,22 +164,22 @@ export const SubscriptionPlansPage: React.FC<SubscriptionPlansPageProps> = ({ na
             {plans.map((plan) => {
               const isBest = plan.code === 'annual_8990' || plan.billing_cycle === 'annual';
               return (
-                <div key={plan.id} className={`relative bg-slate-900 border rounded-2xl p-6 flex flex-col ${isBest ? 'border-amber-500/40 shadow-lg shadow-amber-500/10' : 'border-slate-800'}`}>
+                <div key={plan.id} className={`relative bg-white border rounded-2xl p-6 flex flex-col ${isBest ? 'border-amber-300 ring-1 ring-amber-200 shadow-lg shadow-amber-100' : 'border-slate-200 shadow-sm'}`}>
                   {isBest && (
                     <div className="absolute -top-3 right-4 px-3 py-1 rounded-full bg-amber-500 text-slate-950 text-[11px] font-black flex items-center gap-1">
                       <Crown className="w-3 h-3" /> الأكثر مبيعًا
                     </div>
                   )}
-                  <h2 className="text-lg font-black text-white">{plan.name}</h2>
+                  <h2 className="text-lg font-black text-slate-900">{plan.name}</h2>
                   <div className="mt-2 flex items-baseline gap-1">
-                    <span className="text-3xl font-black text-white">{Number(plan.price).toLocaleString('en-US')}</span>
-                    <span className="text-xs text-slate-400 font-bold">ج.م / {cycleLabel(plan.billing_cycle)}</span>
+                    <span className="text-3xl font-black text-slate-900">{Number(plan.price).toLocaleString('en-US')}</span>
+                    <span className="text-xs text-slate-500 font-bold">ج.م / {cycleLabel(plan.billing_cycle)}</span>
                   </div>
-                  <p className="text-[11px] text-slate-500 mt-1">الأسعار لا تشمل ضريبة القيمة المضافة (14%)</p>
-                  <ul className="mt-4 space-y-2 text-xs text-slate-300 flex-1">
+                  <p className="text-[11px] text-slate-400 mt-1">الأسعار لا تشمل ضريبة القيمة المضافة (14%)</p>
+                  <ul className="mt-4 space-y-2 text-xs text-slate-700 flex-1">
                     {(plan.features || []).map((f, i) => (
                       <li key={i} className="flex items-start gap-2">
-                        <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400 mt-0.5 shrink-0" />
+                        <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 mt-0.5 shrink-0" />
                         <span>{f}</span>
                       </li>
                     ))}
@@ -199,7 +206,7 @@ export const SubscriptionPlansPage: React.FC<SubscriptionPlansPageProps> = ({ na
         <div className="text-center">
           <button
             onClick={async () => { await logoutAdmin(); navigate('/login/admin'); }}
-            className="text-xs text-slate-500 hover:text-slate-300"
+            className="text-xs text-slate-400 hover:text-slate-600"
           >
             تسجيل الخروج
           </button>

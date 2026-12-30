@@ -129,7 +129,7 @@ export const AdminRouteGuard: React.FC<AdminRouteGuardProps> = ({ children, navi
   // Free trial or paid period ended: the owner picks a plan (and the platform
   // keeps working for up to one month while the payment is confirmed).
   if (subscriptionExpired) {
-    return <SubscriptionPlansPage navigate={navigate} />;
+    return <SubscriptionPlansPage navigate={navigate} expired={subscriptionExpired} />;
   }
 
   return <>{children}</>;
