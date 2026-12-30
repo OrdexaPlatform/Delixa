@@ -1360,6 +1360,37 @@ export function setupSuperAdminRoutes(router: Router, getDbClient: () => Supabas
     }
   });
 
+  // Truth about this device's push registration: the client asks after the
+  // user taps "enable" so the button can never claim success on permission
+  // alone (Rabeea, 2026-12-30: the app said enabled and nothing arrived).
+  router.get('/api/super-admin/push/status', requireSuperAdmin, async (req, res) => {
+    try {
+      const supabase = getDbClient();
+      if (!supabase) return res.status(500).json({ success: false, error: 'قاعدة البيانات غير متصلة' });
+      const endpoint = String(req.query.endpoint || '');
+      const { data, error } = await supabase
+        .from('super_admin_push_subscriptions')
+        .select('id, endpoint, user_agent, created_at, last_seen_at');
+      if (error) return res.status(500).json({ success: false, error: error.message });
+      const rows = data || [];
+      const mine = endpoint ? rows.find((r: any) => r.endpoint === endpoint) : null;
+      return res.json({
+        success: true,
+        subscriptions: rows.length,
+        thisDevice: !!mine,
+        thisDeviceRow: mine,
+        devices: rows.map((r: any) => ({
+          endpointTail: String(r.endpoint || '').slice(-16),
+          userAgent: String(r.user_agent || '').slice(0, 120),
+          createdAt: r.created_at,
+          lastSeenAt: r.last_seen_at,
+        })),
+      });
+    } catch (e: any) {
+      return res.status(500).json({ success: false, error: e?.message || 'حدث خطأ' });
+    }
+  });
+
   // Diagnostic: send a real push to every subscribed admin device and return
   // the push service's answer per subscription (status code / error). Used to
   // prove delivery end-to-end from the admin PWA.

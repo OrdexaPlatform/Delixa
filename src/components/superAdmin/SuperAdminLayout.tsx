@@ -19,6 +19,7 @@ import {
 import { useSuperAdmin } from '../../contexts/SuperAdminContext';
 import { AdminPwaBar } from './AdminPwaBar';
 import { GlobalSearchModal } from './GlobalSearchModal';
+import { safeFetchJson } from '../../utils/apiClient';
 
 interface SuperAdminLayoutProps {
   children: React.ReactNode;
@@ -68,8 +69,47 @@ const tabs = [
  * and a phone layout with its own 54px topbar and fixed bottom tabs.
  */
 export const SuperAdminLayout: React.FC<SuperAdminLayoutProps> = ({ children, activePath, onNavigate }) => {
-  const { admin, logout } = useSuperAdmin();
+  const { admin, logout, token } = useSuperAdmin();
   const [searchOpen, setSearchOpen] = useState(false);
+  const [pendingCount, setPendingCount] = useState(0);
+  const [seenCount, setSeenCount] = useState<number>(() => {
+    const raw = Number(localStorage.getItem('delixa_admin_pending_seen') || '0');
+    return Number.isFinite(raw) ? raw : 0;
+  });
+
+  // Live pending-payment count for the sidebar and the bottom tab. It clears the
+  // moment the payments page is opened and comes back with the next request.
+  useEffect(() => {
+    if (!token) return;
+    let alive = true;
+    const load = async () => {
+      const res = await safeFetchJson<any>('/api/super-admin/payment-requests?status=pending', {
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      if (!alive) return;
+      const count = res.ok
+        ? Number(res.data?.counts?.pending ?? (res.data?.requests?.length || 0))
+        : 0;
+      setPendingCount(count);
+    };
+    load();
+    const timer = window.setInterval(load, 20000);
+    const onFocus = () => load();
+    window.addEventListener('focus', onFocus);
+    return () => {
+      alive = false;
+      window.clearInterval(timer);
+      window.removeEventListener('focus', onFocus);
+    };
+  }, [token]);
+
+  useEffect(() => {
+    if (activePath !== '/super-admin/payments') return;
+    setSeenCount(pendingCount);
+    try { localStorage.setItem('delixa_admin_pending_seen', String(pendingCount)); } catch { /* ignore */ }
+  }, [activePath, pendingCount]);
+
+  const badgeCount = Math.max(0, pendingCount - seenCount);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -123,6 +163,9 @@ export const SuperAdminLayout: React.FC<SuperAdminLayoutProps> = ({ children, ac
                     >
                       <Icon />
                       {item.label}
+                      {item.path === '/super-admin/payments' && badgeCount > 0 && (
+                        <span className="nav-badge num">{badgeCount}</span>
+                      )}
                     </a>
                   );
                 })}
@@ -194,6 +237,9 @@ export const SuperAdminLayout: React.FC<SuperAdminLayoutProps> = ({ children, ac
             >
               <Icon />
               <span>{tab.label}</span>
+              {tab.path === '/super-admin/payments' && badgeCount > 0 && (
+                <span className="tab-badge num">{badgeCount}</span>
+              )}
             </button>
           );
         })}
