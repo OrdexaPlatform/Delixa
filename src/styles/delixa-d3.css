@@ -60,3 +60,14 @@
   .d3-tile{padding:12px 13px;border-radius:14px}
   .d3-tile b{font-size:19px}
 }
+
+/* ---- Direction 3 applied to every company page inside the shell ---- */
+.dx3 .content .bg-white{border-color:var(--d3-line)}
+.dx3 .content .rounded-xl,.dx3 .content .rounded-2xl{border-radius:16px}
+.dx3 .content input:not([type="checkbox"]):not([type="radio"]),.dx3 .content select,.dx3 .content textarea{border-radius:12px;border-color:#E7E2F5;background:#FBFAFF}
+.dx3 .content input:focus,.dx3 .content select:focus,.dx3 .content textarea:focus{border-color:var(--d3-accent);box-shadow:0 0 0 3px rgba(109,74,255,.12);outline:none}
+.dx3 .content table thead th{background:#FAF8FF;color:#6B6485;font-weight:700}
+.dx3 .content table tbody tr{border-color:#F4F1FC}
+.dx3 .content button.bg-blue-600,.dx3 .content button.bg-indigo-600,.dx3 .content button.bg-slate-900{background:linear-gradient(135deg,#6D4AFF,#8B5CFF)}
+.dx3 .content h1{letter-spacing:-.5px}
+.dx3 .content .dx-tabstrip button[aria-selected="true"],.dx3 .content .tab-active{color:var(--d3-accent);border-color:var(--d3-accent)}
