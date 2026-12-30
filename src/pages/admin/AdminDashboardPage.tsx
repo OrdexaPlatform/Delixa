@@ -380,7 +380,7 @@ export const AdminDashboardPage: React.FC<AdminDashboardPageProps> = ({ navigate
             <div>
               <h2 className="text-base font-bold text-slate-900 flex items-center gap-2">
                 <Truck className="w-4 h-4 text-emerald-600" />
-                <span>أداء المناديب اليوم وإجمالي التحصيلات (Couriers Performance)</span>
+                <span>أداء المناديب اليوم وإجمالي التحصيلات</span>
               </h2>
               <p className="text-xs text-slate-500 font-medium mt-0.5">
                 توزيع الشحنات، نسب الإنجاز والمبالغ المحصلة لكل مندوب

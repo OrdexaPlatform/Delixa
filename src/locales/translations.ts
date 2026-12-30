@@ -159,7 +159,7 @@ export const translations = {
     deliveryFrom: 'من الساعة',
     deliveryTo: 'إلى الساعة',
     orderStatus: 'حالة الشحنة',
-    unassigned: 'غير معين (معلق)',
+    unassigned: 'غير معيّن',
     noOrdersFound: 'لا توجد شحنات مسجلة مطابقة لخيارات البحث.',
     createFirstOrder: 'أنشئ أول شحنة لبدء عمليات التوزيع والتوصيل',
     editOrder: 'تعديل بيانات الشحنة',
