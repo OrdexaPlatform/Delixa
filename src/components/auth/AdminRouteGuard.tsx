@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { useAuth } from '../../contexts/AuthContext';
-import { AlertTriangle, Phone, Mail, LogOut, ShieldAlert } from 'lucide-react';
+import { AlertTriangle, Phone, Mail, LogOut, ShieldAlert, Clock } from 'lucide-react';
 import { safeFetchJson } from '../../utils/apiClient';
 import { supabase } from '../../lib/supabase';
 import { isCompanySubscriptionActive } from '../../lib/db';
@@ -23,6 +23,9 @@ export const AdminRouteGuard: React.FC<AdminRouteGuardProps> = ({ children, navi
   const [subscriptionExpired, setSubscriptionExpired] = useState<boolean>(() =>
     isCompanySubscriptionActive(activeAdmin?.company).isExpired
   );
+  // A filed payment request turns the lock into read-only access instead of a
+  // full stop (Rabeea, 2026-12-30): the company can read and export its data.
+  const [paymentPending, setPaymentPending] = useState<boolean | null>(null);
 
   // Verify real-time status from backend if session exists
   useEffect(() => {
@@ -58,6 +61,14 @@ export const AdminRouteGuard: React.FC<AdminRouteGuardProps> = ({ children, navi
           }
         })
         .catch(() => {});
+
+      const info = await safeFetchJson<any>('/api/company/payment-info', {
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      if (cancelled) return;
+      if (info.ok && info.data?.success) {
+        setPaymentPending(info.data?.latest_request?.status === 'pending');
+      }
     })();
     return () => { cancelled = true; };
   }, [activeAdmin]);
@@ -138,10 +149,38 @@ export const AdminRouteGuard: React.FC<AdminRouteGuardProps> = ({ children, navi
     );
   }
 
-  // Free trial or paid period ended: the owner picks a plan (and the platform
-  // keeps working for up to one month while the payment is confirmed).
-  if (subscriptionExpired) {
+  // Free trial or paid period ended and no payment request filed yet: the owner
+  // picks a plan. Once a request is filed the company keeps read/export access
+  // (writes are refused by the API) with a banner explaining the state.
+  if (subscriptionExpired && paymentPending !== true) {
     return <SubscriptionPlansPage navigate={navigate} expired={subscriptionExpired} />;
+  }
+
+  if (subscriptionExpired && paymentPending === true) {
+    return (
+      <>
+        <div
+          id="read-only-subscription-banner"
+          dir="rtl"
+          className="sticky top-0 z-[60] bg-amber-50 border-b border-amber-200 px-4 py-2.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2"
+        >
+          <div className="flex items-center gap-2 text-xs text-amber-900">
+            <Clock className="w-4 h-4 shrink-0" />
+            <span>
+              حسابك للعرض فقط لحد تأكيد الدفع — تقدر تشوف بياناتك وتصدّرها، بس عمليات التشغيل مقفولة.
+              التفعيل خلال يوم عمل من تأكيد التحويل.
+            </span>
+          </div>
+          <button
+            onClick={() => navigate('/subscription')}
+            className="px-3 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-bold shrink-0"
+          >
+            متابعة طلب الدفع
+          </button>
+        </div>
+        {children}
+      </>
+    );
   }
 
   return <>{children}</>;

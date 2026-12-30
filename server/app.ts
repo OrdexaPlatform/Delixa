@@ -60,6 +60,75 @@ export function createExpressApp(): express.Express {
   const supabaseAnonKey = process.env.SUPABASE_ANON_KEY || process.env.VITE_SUPABASE_ANON_KEY || '';
   const supabaseServiceKey = process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.SUPABASE_SERVICE_KEY || '';
 
+  // ---------------------------------------------------------------------------
+  // Subscription lock (Rabeea, 2026-12-30): a company whose paid period ended
+  // keeps full read/export access, but every write is refused until a super
+  // admin approves its payment request.
+  // ---------------------------------------------------------------------------
+  const SUBSCRIPTION_LOCK_EXEMPT = [
+    '/api/company/payment-request',
+    '/api/company/payment-info',
+    '/api/courier/login',
+    '/api/courier/resolve-token',
+    '/api/push',
+  ];
+  app.use('/api', async (req, res, next) => {
+    try {
+      if (req.method === 'GET' || req.method === 'HEAD' || req.method === 'OPTIONS') return next();
+      const path = (req.originalUrl || req.url || '').split('?')[0];
+      if (
+        path.startsWith('/api/super-admin') ||
+        path.startsWith('/api/auth') ||
+        path.startsWith('/api/health') ||
+        SUBSCRIPTION_LOCK_EXEMPT.some((p) => path.startsWith(p))
+      ) {
+        return next();
+      }
+      const authHeader = req.headers.authorization;
+      const token = authHeader?.startsWith('Bearer ') ? authHeader.substring(7) : null;
+      if (!token || !supabaseUrl || !supabaseAnonKey) return next();
+
+      const callerClient = createClient(supabaseUrl, supabaseAnonKey, {
+        auth: { persistSession: false, autoRefreshToken: false },
+      });
+      const { data: userData } = await callerClient.auth.getUser(token);
+      if (!userData?.user) return next();
+
+      const db = createClient(supabaseUrl, supabaseServiceKey || supabaseAnonKey, {
+        auth: { persistSession: false, autoRefreshToken: false },
+      });
+      const { data: profile } = await db
+        .from('profiles')
+        .select('company_id')
+        .eq('auth_user_id', userData.user.id)
+        .maybeSingle();
+      if (!profile?.company_id) return next();
+
+      const { data: company } = await db
+        .from('companies')
+        .select('status, subscription_end_date')
+        .eq('id', profile.company_id)
+        .maybeSingle();
+      if (!company) return next();
+      // A suspended company has its own screen; only the unpaid period locks writes.
+      if (company.status === 'suspended' || company.status === 'disabled') return next();
+
+      const end = company.subscription_end_date ? new Date(company.subscription_end_date) : null;
+      if (end) end.setHours(23, 59, 59, 999);
+      if (end && end.getTime() < Date.now()) {
+        return res.status(403).json({
+          success: false,
+          code: 'SUBSCRIPTION_LOCKED',
+          error: 'الحساب للعرض فقط لحد تأكيد الدفع — مش هينفع تعمل عمليات تشغيل دلوقتي.',
+        });
+      }
+      return next();
+    } catch (e) {
+      console.warn('[API] subscription lock check skipped:', (e as any)?.message || e);
+      return next();
+    }
+  });
+
   // 1. Health check endpoint
   
 const requirePermission = (permission: string) => {
