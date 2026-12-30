@@ -25,16 +25,21 @@ export default defineConfig(({ mode }) => {
         registerType: 'autoUpdate',
         includeAssets: ['apple-touch-icon.png'],
         manifest: {
-          id: '/login/courier',
-          name: 'DELIXA Courier',
+          // The default app manifest is the platform itself. The courier app and
+          // the super-admin app each get their own manifest served from their own
+          // path (see scripts/postbuild-pwa-html.mjs) so an install from
+          // /super-admin never picks up the courier name, icon or start_url.
+          id: '/',
+          name: 'DELIXA — إدارة عمليات الشحن والتوصيل',
           short_name: 'DELIXA',
-          description: 'تطبيق DELIXA للمناديب',
+          description: 'منصة DELIXA لإدارة عمليات الشحن والتوصيل',
           theme_color: '#f8fafc',
           background_color: '#f8fafc',
           display: 'standalone',
-          start_url: '/login/courier',
+          start_url: '/',
           scope: '/',
           dir: 'rtl',
+          lang: 'ar',
           icons: [
             {
               src: '/pwa-192x192.png',

@@ -1,0 +1,3 @@
+# Each installable area serves its own HTML (and so its own manifest link).
+/super-admin/*  /super-admin/index.html  200
+/courier/*      /courier/index.html      200
