@@ -117,7 +117,11 @@ export const AdminPwaBar: React.FC = () => {
       const result = await Notification.requestPermission();
       setPermission(result);
       if (result !== 'granted') {
-        setMessage('الإشعارات مرفوضة. فعّلها من إعدادات المتصفح/الموبايل لهذا الموقع وبعدها اضغط تاني.');
+        setMessage(
+          result === 'denied'
+            ? 'الإشعارات مرفوضة. افتح إعدادات الموقع في المتصفح وفعّل الإشعارات، وبعدها اضغط تاني.'
+            : 'المتصفح ما أكدش إذن الإشعارات. اضغط «السماح» في الرسالة اللي بتظهر، أو فعّلها من إعدادات الموقع.'
+        );
         return;
       }
       const reg = await navigator.serviceWorker.ready;
