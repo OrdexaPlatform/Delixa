@@ -93,6 +93,12 @@ export function getErrorMessage(error: unknown, fallback: string = 'حدث خط�
 function translateCommonErrors(msg: string): string {
   const lower = msg.toLowerCase();
 
+  // Paid period ended: the database refuses the write. Show the sentence, not
+  // the internal code (Rabeea, 2026-12-30).
+  if (lower.includes('subscription_locked')) {
+    return 'الحساب للعرض والتصدير بس — عمليات التشغيل مقفولة لحد تجديد الاشتراك.';
+  }
+
   // Network & Server
   if (lower.includes('failed to fetch') || lower.includes('network error') || lower.includes('networkrequestfailed') || lower.includes('load failed')) {
     return 'تعذر الاتصال بالخادم. يرجى التحقق من اتصال الإنترنت والمحاولة مجدداً.';

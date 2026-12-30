@@ -3,6 +3,7 @@ import { useAuth } from '../../contexts/AuthContext';
 import { hasPermission } from '../../lib/permissions';
 import { useLanguage } from '../../contexts/LanguageContext';
 import { useToast } from '../../contexts/ToastContext';
+import { getErrorMessage } from '../../utils/errorHandler';
 import { db, FAILURE_REASONS, getFailureReasonLabel, calculateShippingFee, DEFAULT_SHIPPING_PRICING, subscribeOrderUpdates } from '../../lib/db';
 import { openWhatsAppChat, generateWhatsAppConfirmationMessage, getConfirmationUrl } from '../../lib/whatsapp';
 import { Order, OrderStatus, Merchant, Courier, DeliveryFailureReason, CustomerResponseStatus, OrderEvent, ReturnRecord, ShippingPricingSettings } from '../../types';
@@ -461,7 +462,7 @@ export const OrdersFoundationPage: React.FC<OrdersFoundationPageProps> = ({ init
       setIsCancelModalOpen(false);
       loadData();
     } catch (err: any) {
-      showToast('warning', isRTL ? 'لا يمكن الإلغاء' : 'Cannot cancel', err.message);
+      showToast('warning', isRTL ? 'لا يمكن الإلغاء' : 'Cannot cancel', getErrorMessage(err));
     }
   };
 
