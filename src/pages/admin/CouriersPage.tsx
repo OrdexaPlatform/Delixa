@@ -7,7 +7,6 @@ import { Courier, CourierStatus, Order } from '../../types';
 import { Modal } from '../../components/common/Modal';
 import { getErrorMessage } from '../../utils/errorHandler';
 import { 
-import { orderStatusLabelAr } from '../../lib/statusLabels';
   Users, 
   Plus, 
   Search, 
@@ -29,6 +28,7 @@ import { orderStatusLabelAr } from '../../lib/statusLabels';
   Building2,
   ShieldCheck
 } from 'lucide-react';
+import { orderStatusLabelAr } from '../../lib/statusLabels';
 
 export const CouriersPage: React.FC = () => {
   const { session } = useAuth();

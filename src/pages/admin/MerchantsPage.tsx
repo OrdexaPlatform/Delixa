@@ -10,7 +10,6 @@ import { ExcelImportWizard } from '../../components/admin/import/ExcelImportWiza
 import { getErrorMessage } from '../../utils/errorHandler';
 import { hasPermission } from '../../lib/permissions';
 import { 
-import { orderStatusLabelAr } from '../../lib/statusLabels';
   Store, 
   Plus, 
   Search, 
@@ -36,6 +35,7 @@ import { orderStatusLabelAr } from '../../lib/statusLabels';
   Send,
   FileSpreadsheet
 } from 'lucide-react';
+import { orderStatusLabelAr } from '../../lib/statusLabels';
 
 export const MerchantsPage: React.FC = () => {
   const { session } = useAuth();

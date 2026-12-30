@@ -6,7 +6,6 @@ import { db, RETURN_REASONS } from '../../lib/db';
 import { Order, ReturnRecord, ReturnReason, ReturnCostPayer, Merchant, Courier } from '../../types';
 import { Modal } from '../common/Modal';
 import { 
-import { orderStatusLabelAr } from '../../lib/statusLabels';
   RotateCcw, 
   Package, 
   Store, 
@@ -24,6 +23,7 @@ import { orderStatusLabelAr } from '../../lib/statusLabels';
   ShieldCheck,
   Building2
 } from 'lucide-react';
+import { orderStatusLabelAr } from '../../lib/statusLabels';
 
 interface CreateReturnModalProps {
   isOpen: boolean;
