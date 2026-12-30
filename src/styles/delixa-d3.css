@@ -55,7 +55,7 @@
 .d3-list .it .d3-chip{max-width:38%}
 @media(max-width:1100px){
   .d3-list .it{flex-wrap:wrap}
-  .d3-list .it>div{flex:1 1 60%}
+  .d3-list .it>div:not(.sq){flex:1 1 60%}
   .d3-list .it .d3-chip{max-width:100%}
 }
 
