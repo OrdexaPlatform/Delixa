@@ -247,8 +247,7 @@ const AppRouter: React.FC = () => {
   // + mobile bottom tabs). The courier area keeps the legacy header/sidebar.
   const workspace = (
     <>
-        <main className="flex-1 min-w-0 pb-16 md:pb-6">
-          {/* Admin Routes with Strict AdminRouteGuard */}
+        {/* Admin Routes with Strict AdminRouteGuard */}
           {(currentPath === '/dashboard' || currentPath === '/admin/dashboard' || currentPath === '/admin') && (
             <AdminRouteGuard navigate={navigate}>
               <PermissionGuard permission="dashboard.view">
