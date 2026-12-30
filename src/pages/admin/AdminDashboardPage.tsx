@@ -1,7 +1,8 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { useAuth } from '../../contexts/AuthContext';
 import { useLanguage } from '../../contexts/LanguageContext';
 import { db } from '../../lib/db';
+import { supabase } from '../../lib/supabase';
 import { VideoGuideBanner } from '../../components/common/VideoGuideBanner';
 import {
   Store,
@@ -48,6 +49,8 @@ export const AdminDashboardPage: React.FC<AdminDashboardPageProps> = ({ navigate
   const [recentOrders, setRecentOrders] = useState<Order[]>([]);
   const [couriersList, setCouriersList] = useState<Courier[]>([]);
   const [merchantsList, setMerchantsList] = useState<Merchant[]>([]);
+  const [loadFailed, setLoadFailed] = useState(false);
+  const loadedRef = useRef(false);
 
   const loadData = async () => {
     if (!session?.company?.id) return;
@@ -74,12 +77,27 @@ export const AdminDashboardPage: React.FC<AdminDashboardPageProps> = ({ navigate
       if (Array.isArray(merchants)) {
         setMerchantsList(merchants);
       }
+      loadedRef.current = true;
+      setLoadFailed(false);
     } catch (err) {
       console.error('Error loading admin dashboard metrics:', err);
+      setLoadFailed(true);
     }
   };
 
   useEffect(() => {
+    // A stored session whose token has expired leaves this page spinning forever,
+    // so stop waiting and send the user to the login screen instead.
+    const guard = window.setTimeout(async () => {
+      if (loadedRef.current) return;
+      const { data } = await supabase.auth.getSession();
+      if (!data?.session) {
+        navigate('/login/admin');
+      } else {
+        setLoadFailed(true);
+      }
+    }, 12000);
+
     loadData();
 
     const handleSync = () => {
@@ -98,6 +116,7 @@ export const AdminDashboardPage: React.FC<AdminDashboardPageProps> = ({ navigate
     }
 
     return () => {
+      window.clearTimeout(guard);
       window.removeEventListener('delixa-realtime-order-sync', handleSync);
       window.removeEventListener('storage', handleSync);
       if (channel) {
@@ -106,7 +125,34 @@ export const AdminDashboardPage: React.FC<AdminDashboardPageProps> = ({ navigate
     };
   }, [session]);
 
-  if (!session || !metrics) {
+  if (!session) {
+    return (
+      <div className="min-h-[60vh] flex items-center justify-center">
+        <div className="flex flex-col items-center gap-3">
+          <div className="w-10 h-10 border-4 border-blue-600 border-t-transparent rounded-xl animate-spin" />
+          <p className="text-sm font-semibold text-slate-600">جاري تحميل لوحة التحكم...</p>
+        </div>
+      </div>
+    );
+  }
+
+  if (!metrics) {
+    if (loadFailed) {
+      return (
+        <div className="min-h-[60vh] flex items-center justify-center" dir="rtl">
+          <div className="bg-white border border-slate-200 rounded-2xl p-6 text-center max-w-sm space-y-3">
+            <p className="text-sm font-bold text-slate-900">تعذر تحميل بيانات لوحة التحكم</p>
+            <p className="text-xs text-slate-500 leading-relaxed">
+              ممكن تكون الجلسة انتهت. سجّل الدخول تاني أو جرّب إعادة التحميل.
+            </p>
+            <div className="flex items-center justify-center gap-2">
+              <button className="btn" onClick={() => window.location.reload()}>إعادة المحاولة</button>
+              <button className="btn primary" onClick={() => navigate('/login/admin')}>تسجيل الدخول</button>
+            </div>
+          </div>
+        </div>
+      );
+    }
     return (
       <div className="min-h-[60vh] flex items-center justify-center">
         <div className="flex flex-col items-center gap-3">
