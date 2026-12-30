@@ -70,7 +70,6 @@ export function createExpressApp(): express.Express {
     '/api/company/payment-info',
     '/api/courier/login',
     '/api/courier/resolve-token',
-    '/api/push',
   ];
   app.use('/api', async (req, res, next) => {
     try {
