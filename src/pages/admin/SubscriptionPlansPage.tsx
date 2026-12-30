@@ -177,7 +177,9 @@ export const SubscriptionPlansPage: React.FC<SubscriptionPlansPageProps> = ({ na
                   </div>
                   <p className="text-[11px] text-slate-400 mt-1">الأسعار لا تشمل ضريبة القيمة المضافة (14%)</p>
                   <ul className="mt-4 space-y-2 text-xs text-slate-700 flex-1">
-                    {(plan.features || []).map((f, i) => (
+                    {(plan.features || [])
+                      .filter((f) => !/ضريبة القيمة المضافة/.test(String(f)))
+                      .map((f, i) => (
                       <li key={i} className="flex items-start gap-2">
                         <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 mt-0.5 shrink-0" />
                         <span>{f}</span>
