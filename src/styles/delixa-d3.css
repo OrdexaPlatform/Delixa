@@ -75,3 +75,12 @@
 /* Direction 3 primary action colour (violet, not orange) */
 .dx3 .content .btn.primary{background:linear-gradient(135deg,#6D4AFF,#8B5CFF);border-color:transparent;color:#fff}
 .dx3 .content .btn.primary:hover{filter:brightness(1.05)}
+
+/* Admin area: the same direction-3 canvas and card language. */
+.dx3 .main,.dx3 .content{background:var(--d3-bg)}
+.dx3 .main .bg-white{border-color:var(--d3-line)}
+.dx3 .main .rounded-2xl,.dx3 .main .rounded-xl{border-radius:16px}
+.dx3 .main table thead th{background:#FAF8FF;color:#6B6485;font-weight:700}
+.dx3 .main table tbody tr{border-color:#F4F1FC}
+.dx3 .main h1{letter-spacing:-.5px}
+.dx3 .sidebar .active,.dx3 .sidebar a[aria-current="page"]{background:#F1EDFF;color:var(--d3-accent)}

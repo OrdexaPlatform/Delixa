@@ -129,7 +129,7 @@ export const SuperAdminLayout: React.FC<SuperAdminLayoutProps> = ({ children, ac
     .join('');
 
   return (
-    <div className="dxa" dir="rtl">
+    <div className="dxa dx3" dir="rtl">
       <div className="app">
         <aside className="sidebar">
           <div className="brand">
