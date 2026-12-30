@@ -118,7 +118,7 @@ export async function sendSuperAdminPush(
   supabaseUrl: string,
   supabaseServiceKey: string,
   payload: { title: string; body: string; url?: string }
-): Promise<{ sent: number; skipped?: string }> {
+): Promise<{ sent: number; skipped?: string; results?: any[] }> {
   if (!vapidReady) return { sent: 0, skipped: 'missing_vapid_keys' };
   if (!supabaseUrl || !supabaseServiceKey) return { sent: 0, skipped: 'missing_supabase_config' };
   const db = createClient(supabaseUrl, supabaseServiceKey, {
@@ -136,15 +136,19 @@ export async function sendSuperAdminPush(
   });
 
   let sent = 0;
+  const results: any[] = [];
   for (const sub of subs) {
+    const tail = String(sub.endpoint || '').slice(-24);
     try {
-      await webpush.sendNotification(
+      const resp: any = await webpush.sendNotification(
         { endpoint: sub.endpoint, keys: { p256dh: sub.p256dh, auth: sub.auth } },
         body
       );
       sent += 1;
+      results.push({ endpointTail: tail, status: resp?.statusCode ?? 201, ok: true });
     } catch (e: any) {
-      const status = e?.statusCode;
+      const status = e?.statusCode || 0;
+      results.push({ endpointTail: tail, status, ok: false, error: e?.body || e?.message || 'send failed' });
       if (status === 404 || status === 410) {
         await db.from('super_admin_push_subscriptions').delete().eq('endpoint', sub.endpoint);
       } else {
@@ -152,5 +156,5 @@ export async function sendSuperAdminPush(
       }
     }
   }
-  return { sent };
+  return { sent, results, subscriptions: subs.length };
 }

@@ -1,7 +1,7 @@
 import { Router, Request, Response, NextFunction } from 'express';
 import { SupabaseClient } from '@supabase/supabase-js';
 import { hashPassword, verifyPassword, generateSecureToken } from './crypto';
-import { vapidPublicKeyForClient } from './push';
+import { vapidPublicKeyForClient, sendSuperAdminPush } from './push';
 
 // In-memory fallback presence store
 const memoryPresence = new Map<string, any>();
@@ -1357,6 +1357,24 @@ export function setupSuperAdminRoutes(router: Router, getDbClient: () => Supabas
       return res.json({ success: true });
     } catch (e: any) {
       return res.status(500).json({ success: false, error: e?.message || 'حدث خطأ' });
+    }
+  });
+
+  // Diagnostic: send a real push to every subscribed admin device and return
+  // the push service's answer per subscription (status code / error). Used to
+  // prove delivery end-to-end from the admin PWA.
+  router.post('/api/super-admin/push/test', requireSuperAdmin, async (req: any, res) => {
+    try {
+      const title = String(req.body?.title || 'اختبار إشعارات DELIXA');
+      const body = String(req.body?.body || 'إشعار تجريبي من لوحة الأدمن');
+      const result = await sendSuperAdminPush(supabaseUrl, supabaseServiceKey, {
+        title,
+        body,
+        url: '/super-admin/payments',
+      });
+      return res.json({ success: true, ...result });
+    } catch (e: any) {
+      return res.status(500).json({ success: false, error: e?.message || 'push failed' });
     }
   });
 
