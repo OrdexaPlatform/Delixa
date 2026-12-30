@@ -389,6 +389,121 @@ const requirePermission = (permission: string) => {
 
   
   // ============================================================================
+  // COMPANY SUBSCRIPTION CHOICE (after the free trial)
+  // Records the plan the owner picked as "pending payment" and keeps the
+  // platform usable for one month while DELIXA confirms the manual payment.
+  // ============================================================================
+  app.post('/api/company/subscribe', async (req, res) => {
+    try {
+      const authHeader = req.headers.authorization;
+      const token = authHeader?.startsWith('Bearer ') ? authHeader.substring(7) : null;
+      if (!token || !supabaseUrl || !supabaseAnonKey) {
+        return res.status(401).json({ success: false, error: 'غير مصرح' });
+      }
+      const callerClient = createClient(supabaseUrl, supabaseAnonKey, {
+        auth: { persistSession: false, autoRefreshToken: false },
+      });
+      const { data: userData } = await callerClient.auth.getUser(token);
+      if (!userData?.user) return res.status(401).json({ success: false, error: 'جلسة منتهية' });
+
+      const db = createClient(supabaseUrl, supabaseServiceKey || supabaseAnonKey, {
+        auth: { persistSession: false, autoRefreshToken: false },
+      });
+      const { data: profile } = await db
+        .from('profiles')
+        .select('id, company_id, role, is_owner')
+        .eq('auth_user_id', userData.user.id)
+        .maybeSingle();
+      if (!profile || profile.role !== 'admin') {
+        return res.status(403).json({ success: false, error: 'اختيار الباقة متاح لمدير الشركة فقط' });
+      }
+
+      const planCode = String(req.body?.plan_code || '').trim();
+      if (!planCode) return res.status(400).json({ success: false, error: 'يرجى اختيار الباقة' });
+
+      const { data: plan } = await db
+        .from('platform_subscription_plans')
+        .select('*')
+        .eq('code', planCode)
+        .eq('is_active', true)
+        .maybeSingle();
+      if (!plan) return res.status(404).json({ success: false, error: 'الباقة غير متاحة' });
+
+      const iso = (d: Date) => d.toISOString().split('T')[0];
+      const today = new Date();
+      const graceEnd = new Date(today);
+      graceEnd.setDate(graceEnd.getDate() + 30);
+      const periodEnd = new Date(today);
+      if (plan.billing_cycle === 'annual') periodEnd.setFullYear(periodEnd.getFullYear() + 1);
+      else if (plan.billing_cycle === 'monthly') periodEnd.setMonth(periodEnd.getMonth() + 1);
+      else periodEnd.setDate(periodEnd.getDate() + 30);
+
+      const { error: companyError } = await db
+        .from('companies')
+        .update({
+          plan_code: plan.code,
+          plan_name: plan.name,
+          max_orders: plan.order_limit,
+          max_couriers: plan.courier_limit,
+          max_merchants: plan.merchant_limit,
+          subscription_start_date: iso(today),
+          // Grace window: the platform stays usable for at most one month while
+          // the payment is pending; the paid period is confirmed by DELIXA.
+          subscription_end_date: iso(graceEnd),
+          is_trial: false,
+          status: 'active',
+          updated_at: new Date().toISOString(),
+        })
+        .eq('id', profile.company_id);
+      if (companyError) {
+        return res.status(500).json({ success: false, error: companyError.message });
+      }
+
+      const { data: subscription, error: subError } = await db
+        .from('platform_subscriptions')
+        .insert([{
+          company_id: profile.company_id,
+          plan_code: plan.code,
+          plan_name: plan.name,
+          start_date: iso(today),
+          end_date: iso(periodEnd),
+          status: 'pending_payment',
+          payment_status: 'pending',
+        }])
+        .select('*')
+        .single();
+      if (subError) {
+        console.warn('[API] subscription insert failed:', subError.message);
+      }
+
+      const { data: settings } = await db
+        .from('platform_settings')
+        .select('value')
+        .eq('key', 'general')
+        .maybeSingle();
+      const settingsValue: any = settings?.value || {};
+
+      return res.json({
+        success: true,
+        subscription_id: subscription?.id || null,
+        plan_code: plan.code,
+        plan_name: plan.name,
+        period_end_date: iso(periodEnd),
+        grace_end_date: iso(graceEnd),
+        payment_status: 'pending',
+        instructions: {
+          whatsapp: settingsValue.support_phone || null,
+          email: settingsValue.support_email || null,
+          instapay: settingsValue.instapay_handle || null,
+        },
+      });
+    } catch (e: any) {
+      console.error('[API] company subscribe failed:', e?.message || e);
+      return res.status(500).json({ success: false, error: 'حدث خطأ داخلي' });
+    }
+  });
+
+  // ============================================================================
   // COURIER LOGIN (server verified)
   // Couriers sign in with an employee code + password. The lookup, the password
   // check and the company resolution all happen here with the service role, so

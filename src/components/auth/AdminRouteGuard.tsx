@@ -2,6 +2,8 @@ import React, { useEffect, useState } from 'react';
 import { useAuth } from '../../contexts/AuthContext';
 import { AlertTriangle, Phone, Mail, LogOut, ShieldAlert } from 'lucide-react';
 import { safeFetchJson } from '../../utils/apiClient';
+import { isCompanySubscriptionActive } from '../../lib/db';
+import { SubscriptionPlansPage } from '../../pages/admin/SubscriptionPlansPage';
 
 interface AdminRouteGuardProps {
   children: React.ReactNode;
@@ -107,6 +109,13 @@ export const AdminRouteGuard: React.FC<AdminRouteGuardProps> = ({ children, navi
         </div>
       </div>
     );
+  }
+
+  // Free trial or paid period ended: the owner picks a plan (and the platform
+  // keeps working for up to one month while the payment is confirmed).
+  const subscription = isCompanySubscriptionActive(activeAdmin?.company);
+  if (subscription.isExpired) {
+    return <SubscriptionPlansPage navigate={navigate} />;
   }
 
   return <>{children}</>;

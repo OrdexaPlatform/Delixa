@@ -8,6 +8,7 @@ import { useCourierManifest } from './hooks/useCourierManifest';
 import { Header } from './components/common/Header';
 import { Sidebar } from './components/common/Sidebar';
 import { AdminRouteGuard } from './components/auth/AdminRouteGuard';
+import { SubscriptionPlansPage } from './pages/admin/SubscriptionPlansPage';
 import { PermissionGuard } from './components/auth/PermissionGuard';
 import { CourierRouteGuard } from './components/auth/CourierRouteGuard';
 import { ErrorBoundary } from './components/common/ErrorBoundary';
@@ -266,6 +267,12 @@ const AppRouter: React.FC = () => {
               <PermissionGuard permission="dashboard.view">
                 <AdminDashboardPage navigate={navigate} />
               </PermissionGuard>
+            </AdminRouteGuard>
+          )}
+
+          {(currentPath === '/subscription' || currentPath === '/admin/subscription') && (
+            <AdminRouteGuard navigate={navigate}>
+              <SubscriptionPlansPage navigate={navigate} />
             </AdminRouteGuard>
           )}
 

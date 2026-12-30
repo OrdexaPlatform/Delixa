@@ -39,6 +39,7 @@ interface AuthContextType {
   logoutCourier: () => Promise<void>;
   resetPassword: (email: string) => Promise<{ success: boolean; error?: string }>;
   updateCompanyProfile: (updates: Partial<Company>) => Promise<{ success: boolean; error?: string }>;
+  refreshAdminCompany?: () => Promise<void>;
   switchDemoUser?: (type: 'adminCompanyA' | 'adminCompanyB' | 'courierA') => Promise<void>;
 }
 
@@ -662,6 +663,21 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   };
 
   // 5. Update Company Profile (Admin Only)
+  // Re-read the company row (plan, subscription dates, status) into the session.
+  const refreshAdminCompany = async (): Promise<void> => {
+    try {
+      if (!adminSession?.company?.id) return;
+      const { data } = await supabase.from('companies').select('*').eq('id', adminSession.company.id).maybeSingle();
+      if (data) {
+        const updated: AuthSession = { ...adminSession, company: data as Company };
+        saveAdminStorage(updated);
+        setAdminSession(updated);
+      }
+    } catch (err) {
+      console.warn('refreshAdminCompany failed:', err);
+    }
+  };
+
   const updateCompanyProfile = async (updates: Partial<Company>): Promise<{ success: boolean; error?: string }> => {
     if (!adminSession || adminSession.profile.role !== 'admin') {
       return { success: false, error: 'غير مصرح لك بتعديل بيانات الشركة' };
@@ -777,6 +793,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     logoutCourier,
     resetPassword,
     updateCompanyProfile,
+    refreshAdminCompany,
     switchDemoUser,
   };
 
