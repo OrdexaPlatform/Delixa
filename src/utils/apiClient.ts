@@ -74,9 +74,17 @@ export async function safeFetchJson<T = any>(
     try {
       const parsed = JSON.parse(trimmed);
       const isSuccess = res.ok && parsed.success !== false;
-      const errorMsg =
+      let errorMsg: string | undefined =
         parsed.error ||
         (!res.ok ? `فشل الطلب مع رمز الحالة ${res.status}` : undefined);
+
+      // A company whose paid period ended gets one clear sentence, not a code.
+      if (
+        parsed.code === 'SUBSCRIPTION_LOCKED' ||
+        (typeof errorMsg === 'string' && errorMsg.includes('SUBSCRIPTION_LOCKED'))
+      ) {
+        errorMsg = 'الحساب للعرض والتصدير بس — عمليات التشغيل مقفولة لحد تجديد الاشتراك.';
+      }
 
       return {
         ok: isSuccess,
