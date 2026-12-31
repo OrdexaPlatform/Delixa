@@ -424,7 +424,7 @@ const supabaseDb = {
       status: 'active',
       is_trial: true,
       plan_code: data.plan_code || 'trial',
-      plan_name: 'فترة تجريبية (30 يوم)',
+      plan_name: 'فترة تجريبية (١٥ يوم)',
       subscription_start_date: new Date().toISOString().split('T')[0],
       subscription_end_date: trialEndDate,
       delivery_slots: DEFAULT_DELIVERY_SLOTS,
@@ -439,7 +439,7 @@ const supabaseDb = {
       await supabase.from('platform_subscriptions').insert([{
         company_id: created.id,
         plan_code: 'trial',
-        plan_name: 'فترة تجريبية (30 يوم)',
+        plan_name: 'فترة تجريبية (١٥ يوم)',
         price: 0,
         currency: 'EGP',
         billing_cycle: 'trial',

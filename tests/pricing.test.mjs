@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import {
   PACKAGES,
   packageByCode,
@@ -120,4 +121,16 @@ test('a switch lands on the same day next month, at midnight', () => {
   assert.equal(next.getHours(), 0);
   assert.equal(next.getMinutes(), 0);
   assert.equal(nextMonthStart('nonsense'), null);
+});
+
+test('nothing on the public pages promises 30 days', () => {
+  const files = ['src/pages/LandingPage.tsx', 'src/pages/public/PricingPage.tsx', 'src/lib/db.ts'];
+  for (const file of files) {
+    const src = readFileSync(file, 'utf8');
+    for (const bad of ['30 يوم', '٣٠ يوم']) {
+      assert.equal(src.includes(bad), false, `${file} still promises ${bad}`);
+    }
+  }
+  const landing = readFileSync('src/pages/LandingPage.tsx', 'utf8');
+  assert.match(landing, /١٥ يوم تجربة مجانية من أول شحنة/);
 });

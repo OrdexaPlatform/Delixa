@@ -85,7 +85,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({ navigate }) => {
                 منصة لوجستية متكاملة
               </motion.div>
 
-              {/* 30-day free trial highlight */}
+              {/* free period highlight: 15 days from the first shipment */}
               <motion.div
                 initial={{ opacity: 0, y: 20 }}
                 animate={{ opacity: 1, y: 0 }}
@@ -98,10 +98,10 @@ export const LandingPage: React.FC<LandingPageProps> = ({ navigate }) => {
                 </span>
                 <span className="text-right">
                   <span className="block text-base sm:text-lg font-black text-emerald-200">
-                    ٣٠ يوم تجربة مجانية — وكل مميزات المنصة مفتوحة بالكامل
+                    ١٥ يوم تجربة مجانية من أول شحنة — وكل مميزات المنصة مفتوحة بالكامل
                   </span>
                   <span className="block text-xs sm:text-sm text-emerald-100/80 font-medium mt-0.5">
-                    من غير بطاقة بنكية ومن غير أي التزام. سجّل، وجرّب كل حاجة من أول يوم.
+                    من غير بطاقة بنكية ومن غير أي التزام. سجّل، وجرّب كل حاجة من أول شحنة.
                   </span>
                 </span>
               </motion.div>
