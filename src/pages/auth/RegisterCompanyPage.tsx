@@ -186,7 +186,7 @@ export const RegisterCompanyPage: React.FC<RegisterCompanyPageProps> = ({ naviga
         <div className="text-center mb-6">
           <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-xl bg-blue-50 text-blue-700 border border-blue-200 text-xs font-bold mb-2">
             <ShieldCheck className="w-4 h-4 text-blue-600" />
-            <span>نظام الشركات المعزولة (Multi-Tenant Workspace)</span>
+            <span>نظام الشركات المعزولة</span>
           </div>
 
           <h1 className="text-2xl sm:text-3xl font-black text-slate-900 tracking-tight">
@@ -318,7 +318,7 @@ export const RegisterCompanyPage: React.FC<RegisterCompanyPageProps> = ({ naviga
             <div className="pt-2 space-y-4">
               <div className="text-xs font-bold text-blue-700 uppercase tracking-wider flex items-center gap-1.5">
                 <User className="w-3.5 h-3.5" />
-                <span>2. بيانات حساب المدير (Admin)</span>
+                <span>2. بيانات حساب المدير</span>
               </div>
 
               {/* Admin Full Name */}
@@ -388,7 +388,7 @@ export const RegisterCompanyPage: React.FC<RegisterCompanyPageProps> = ({ naviga
 
             {/* Role Notice */}
             <div className="p-3 bg-blue-50/70 rounded-xl border border-blue-100 text-[11px] text-blue-800">
-              <strong>ملاحظة هامة:</strong> التسجيل يمنحك صلاحية <strong>مدير شركة (Admin)</strong> كاملة، ويتيح لك إضافة المتاجر وتعيين المناديب وإنشاء الشحنات برقم شركة مستقل ومحمي.
+              <strong>ملاحظة هامة:</strong> التسجيل يمنحك صلاحية <strong>مدير شركة</strong> كاملة، ويتيح لك إضافة المتاجر وتعيين المناديب وإنشاء الشحنات برقم شركة مستقل ومحمي.
             </div>
 
             {/* Submit */}

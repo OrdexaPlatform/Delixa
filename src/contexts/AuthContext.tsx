@@ -364,7 +364,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         if (authError.message?.toLowerCase().includes('rate limit') || (authError as any).status === 429) {
           return { 
             success: false, 
-            error: 'تم تجاوز الحد الأقصى لإرسال رسائل البريد الإلكتروني من مزود Supabase المجاني (Email rate limit exceeded). يرجى تفعيل Custom SMTP في Supabase أو الانتظار لفترة وجيزة.' 
+            error: 'تم تجاوز الحد الأقصى لإرسال رسائل البريد الإلكتروني من مزود Supabase المجاني. يرجى تفعيل Custom SMTP في Supabase أو الانتظار لفترة وجيزة.' 
           };
         }
         return { success: false, error: authError.message || 'فشل إنشاء المستخدم في Supabase Auth' };
@@ -425,7 +425,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       setDatabaseSessionMode('production');
 
       if (!isSupabaseConfigured) {
-        return { success: false, error: 'يرجى ضبط مفاتيح Supabase أولاً أو استخدام الحساب التجريبي (Demo)' };
+        return { success: false, error: 'يرجى ضبط مفاتيح Supabase أولاً أو استخدام الحساب التجريبي' };
       }
 
       const normalizedEmail = email.trim().toLowerCase();

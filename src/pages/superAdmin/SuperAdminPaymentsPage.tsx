@@ -224,7 +224,7 @@ export const SuperAdminPaymentsPage: React.FC<SuperAdminPaymentsPageProps> = ({ 
             <h1 className="text-xl font-black text-slate-900">إدارة المدفوعات وإيرادات المنصة</h1>
           </div>
           <p className="text-xs text-slate-500 mt-1">
-            توثيق المعاملات المالية، الاشتراكات، وبوابات الدفع (InstaPay, Vodafone Cash, Paymob, Stripe)
+            توثيق المعاملات المالية، الاشتراكات، وبوابات الدفع
           </p>
         </div>
 
@@ -541,10 +541,10 @@ export const SuperAdminPaymentsPage: React.FC<SuperAdminPaymentsPageProps> = ({ 
                     onChange={(e) => setForm({ ...form, payment_method: e.target.value as any })}
                     className="w-full bg-slate-50 border border-slate-200 rounded-xl p-2.5 text-slate-900 outline-hidden focus:border-emerald-500"
                   >
-                    <option value="instapay">InstaPay</option>
+                    <option value="instapay">إنستاباي</option>
                     <option value="vodafone_cash">فودافون كاش</option>
-                    <option value="fawry">فوري (Fawry)</option>
-                    <option value="card">بطاقة بنكية (Card)</option>
+                    <option value="fawry">فوري</option>
+                    <option value="card">بطاقة بنكية</option>
                     <option value="bank_transfer">تحويل بنكي</option>
                     <option value="cash">نقداً</option>
                   </select>

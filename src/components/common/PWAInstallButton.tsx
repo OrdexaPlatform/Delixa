@@ -40,8 +40,8 @@ export const PWAInstallButton: React.FC = () => {
             <div className="w-full max-w-sm rounded-2xl bg-white p-6 shadow-xl">
               <h3 className="text-lg font-black text-slate-900">تثبيت التطبيق على iPhone / iPad</h3>
               <div className="mt-4 text-sm text-slate-600 space-y-3 font-medium leading-relaxed">
-                <p>1. اضغط على زر <strong>مشاركة (Share)</strong> في شريط متصفح سفاري أسفل الشاشة.</p>
-                <p>2. اسحب لأسفل واضغط على <strong>إضافة للشاشة الرئيسية (Add to Home Screen)</strong>.</p>
+                <p>1. اضغط على زر <strong>مشاركة</strong> في شريط متصفح سفاري أسفل الشاشة.</p>
+                <p>2. اسحب لأسفل واضغط على <strong>إضافة للشاشة الرئيسية</strong>.</p>
               </div>
               <button
                 onClick={() => setShowIOSGuide(false)}

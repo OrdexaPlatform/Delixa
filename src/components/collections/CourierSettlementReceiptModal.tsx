@@ -269,7 +269,7 @@ ${settlement.notes ? `ملاحظات: ${settlement.notes}\n` : ''}
                         <th className="p-2 text-start">رقم الشحنة</th>
                         <th className="p-2 text-start">العميل</th>
                         <th className="p-2 text-start">تاريخ التسليم</th>
-                        <th className="p-2 text-end">مبلغ التحصيل (COD)</th>
+                        <th className="p-2 text-end">مبلغ التحصيل</th>
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-slate-100">

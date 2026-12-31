@@ -432,7 +432,7 @@ export const SuperAdminSubscriptionsPage: React.FC<SuperAdminSubscriptionsPagePr
                   />
                 </div>
                 <div>
-                  <label className="block text-slate-500 font-bold mb-1">كود الباقة (Code)</label>
+                  <label className="block text-slate-500 font-bold mb-1">كود الباقة</label>
                   <input
                     type="text"
                     value={planForm.code}

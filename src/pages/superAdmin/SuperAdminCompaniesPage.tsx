@@ -188,7 +188,7 @@ export const SuperAdminCompaniesPage: React.FC<SuperAdminCompaniesPageProps> = (
         <div>
           <div className="flex items-center gap-2">
             <Building2 className="w-5 h-5 text-blue-600" />
-            <h1 className="text-xl font-black text-slate-900">إدارة شركات الشحن (SaaS Multi-Tenants)</h1>
+            <h1 className="text-xl font-black text-slate-900">إدارة شركات الشحن</h1>
           </div>
           <p className="text-xs text-slate-500 mt-1">
             عرض وتفعيل وإيقاف وتمديد اشتراكات جميع شركات الشحن المشتركة في منصة DELIXA

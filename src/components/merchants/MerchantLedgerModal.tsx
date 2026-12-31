@@ -244,7 +244,7 @@ export const MerchantLedgerModal: React.FC<MerchantLedgerModalProps> = ({
               <div className="flex items-center justify-between text-xs font-bold text-emerald-800 mb-1">
                 <span className="flex items-center gap-1.5">
                   <ArrowDownLeft className="w-4 h-4 text-emerald-600" />
-                  تحصيلات الشحنات (COD)
+                  تحصيلات الشحنات
                 </span>
               </div>
               <div className="text-xl font-black font-mono text-emerald-700 mt-1">
@@ -296,7 +296,7 @@ export const MerchantLedgerModal: React.FC<MerchantLedgerModalProps> = ({
               <div className="flex items-center justify-between text-xs font-bold text-slate-300 mb-1">
                 <span className="flex items-center gap-1.5">
                   <CreditCard className="w-4 h-4 text-blue-400" />
-                  الرصيد المستحق (Net Due)
+                  الرصيد المستحق
                 </span>
                 <span className={`text-[10px] px-2 py-0.5 rounded-xl font-bold ${
                   summary.net_balance >= 0 ? 'bg-emerald-500/20 text-emerald-300' : 'bg-rose-500/20 text-rose-300'
@@ -641,7 +641,7 @@ export const MerchantLedgerModal: React.FC<MerchantLedgerModalProps> = ({
                           {s.payment_method === 'cash' && 'نقداً (كاش)'}
                           {s.payment_method === 'bank_transfer' && 'تحويل بنكي'}
                           {s.payment_method === 'vodafone_cash' && 'فودافون كاش'}
-                          {s.payment_method === 'instapay' && 'إنستاباي (InstaPay)'}
+                          {s.payment_method === 'instapay' && 'إنستاباي'}
                           {s.payment_method === 'cheque' && 'شيك بنكي'}
                         </td>
                         <td className="py-2.5 px-3 font-mono text-[11px] text-slate-600">
@@ -868,8 +868,8 @@ export const MerchantLedgerModal: React.FC<MerchantLedgerModalProps> = ({
               onChange={e => setSettlementType(e.target.value as any)}
               className="w-full p-2.5 bg-slate-50 border border-slate-300 rounded-xl font-bold text-slate-900"
             >
-              <option value="payout_to_merchant">صرف مستحقات للتاجر (Payout To Merchant)</option>
-              <option value="collection_from_merchant">تحصيل مديونية من التاجر (Collection From Merchant)</option>
+              <option value="payout_to_merchant">صرف مستحقات للتاجر</option>
+              <option value="collection_from_merchant">تحصيل مديونية من التاجر</option>
             </select>
           </div>
 
@@ -895,7 +895,7 @@ export const MerchantLedgerModal: React.FC<MerchantLedgerModalProps> = ({
               className="w-full p-2.5 bg-slate-50 border border-slate-300 rounded-xl font-bold text-slate-900"
             >
               <option value="cash">نقداً (كاش / خزينة)</option>
-              <option value="instapay">إنستاباي (InstaPay)</option>
+              <option value="instapay">إنستاباي</option>
               <option value="vodafone_cash">فودافون كاش / محفظة إلكترونية</option>
               <option value="bank_transfer">تحويل بنكي</option>
               <option value="cheque">شيك بنكي</option>

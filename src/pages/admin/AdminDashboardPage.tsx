@@ -436,7 +436,7 @@ export const AdminDashboardPage: React.FC<AdminDashboardPageProps> = ({ navigate
                     <th className="pb-3 text-center">المسلمة</th>
                     <th className="pb-3 text-center">المتعثرة</th>
                     <th className="pb-3 text-center">نسبة النجاح</th>
-                    <th className="pb-3 text-end">التحصيل (COD)</th>
+                    <th className="pb-3 text-end">التحصيل</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100">

@@ -4,6 +4,7 @@ import { Order, Merchant, Courier } from '../../types';
 import { useLanguage } from '../../contexts/LanguageContext';
 import { Printer, Package, User, MapPin, Truck, Calendar, X } from 'lucide-react';
 import { DelixaLogo } from '../common/DelixaLogo';
+import { governorateLabelAr } from '../../lib/labels.mjs';
 
 interface OrderPrintModalProps {
   isOpen: boolean;
@@ -40,7 +41,7 @@ export const OrderPrintModal: React.FC<OrderPrintModalProps> = ({
         <div className="sticky top-0 z-10 flex items-center justify-between p-4 bg-slate-50 border-b border-slate-200 print:hidden">
           <h2 className="text-sm font-bold text-slate-900 flex items-center gap-2">
             <Printer className="w-4 h-4 text-blue-600" />
-            <span>طباعة بوليصة الشحن (AWB)</span>
+            <span>طباعة بوليصة الشحن</span>
           </h2>
           <div className="flex items-center gap-2">
             <button
@@ -126,7 +127,7 @@ export const OrderPrintModal: React.FC<OrderPrintModalProps> = ({
                 </div>
                 <div className="text-sm flex items-start gap-1">
                   <MapPin className="w-4 h-4 text-slate-400 shrink-0 mt-0.5" />
-                  <span className="font-bold text-slate-900 leading-tight">{order.governorate} - {order.city_area}<br/>{order.customer_address}</span>
+                  <span className="font-bold text-slate-900 leading-tight">{governorateLabelAr(order.governorate)} - {order.city_area}<br/>{order.customer_address}</span>
                 </div>
                 {order.customer_landmark && (
                   <div className="text-xs text-slate-600 bg-slate-50 p-2 rounded border border-slate-100">
@@ -141,7 +142,7 @@ export const OrderPrintModal: React.FC<OrderPrintModalProps> = ({
           {/* Financials & Courier */}
           <div className="grid grid-cols-2 gap-8 mb-8">
             <div className="p-4 border-2 border-slate-900 rounded-xl bg-slate-50/50">
-              <div className="text-sm text-slate-500 font-bold mb-1">المبلغ المطلوب تحصيله (COD)</div>
+              <div className="text-sm text-slate-500 font-bold mb-1">المبلغ المطلوب تحصيله</div>
               <div className="text-3xl font-black text-slate-900">{Number(order.cod_amount).toLocaleString()} ج.م</div>
               <div className="text-xs text-slate-600 mt-2 font-medium">الرسوم تشمل الشحن والمنتجات</div>
             </div>

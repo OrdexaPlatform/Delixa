@@ -603,7 +603,7 @@ export const CouriersPage: React.FC = () => {
                   <div className="bg-slate-50 p-3 rounded-xl border border-slate-200">
                     <h5 className="font-bold text-slate-800 text-[11px] mb-2 flex items-center gap-1.5">
                       <Truck className="w-3.5 h-3.5 text-blue-600" />
-                      <span>أداء اليوم (Today's Performance):</span>
+                      <span>أداء اليوم:</span>
                     </h5>
                     <div className="grid grid-cols-4 gap-2 text-center">
                       <div className="p-2 bg-blue-50/80 border border-blue-100 rounded-xl">
@@ -629,7 +629,7 @@ export const CouriersPage: React.FC = () => {
                   <div className="bg-slate-50 p-3 rounded-xl border border-slate-200">
                     <h5 className="font-bold text-slate-800 text-[11px] mb-2 flex items-center gap-1.5">
                       <ShieldCheck className="w-3.5 h-3.5 text-emerald-600" />
-                      <span>الأداء الإجمالي (Overall Performance):</span>
+                      <span>الأداء الإجمالي:</span>
                     </h5>
                     <div className="grid grid-cols-4 gap-2 text-center">
                       <div className="p-2 bg-white border border-slate-200 rounded-xl">
@@ -1008,7 +1008,7 @@ export const CouriersPage: React.FC = () => {
                 <span className="text-white font-bold font-sans">{currentCourier.full_name}</span>
               </div>
               <div className="flex justify-between">
-                <span className="text-slate-400">كود الموظف (ID):</span>
+                <span className="text-slate-400">كود الموظف:</span>
                 <span className="text-emerald-400 font-bold">{currentCourier.employee_id}</span>
               </div>
               <div className="flex justify-between items-center">

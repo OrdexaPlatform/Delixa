@@ -444,7 +444,7 @@ export const CreateReturnModal: React.FC<CreateReturnModalProps> = ({
                 <div className="flex items-center justify-between mb-1">
                   <span className="text-xs font-bold text-slate-900 flex items-center gap-1.5">
                     <User className="w-3.5 h-3.5 text-blue-600" />
-                    العميل (Customer)
+                    العميل
                   </span>
                   {returnCostPayer === 'customer' && <CheckCircle2 className="w-4 h-4 text-blue-600" />}
                 </div>
@@ -465,7 +465,7 @@ export const CreateReturnModal: React.FC<CreateReturnModalProps> = ({
                 <div className="flex items-center justify-between mb-1">
                   <span className="text-xs font-bold text-slate-900 flex items-center gap-1.5">
                     <Building2 className="w-3.5 h-3.5 text-indigo-600" />
-                    التاجر / المتجر (Merchant)
+                    التاجر / المتجر
                   </span>
                   {returnCostPayer === 'merchant' && <CheckCircle2 className="w-4 h-4 text-indigo-600" />}
                 </div>
@@ -486,7 +486,7 @@ export const CreateReturnModal: React.FC<CreateReturnModalProps> = ({
                 <div className="flex items-center justify-between mb-1">
                   <span className="text-xs font-bold text-slate-900 flex items-center gap-1.5">
                     <ShieldCheck className="w-3.5 h-3.5 text-emerald-600" />
-                    بدون تكلفة (No Cost)
+                    بدون تكلفة
                   </span>
                   {returnCostPayer === 'none' && <CheckCircle2 className="w-4 h-4 text-emerald-600" />}
                 </div>
@@ -501,7 +501,7 @@ export const CreateReturnModal: React.FC<CreateReturnModalProps> = ({
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
               <label className="block text-xs font-bold text-slate-700 mb-1">
-                المبلغ القابل للاسترداد (Refundable Amount)
+                المبلغ القابل للاسترداد
               </label>
               <input
                 type="number"
@@ -520,7 +520,7 @@ export const CreateReturnModal: React.FC<CreateReturnModalProps> = ({
             {returnCostPayer !== 'none' ? (
               <div>
                 <label className="block text-xs font-bold text-slate-700 mb-1">
-                  تكلفة الإرجاع (Return Cost)
+                  تكلفة الإرجاع
                 </label>
                 <input
                   type="number"

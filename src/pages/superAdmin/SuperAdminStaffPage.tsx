@@ -153,13 +153,13 @@ export const SuperAdminStaffPage: React.FC<SuperAdminStaffPageProps> = ({ onNavi
       case 'super_admin':
         return <span className="px-2 py-0.5 rounded-xl text-[11px] font-bold bg-purple-500/10 text-purple-400 border border-purple-500/20">Super Admin</span>;
       case 'finance':
-        return <span className="px-2 py-0.5 rounded-xl text-[11px] font-bold bg-emerald-500/10 text-emerald-600 border border-emerald-500/20">مالية (Finance)</span>;
+        return <span className="px-2 py-0.5 rounded-xl text-[11px] font-bold bg-emerald-500/10 text-emerald-600 border border-emerald-500/20">مالية</span>;
       case 'support':
-        return <span className="px-2 py-0.5 rounded-xl text-[11px] font-bold bg-blue-500/10 text-blue-600 border border-blue-500/20">دعم فني (Support)</span>;
+        return <span className="px-2 py-0.5 rounded-xl text-[11px] font-bold bg-blue-500/10 text-blue-600 border border-blue-500/20">دعم فني</span>;
       case 'operations':
-        return <span className="px-2 py-0.5 rounded-xl text-[11px] font-bold bg-amber-500/10 text-amber-600 border border-amber-500/20">عمليات (Ops)</span>;
+        return <span className="px-2 py-0.5 rounded-xl text-[11px] font-bold bg-amber-500/10 text-amber-600 border border-amber-500/20">عمليات</span>;
       case 'viewer':
-        return <span className="px-2 py-0.5 rounded-xl text-[11px] font-bold bg-slate-500/10 text-slate-500 border border-slate-500/20">مشاهد فقط (Viewer)</span>;
+        return <span className="px-2 py-0.5 rounded-xl text-[11px] font-bold bg-slate-500/10 text-slate-500 border border-slate-500/20">مشاهد فقط</span>;
       default:
         return <span className="px-2 py-0.5 rounded text-[11px] font-bold bg-slate-100 text-slate-700">{role}</span>;
     }
@@ -172,7 +172,7 @@ export const SuperAdminStaffPage: React.FC<SuperAdminStaffPageProps> = ({ onNavi
         <div>
           <div className="flex items-center gap-2">
             <Users2 className="w-5 h-5 text-purple-400" />
-            <h1 className="text-xl font-black text-slate-900">فريق إدارة المنصة والصلاحيات (Staff & RBAC)</h1>
+            <h1 className="text-xl font-black text-slate-900">فريق إدارة المنصة والصلاحيات</h1>
           </div>
           <p className="text-xs text-slate-500 mt-1">
             إضافة وتعديل حسابات المدراء الفرعيين، موظفي الدعم الفني، والإدارة المالية لمنصة DELIXA
@@ -318,7 +318,7 @@ export const SuperAdminStaffPage: React.FC<SuperAdminStaffPageProps> = ({ onNavi
               </div>
 
               <div>
-                <label className="block text-slate-500 font-bold mb-1">اسم المستخدم (Username)</label>
+                <label className="block text-slate-500 font-bold mb-1">اسم المستخدم</label>
                 <input
                   type="text"
                   value={form.username}

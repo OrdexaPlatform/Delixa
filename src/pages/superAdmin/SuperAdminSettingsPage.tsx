@@ -106,7 +106,7 @@ export const SuperAdminSettingsPage: React.FC<SuperAdminSettingsPageProps> = ({ 
         <div>
           <div className="flex items-center gap-2">
             <Settings className="w-5 h-5 text-blue-600" />
-            <h1 className="text-xl font-black text-slate-900">إعدادات المنصة المركزية (Platform Settings)</h1>
+            <h1 className="text-xl font-black text-slate-900">إعدادات المنصة المركزية</h1>
           </div>
           <p className="text-xs text-slate-500 mt-1">
             التحكم في وضع الصيانة، تسجيل الشركات الجديدة، بوابات الدفع، والبيانات العامة لمنصة DELIXA
@@ -146,7 +146,7 @@ export const SuperAdminSettingsPage: React.FC<SuperAdminSettingsPageProps> = ({ 
             <div>
               <h2 className="text-sm font-bold text-slate-900 flex items-center gap-2">
                 <AlertTriangle className="w-4 h-4 text-amber-600" />
-                <span>وضع الصيانة للمنصة (Maintenance Mode)</span>
+                <span>وضع الصيانة للمنصة</span>
               </h2>
               <p className="text-xs text-slate-500 mt-0.5">
                 تفعيل وضع الصيانة سيمنع جميع مستخدمي الشركات والمناديب من الدخول، مع استمرار وصول Super Admin فقط.
@@ -186,7 +186,7 @@ export const SuperAdminSettingsPage: React.FC<SuperAdminSettingsPageProps> = ({ 
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs">
             <div>
-              <label className="block text-slate-500 font-bold mb-1.5">اسم المنصة (Platform Name)</label>
+              <label className="block text-slate-500 font-bold mb-1.5">اسم المنصة</label>
               <input
                 type="text"
                 value={settings.platform_name}
@@ -196,7 +196,7 @@ export const SuperAdminSettingsPage: React.FC<SuperAdminSettingsPageProps> = ({ 
             </div>
 
             <div>
-              <label className="block text-slate-500 font-bold mb-1.5">أيام الفترة التجريبية الافتراضية (Trial Days)</label>
+              <label className="block text-slate-500 font-bold mb-1.5">أيام الفترة التجريبية الافتراضية</label>
               <input
                 type="number"
                 value={settings.default_trial_days}
@@ -231,12 +231,12 @@ export const SuperAdminSettingsPage: React.FC<SuperAdminSettingsPageProps> = ({ 
         <div className="bg-white border border-slate-200 rounded-2xl p-6 shadow-xl space-y-4">
           <h2 className="text-sm font-bold text-slate-900 flex items-center gap-2">
             <CreditCard className="w-4 h-4 text-emerald-600" />
-            <span>بيانات استقبال المدفوعات اليدوية (InstaPay & Vodafone Cash)</span>
+            <span>بيانات استقبال المدفوعات اليدوية</span>
           </h2>
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs">
             <div>
-              <label className="block text-slate-500 font-bold mb-1.5">عنوان / معرف إنستاباي (InstaPay Address)</label>
+              <label className="block text-slate-500 font-bold mb-1.5">عنوان / معرف إنستاباي</label>
               <input
                 type="text"
                 value={settings.instapay_address}
@@ -247,7 +247,7 @@ export const SuperAdminSettingsPage: React.FC<SuperAdminSettingsPageProps> = ({ 
             </div>
 
             <div>
-              <label className="block text-slate-500 font-bold mb-1.5">رقم محفظة فودافون كاش (Vodafone Cash)</label>
+              <label className="block text-slate-500 font-bold mb-1.5">رقم محفظة فودافون كاش</label>
               <input
                 type="text"
                 value={settings.vodafone_cash_number}

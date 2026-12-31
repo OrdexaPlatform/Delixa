@@ -153,7 +153,7 @@ export const NotificationCenter: React.FC<NotificationCenterProps> = ({ navigate
         onClick={() => setIsOpen(!isOpen)}
         className="relative p-2 text-slate-600 hover:text-slate-900 hover:bg-slate-100 rounded-xl transition-all border border-slate-200"
         title={isRTL ? 'مركز الإشعارات التفاعلي' : 'Notifications Center'}
-        aria-label="Open notifications"
+        aria-label="فتح الإشعارات"
       >
         <Bell className="w-4 h-4" />
         {unreadCount > 0 && (

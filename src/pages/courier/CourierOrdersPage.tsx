@@ -494,7 +494,7 @@ export const CourierOrdersPage: React.FC<CourierOrdersPageProps> = ({ navigate }
                   </div>
 
                   <div className="text-end shrink-0">
-                    <div className="text-[11px] font-bold text-slate-500 font-medium">مبلغ التحصيل (COD)</div>
+                    <div className="text-[11px] font-bold text-slate-500 font-medium">مبلغ التحصيل</div>
                     <div className="text-lg font-black font-mono text-slate-900 mt-0.5">
                       {order.cod_amount.toLocaleString()} <span className="text-xs font-bold text-slate-500 font-medium">ج.م</span>
                     </div>

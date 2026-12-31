@@ -25,6 +25,7 @@ import { Modal } from '../../components/common/Modal';
 import { CourierDateSelector } from '../../components/courier/CourierDateSelector';
 import { getTodayDateString, formatArabicFullDate } from '../../utils/dateUtils';
 import { 
+import { governorateLabelAr } from '../../lib/labels.mjs';
   Truck, 
   BadgeCheck, 
   MapPin, 
@@ -872,7 +873,7 @@ export const CourierDashboardPage: React.FC<CourierDashboardPageProps> = ({ navi
 
                     {/* COD Amount Badge */}
                     <div className="text-end shrink-0">
-                      <div className="text-[11px] font-bold text-slate-500 font-medium">مبلغ التحصيل (COD)</div>
+                      <div className="text-[11px] font-bold text-slate-500 font-medium">مبلغ التحصيل</div>
                       <div className="text-lg font-black font-mono text-slate-900 mt-0.5">
                         {order.cod_amount.toLocaleString()} <span className="text-xs font-bold text-slate-500 font-medium">ج.م</span>
                       </div>
@@ -887,7 +888,7 @@ export const CourierDashboardPage: React.FC<CourierDashboardPageProps> = ({ navi
                       <MapPin className="w-4 h-4 text-blue-600 shrink-0 mt-0.5" />
                       <div className="min-w-0">
                         <div className="font-bold text-slate-900 truncate">
-                          {order.governorate ? `${order.governorate} - ` : ''}{order.city_area || 'المنطقة'}
+                          {order.governorate ? `${governorateLabelAr(order.governorate)} - ` : ''}{order.city_area || 'المنطقة'}
                         </div>
                         <div className="text-slate-600 mt-0.5 line-clamp-2">
                           {order.customer_address}

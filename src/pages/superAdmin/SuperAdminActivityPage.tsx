@@ -62,7 +62,7 @@ export const SuperAdminActivityPage: React.FC<SuperAdminActivityPageProps> = ({ 
         <div>
           <div className="flex items-center gap-2">
             <FileText className="w-5 h-5 text-blue-600" />
-            <h1 className="text-xl font-black text-slate-900">سجل العمليات والتدقيق (Platform Audit Log)</h1>
+            <h1 className="text-xl font-black text-slate-900">سجل العمليات والتدقيق</h1>
           </div>
           <p className="text-xs text-slate-500 mt-1">
             توثيق كامل لكافة التغييرات، تسجيلات الدخول، وإجراءات المشرفين على منصة DELIXA
@@ -123,7 +123,7 @@ export const SuperAdminActivityPage: React.FC<SuperAdminActivityPageProps> = ({ 
               <thead className="bg-slate-50 text-slate-500 font-bold border-b border-slate-200">
                 <tr>
                   <th className="py-3.5 px-4">الإجراء</th>
-                  <th className="py-3.5 px-4">المنفذ (Actor)</th>
+                  <th className="py-3.5 px-4">المنفذ</th>
                   <th className="py-3.5 px-4">نوع الهدف</th>
                   <th className="py-3.5 px-4">التفاصيل</th>
                   <th className="py-3.5 px-4">التاريخ والوقت</th>

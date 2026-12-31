@@ -195,8 +195,8 @@ export const AnimatedLogisticsScene = () => {
                   <div className="w-12 h-12 bg-blue-500/20 rounded-full flex items-center justify-center">
                     <Smartphone className="w-6 h-6 text-blue-400" />
                   </div>
-                  <h3 className="text-white text-sm font-bold">Your delivery is here</h3>
-                  <p className="text-slate-400 text-[10px]">Please confirm receipt of your package</p>
+                  <h3 className="text-white text-sm font-bold">شحنتك وصلت</h3>
+                  <p className="text-slate-400 text-[10px]">برجاء تأكيد استلام الشحنة</p>
                   
                   <motion.button
                     initial={{ scale: 1 }}

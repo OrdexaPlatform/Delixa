@@ -119,7 +119,7 @@ export const Header: React.FC<HeaderProps> = ({ onToggleMobileMenu, currentPath,
                 title="التبديل بين الحسابات التجريبية"
               >
                 <ArrowRightLeft className="w-3.5 h-3.5 text-indigo-600" />
-                <span className="hidden sm:inline">الحسابات التجريبية (Demo)</span>
+                <span className="hidden sm:inline">الحسابات التجريبية</span>
               </button>
 
               {showDemoSwitcher && (
@@ -195,7 +195,7 @@ export const Header: React.FC<HeaderProps> = ({ onToggleMobileMenu, currentPath,
                     className="w-full text-start px-3 py-2 text-blue-700 bg-blue-50/50 hover:bg-blue-100/70 flex flex-col transition-colors border-t border-slate-200 cursor-pointer"
                   >
                     <span className="font-bold flex items-center gap-1">
-                      <span>+ تسجيل شركة شحن حقيقية (Supabase)</span>
+                      <span>+ تسجيل شركة شحن حقيقية</span>
                     </span>
                     <span className="text-[11px] text-blue-600">إنشاء حساب شركة شحن حقيقي مع عزل RLS كامل</span>
                   </button>
@@ -208,7 +208,7 @@ export const Header: React.FC<HeaderProps> = ({ onToggleMobileMenu, currentPath,
               id="language-toggle-btn"
               onClick={toggleLanguage}
               className="flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-semibold text-slate-700 hover:text-slate-900 bg-slate-100 hover:bg-slate-200/80 rounded-xl transition-colors border border-slate-200 cursor-pointer"
-              aria-label="Toggle language"
+              aria-label="تغيير اللغة"
             >
               <Globe className="w-3.5 h-3.5 text-slate-500 font-medium" />
               <span>{language === 'ar' ? 'English' : 'العربية'}</span>

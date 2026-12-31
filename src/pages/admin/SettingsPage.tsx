@@ -8,6 +8,7 @@ import { db, DEFAULT_DELIVERY_SLOTS, DEFAULT_SHIPPING_PRICING, EGYPT_GOVERNORATE
 import { DeliverySlot, ShippingPricingSettings, PricingModel } from '../../types';
 import { getErrorMessage } from '../../utils/errorHandler';
 import { 
+import { governorateLabelAr } from '../../lib/labels.mjs';
   Settings, 
   Building2, 
   Database, 
@@ -517,10 +518,10 @@ CREATE POLICY "Strict Tenant Isolation for Returns"
   };
 
   const navTabs: { id: SettingsTab; label: string; icon: React.ElementType }[] = [
-    { id: 'company', label: 'بيانات الشركة (Company)', icon: Building2 },
-    { id: 'pricing', label: 'تسعير الشحن (Pricing)', icon: Coins },
-    { id: 'slots', label: 'نوافذ ومواعيد التوصيل (Slots)', icon: Clock },
-    { id: 'profile', label: 'الحساب والأمان (Security)', icon: User },
+    { id: 'company', label: 'بيانات الشركة', icon: Building2 },
+    { id: 'pricing', label: 'تسعير الشحن', icon: Coins },
+    { id: 'slots', label: 'نوافذ ومواعيد التوصيل', icon: Clock },
+    { id: 'profile', label: 'الحساب والأمان', icon: User },
     { id: 'database', label: 'قاعدة البيانات و RLS', icon: Database },
   ];
 
@@ -809,7 +810,7 @@ CREATE POLICY "Strict Tenant Isolation for Returns"
             <div>
               <h2 className="text-base font-bold text-slate-900 flex items-center gap-2">
                 <Coins className="w-5 h-5 text-emerald-600" />
-                <span>نظام تسعير مصاريف الشحن (Shipping Pricing System)</span>
+                <span>نظام تسعير مصاريف الشحن</span>
               </h2>
               <p className="text-xs text-slate-500 font-medium mt-1">
                 تحديد طريقة احتساب تكلفة الشحن (سعر موحد أو مخصص لكل محافظة)، وتطبيقها تلقائياً عند إنشاء الشحنات وتأثيرها على مستحقات المتاجر.
@@ -856,7 +857,7 @@ CREATE POLICY "Strict Tenant Isolation for Returns"
                       }`}>
                         {shippingPricing.pricing_model === 'unified' && <div className="w-1.5 h-1.5 rounded-xl bg-white" />}
                       </div>
-                      <span className="font-bold text-xs text-slate-900">سعر موحد لكل المحافظات (Unified Rate)</span>
+                      <span className="font-bold text-xs text-slate-900">سعر موحد لكل المحافظات</span>
                     </div>
                     <span className="text-[10px] px-2 py-0.5 rounded-xl font-bold bg-emerald-100 text-emerald-800">بسيط & سريع</span>
                   </div>
@@ -881,7 +882,7 @@ CREATE POLICY "Strict Tenant Isolation for Returns"
                       }`}>
                         {shippingPricing.pricing_model === 'governorate' && <div className="w-1.5 h-1.5 rounded-xl bg-white" />}
                       </div>
-                      <span className="font-bold text-xs text-slate-900">سعر مخصص لكل محافظة (Per-Governorate)</span>
+                      <span className="font-bold text-xs text-slate-900">سعر مخصص لكل محافظة</span>
                     </div>
                     <span className="text-[10px] px-2 py-0.5 rounded-xl font-bold bg-blue-100 text-blue-800">دقيق & مرن</span>
                   </div>
@@ -957,7 +958,7 @@ CREATE POLICY "Strict Tenant Isolation for Returns"
                 {/* Rates Table / Grid */}
                 <div className="border border-slate-200 rounded-2xl overflow-hidden shadow-2xs">
                   <div className="bg-slate-100/80 px-4 py-2.5 border-b border-slate-200 flex items-center justify-between text-xs font-bold text-slate-700">
-                    <span>المحافظة (Governorate)</span>
+                    <span>المحافظة</span>
                     <span>سعر الشحن (ج.م)</span>
                   </div>
 
@@ -966,7 +967,7 @@ CREATE POLICY "Strict Tenant Isolation for Returns"
                       const rate = shippingPricing.governorate_rates?.[gov] ?? shippingPricing.default_shipping_fee ?? 50;
                       return (
                         <div key={gov} className="flex items-center justify-between px-3 py-2 hover:bg-slate-50 rounded-xl transition-colors">
-                          <span className="text-xs font-medium text-slate-800">{gov}</span>
+                          <span className="text-xs font-medium text-slate-800">{governorateLabelAr(gov)}</span>
                           <div className="flex items-center gap-1.5">
                             <input
                               type="number"
@@ -1011,7 +1012,7 @@ CREATE POLICY "Strict Tenant Isolation for Returns"
             <div>
               <h2 className="text-base font-bold text-slate-900 flex items-center gap-2">
                 <Clock className="w-5 h-5 text-indigo-600" />
-                <span>إعدادات وتخصيص نوافذ التوصيل (Delivery Time Slots)</span>
+                <span>إعدادات وتخصيص نوافذ التوصيل</span>
               </h2>
               <p className="text-xs text-slate-500 font-medium mt-1">
                 الفترات الزمنية المتاحة للتوصيل والتي يختار منها العميل أو مسؤول الشحن عند إنشاء الشحنة
@@ -1240,7 +1241,7 @@ CREATE POLICY "Strict Tenant Isolation for Returns"
             <div>
               <h2 className="text-base font-bold text-slate-900 flex items-center gap-2">
                 <Database className="w-5 h-5 text-indigo-600" />
-                <span>مخطط قاعدة بيانات PostgreSQL وسياسات العزل (RLS Architecture)</span>
+                <span>مخطط قاعدة بيانات PostgreSQL وسياسات العزل</span>
               </h2>
               <p className="text-xs text-slate-500 font-medium mt-1">
                 كود SQL الكامل متوافق مع Supabase لتنفيذ العزل التام بين شركات الشحن والمناديب
@@ -1261,7 +1262,7 @@ CREATE POLICY "Strict Tenant Isolation for Returns"
             <div className="p-4 rounded-xl bg-slate-50 border border-slate-200">
               <div className="font-bold text-slate-900 mb-1 flex items-center gap-1.5">
                 <ShieldCheck className="w-4 h-4 text-emerald-600" />
-                <span>عزل متعدد الشركات (Multi-Tenancy)</span>
+                <span>عزل متعدد الشركات</span>
               </div>
               <p className="text-[11px] text-slate-500 font-medium leading-relaxed">
                 كل جدول يحتوي على <code className="text-indigo-600 font-bold">company_id</code> إلزامي مع سياسة RLS لضمان عدم رؤية أي شركة لبيانات غيرها.

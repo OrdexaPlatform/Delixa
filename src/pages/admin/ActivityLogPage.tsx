@@ -174,7 +174,7 @@ export const ActivityLogPage: React.FC<ActivityLogPageProps> = ({ navigate }) =>
           <div className="flex items-center gap-2">
             <h1 className="text-xl sm:text-2xl font-black text-slate-900 flex items-center gap-2">
               <History className="w-6 h-6 text-indigo-600" />
-              <span>سجل النشاطات وتدقيق العمليات (Audit Trail)</span>
+              <span>سجل النشاطات وتدقيق العمليات</span>
             </h1>
             <span className="px-2.5 py-0.5 text-xs font-bold bg-indigo-50 text-indigo-700 border border-indigo-200 rounded-lg">
               Live Event Stream
@@ -232,23 +232,23 @@ export const ActivityLogPage: React.FC<ActivityLogPageProps> = ({ navigate }) =>
           
           {/* Actor filter */}
           <div>
-            <label className="block text-[11px] font-bold text-slate-600 mb-1">الطرف المنفذ (Actor)</label>
+            <label className="block text-[11px] font-bold text-slate-600 mb-1">الطرف المنفذ</label>
             <select
               id="filter-actor"
               value={actorFilter}
               onChange={e => setActorFilter(e.target.value as any)}
               className="w-full px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500 text-xs"
             >
-              <option value="all">الجميع (All Actors)</option>
-              <option value="admin">الإدارة (Admin)</option>
-              <option value="courier">مندوب التوصيل (Courier)</option>
-              <option value="customer">العميل (Customer)</option>
+              <option value="all">الجميع</option>
+              <option value="admin">الإدارة</option>
+              <option value="courier">مندوب التوصيل</option>
+              <option value="customer">العميل</option>
             </select>
           </div>
 
           {/* Event type filter */}
           <div>
-            <label className="block text-[11px] font-bold text-slate-600 mb-1">نوع الحدث (Event Type)</label>
+            <label className="block text-[11px] font-bold text-slate-600 mb-1">نوع الحدث</label>
             <select
               id="filter-event-type"
               value={eventTypeFilter}

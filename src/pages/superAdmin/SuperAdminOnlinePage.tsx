@@ -53,7 +53,7 @@ export const SuperAdminOnlinePage: React.FC<SuperAdminOnlinePageProps> = ({ onNa
         <div>
           <div className="flex items-center gap-2">
             <Radio className="w-5 h-5 text-emerald-600 animate-pulse" />
-            <h1 className="text-xl font-black text-slate-900">الشركات المتصلة والنشطة الآن (Live Presence)</h1>
+            <h1 className="text-xl font-black text-slate-900">الشركات المتصلة والنشطة الآن</h1>
           </div>
           <p className="text-xs text-slate-500 mt-1">
             مراقبة حية لحظية للشركات والمستخدمين الذين يتصفحون منصة DELIXA في هذه اللحظة

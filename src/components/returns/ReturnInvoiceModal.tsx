@@ -103,9 +103,9 @@ ${returnRecord.merchant_charge_amount ? `مديونية التاجر: ${returnRe
   };
 
   const getPayerLabel = (payer?: string) => {
-    if (payer === 'customer') return 'العميل (Customer)';
-    if (payer === 'merchant') return 'التاجر / المتجر (Merchant)';
-    return 'بدون تكلفة (No Cost)';
+    if (payer === 'customer') return 'العميل';
+    if (payer === 'merchant') return 'التاجر / المتجر';
+    return 'بدون تكلفة';
   };
 
   const getStatusBadge = (status: ReturnRecord['status']) => {
@@ -363,7 +363,7 @@ ${returnRecord.merchant_charge_amount ? `مديونية التاجر: ${returnRe
                   </tr>
                   <tr>
                     <td className="py-3 px-4 text-slate-800 font-medium">
-                      تكلفة نقل وإعادة الشحنة (Return Cost)
+                      تكلفة نقل وإعادة الشحنة
                     </td>
                     <td className="py-3 px-4 text-end font-mono font-bold text-slate-900">
                       {returnCostAmt.toLocaleString()} {t.currency}
@@ -372,7 +372,7 @@ ${returnRecord.merchant_charge_amount ? `مديونية التاجر: ${returnRe
                   <tr className="bg-emerald-50/50">
                     <td className="py-3 px-4 text-emerald-950 font-bold flex items-center gap-1.5">
                       <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" />
-                      صافي المبلغ المسترد للعميل (Customer Net Refund)
+                      صافي المبلغ المسترد للعميل
                     </td>
                     <td className="py-3 px-4 text-end font-mono font-black text-emerald-700 text-sm">
                       {customerNetRefund.toLocaleString()} {t.currency}
@@ -382,7 +382,7 @@ ${returnRecord.merchant_charge_amount ? `مديونية التاجر: ${returnRe
                     <tr className="bg-indigo-50/50">
                       <td className="py-3 px-4 text-indigo-950 font-bold flex items-center gap-1.5">
                         <Building2 className="w-3.5 h-3.5 text-indigo-600" />
-                        مديونية مقيدة على حساب التاجر (Merchant Debit)
+                        مديونية مقيدة على حساب التاجر
                       </td>
                       <td className="py-3 px-4 text-end font-mono font-black text-indigo-700 text-sm">
                         +{merchantChargeAmt.toLocaleString()} {t.currency}
@@ -408,7 +408,7 @@ ${returnRecord.merchant_charge_amount ? `مديونية التاجر: ${returnRe
           <div className="pt-6 border-t border-slate-200 grid grid-cols-2 gap-8 text-xs text-center">
             <div className="p-4 rounded-xl border border-dashed border-slate-300">
               <div className="font-bold text-slate-700 mb-10">
-                توقيع واستلام المتجر (Merchant Receiver)
+                توقيع واستلام المتجر
               </div>
               <div className="border-t border-slate-300 pt-2 text-[11px] text-slate-500 font-medium">
                 {merchant?.owner_name || 'الاسم والتوقيع والتاريخ'}
@@ -417,7 +417,7 @@ ${returnRecord.merchant_charge_amount ? `مديونية التاجر: ${returnRe
 
             <div className="p-4 rounded-xl border border-dashed border-slate-300">
               <div className="font-bold text-slate-700 mb-10">
-                توقيع مندوب الشحن (Courier Signature)
+                توقيع مندوب الشحن
               </div>
               <div className="border-t border-slate-300 pt-2 text-[11px] text-slate-500 font-medium">
                 {courier?.full_name || 'مندوب التوصيل'} — {courier?.employee_id || ''}

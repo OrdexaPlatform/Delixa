@@ -258,7 +258,7 @@ export const CollectionsPage: React.FC<CollectionsPageProps> = ({ navigate }) =>
                 {t.collectionsTitle || 'إدارة تحصيلات المناديب والتسويات النقدية'}
               </h1>
               <p className="text-xs text-slate-500 font-medium mt-0.5">
-                {t.collectionsSubtitle || 'متابعة وتدقيق مبالغ الدفع عند الاستلام (COD) المحصلة بواسطة المناديب وتسويتها'}
+                {t.collectionsSubtitle || 'متابعة وتدقيق مبالغ الدفع عند الاستلام المحصلة بواسطة المناديب وتسويتها'}
               </p>
             </div>
           </div>
@@ -480,7 +480,7 @@ export const CollectionsPage: React.FC<CollectionsPageProps> = ({ navigate }) =>
                 {t.noCouriersWithCollections || 'لا توجد بيانات مطابقة للبحث أو الفلتر'}
               </h3>
               <p className="text-xs text-slate-500 font-medium mt-1">
-                تأكد من وجود مناديب مسجلين أو شحنات مسلمة بمبالغ تحصيل (COD).
+                تأكد من وجود مناديب مسجلين أو شحنات مسلمة بمبالغ تحصيل.
               </p>
             </div>
           ) : (
@@ -1115,7 +1115,7 @@ export const CollectionsPage: React.FC<CollectionsPageProps> = ({ navigate }) =>
                           <th className="py-2.5 px-3 text-start">رقم الشحنة</th>
                           <th className="py-2.5 px-3 text-start">العميل</th>
                           <th className="py-2.5 px-3 text-start">تاريخ التسليم</th>
-                          <th className="py-2.5 px-3 text-end font-bold text-slate-900">مبلغ التحصيل (COD)</th>
+                          <th className="py-2.5 px-3 text-end font-bold text-slate-900">مبلغ التحصيل</th>
                         </tr>
                       </thead>
                       <tbody className="divide-y divide-slate-100">

@@ -23,6 +23,7 @@ import { useLanguage } from '../../../contexts/LanguageContext';
 import { db } from '../../../lib/db';
 import { ShipmentImportBatch, ShipmentImportRow, Courier } from '../../../types';
 import { exportErrorsToExcel, downloadExcelFile } from '../../../lib/excelEngine';
+import { governorateLabelAr } from '../../lib/labels.mjs';
 
 interface BatchDetailsModalProps {
   isOpen: boolean;
@@ -419,7 +420,7 @@ export const BatchDetailsModal: React.FC<BatchDetailsModalProps> = ({
                     <th className="p-2.5 border-b border-slate-200">الهاتف</th>
                     <th className="p-2.5 border-b border-slate-200">المحافظة والمنطقة</th>
                     <th className="p-2.5 border-b border-slate-200">العنوان</th>
-                    <th className="p-2.5 border-b border-slate-200">المبلغ (COD)</th>
+                    <th className="p-2.5 border-b border-slate-200">المبلغ</th>
                     <th className="p-2.5 border-b border-slate-200">المندوب المعين</th>
                     <th className="p-2.5 border-b border-slate-200">ملاحظات / أخطاء</th>
                     {batch?.status === 'under_review' && (
@@ -528,7 +529,7 @@ export const BatchDetailsModal: React.FC<BatchDetailsModalProps> = ({
                                 />
                               </div>
                             ) : (
-                              <span>{row.governorate} - {row.city_area}</span>
+                              <span>{governorateLabelAr(row.governorate)} - {row.city_area}</span>
                             )}
                           </td>
 

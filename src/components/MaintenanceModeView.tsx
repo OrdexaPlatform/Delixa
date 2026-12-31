@@ -50,7 +50,7 @@ export const MaintenanceModeView: React.FC<MaintenanceModeViewProps> = ({
               className="text-[11px] text-slate-500 font-medium hover:text-slate-300 flex items-center justify-center gap-1.5 mx-auto transition"
             >
               <Shield className="w-3 h-3" />
-              <span>دخول إدارة المنصة (Super Admin)</span>
+              <span>دخول إدارة المنصة</span>
             </button>
           </div>
         )}

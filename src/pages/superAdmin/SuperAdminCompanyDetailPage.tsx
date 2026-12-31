@@ -743,7 +743,7 @@ export const SuperAdminCompanyDetailPage: React.FC<SuperAdminCompanyDetailPagePr
                     onChange={(e) => setPaymentForm({ ...paymentForm, paymentMethod: e.target.value })}
                     className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-slate-900 font-medium focus:outline-none focus:border-blue-500"
                   >
-                    <option value="instapay">إنستاباي (InstaPay)</option>
+                    <option value="instapay">إنستاباي</option>
                     <option value="bank_transfer">تحويل بنكي رسمي</option>
                     <option value="vodafone_cash">فودافون كاش / محفظة إلكترونية</option>
                     <option value="cash">سداد نقدي / كاش</option>

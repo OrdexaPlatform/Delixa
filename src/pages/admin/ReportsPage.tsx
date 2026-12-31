@@ -366,17 +366,17 @@ export const ReportsPage: React.FC = () => {
 
     if (activeTab === 'orders') {
       csvRows.push([
-        'رقم الشحنة (Order Number)',
-        'العميل (Customer)',
-        'الهاتف (Phone)',
-        'العنوان (Address)',
-        'المتجر (Merchant)',
-        'المندوب (Courier)',
-        'مبلغ التحصيل (COD)',
-        'حالة الشحنة (Status)',
-        'تأكيد العميل (Customer Response)',
-        'تاريخ التوصيل (Delivery Date)',
-        'نافذة التوصيل (Window)',
+        'رقم الشحنة',
+        'العميل',
+        'الهاتف',
+        'العنوان',
+        'المتجر',
+        'المندوب',
+        'مبلغ التحصيل',
+        'حالة الشحنة',
+        'تأكيد العميل',
+        'تاريخ التوصيل',
+        'نافذة التوصيل',
       ]);
 
       filteredOrders.forEach(o => {
@@ -880,7 +880,7 @@ export const ReportsPage: React.FC = () => {
                     <th className="p-3 text-start">تاريخ التوصيل</th>
                     <th className="p-3 text-center">حالة الشحنة</th>
                     <th className="p-3 text-center">تأكيد العميل</th>
-                    <th className="p-3 text-end">المبلغ (COD)</th>
+                    <th className="p-3 text-end">المبلغ</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100">

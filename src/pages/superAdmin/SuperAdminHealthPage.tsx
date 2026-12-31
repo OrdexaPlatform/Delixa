@@ -65,7 +65,7 @@ export const SuperAdminHealthPage: React.FC<SuperAdminHealthPageProps> = ({ onNa
         <div>
           <div className="flex items-center gap-2">
             <Activity className="w-5 h-5 text-emerald-600" />
-            <h1 className="text-xl font-black text-slate-900">صحة النظام والخدمات السحابية (System Health)</h1>
+            <h1 className="text-xl font-black text-slate-900">صحة النظام والخدمات السحابية</h1>
           </div>
           <p className="text-xs text-slate-500 mt-1">
             مراقبة حية لأداء قاعدة بيانات Supabase، خادم Express، بوابات الدفع، وإشعارات المنصة
@@ -99,7 +99,7 @@ export const SuperAdminHealthPage: React.FC<SuperAdminHealthPageProps> = ({ onNa
                   <Database className="w-5 h-5" />
                 </div>
                 <div>
-                  <h3 className="text-sm font-bold text-slate-900">قاعدة البيانات (Supabase)</h3>
+                  <h3 className="text-sm font-bold text-slate-900">قاعدة البيانات</h3>
                   <span className="text-[10px] text-slate-500 font-mono">PostgreSQL Database</span>
                 </div>
               </div>
@@ -112,7 +112,7 @@ export const SuperAdminHealthPage: React.FC<SuperAdminHealthPageProps> = ({ onNa
                 <span className="font-bold text-emerald-600">{health?.database?.status === 'connected' ? 'متصل بنجاح' : 'غير متصل'}</span>
               </div>
               <div className="flex justify-between">
-                <span className="text-slate-500">زمن الاستجابة (Latency):</span>
+                <span className="text-slate-500">زمن الاستجابة:</span>
                 <span className="font-bold text-slate-900 font-mono">{health?.database?.latency_ms || 0} ms</span>
               </div>
             </div>
@@ -126,7 +126,7 @@ export const SuperAdminHealthPage: React.FC<SuperAdminHealthPageProps> = ({ onNa
                   <Server className="w-5 h-5" />
                 </div>
                 <div>
-                  <h3 className="text-sm font-bold text-slate-900">خادم التطبيق (Node.js)</h3>
+                  <h3 className="text-sm font-bold text-slate-900">خادم التطبيق</h3>
                   <span className="text-[10px] text-slate-500 font-mono">Express Backend</span>
                 </div>
               </div>
@@ -135,11 +135,11 @@ export const SuperAdminHealthPage: React.FC<SuperAdminHealthPageProps> = ({ onNa
 
             <div className="pt-3 border-t border-slate-200 space-y-2 text-xs text-slate-700">
               <div className="flex justify-between">
-                <span className="text-slate-500">مدة التشغيل (Uptime):</span>
+                <span className="text-slate-500">مدة التشغيل:</span>
                 <span className="font-bold text-slate-900">{Math.floor((health?.server?.uptime || 0) / 60)} دقيقة</span>
               </div>
               <div className="flex justify-between">
-                <span className="text-slate-500">الذاكرة المستخدمة (RAM):</span>
+                <span className="text-slate-500">الذاكرة المستخدمة:</span>
                 <span className="font-bold text-slate-900 font-mono">
                   {Math.round((health?.server?.memory?.heapUsed || 0) / 1024 / 1024)} MB
                 </span>
@@ -182,7 +182,7 @@ export const SuperAdminHealthPage: React.FC<SuperAdminHealthPageProps> = ({ onNa
                   <Mail className="w-5 h-5" />
                 </div>
                 <div>
-                  <h3 className="text-sm font-bold text-slate-900">خدمة البريد (Resend / SMTP)</h3>
+                  <h3 className="text-sm font-bold text-slate-900">خدمة البريد</h3>
                   <span className="text-[10px] text-slate-500 font-mono">Transactional Emails</span>
                 </div>
               </div>

@@ -95,7 +95,7 @@ export const ShipmentImportsPage: React.FC = () => {
               <FileSpreadsheet className="w-6 h-6" />
             </div>
             <span className="px-3 py-1 bg-indigo-500/20 border border-indigo-400/30 text-indigo-200 text-xs font-bold rounded-full">
-              نظام الاستيراد الذكي (Excel & Bulk)
+              نظام الاستيراد الذكي
             </span>
           </div>
           <h1 className="text-2xl md:text-3xl font-extrabold tracking-tight">

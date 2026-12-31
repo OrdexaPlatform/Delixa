@@ -46,7 +46,7 @@ export const CourierRouteGuard: React.FC<CourierRouteGuardProps> = ({ children, 
           <div className="w-16 h-16 bg-red-50 text-red-600 rounded-xl flex items-center justify-center mx-auto mb-4">
             <ShieldAlert className="w-8 h-8" />
           </div>
-          <h1 className="text-xl font-black text-slate-900 mb-2">Not a courier</h1>
+          <h1 className="text-xl font-black text-slate-900 mb-2">حسابك مش حساب مندوب</h1>
           <p className="text-sm text-slate-500 mb-6">هذا الرابط مخصص لمناديب الشحن فقط. لا يمكنك الوصول إليه باستخدام حساب الإدارة.</p>
           <button
             onClick={() => navigate('/admin/dashboard')}

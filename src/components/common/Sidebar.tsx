@@ -53,7 +53,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
   const allAdminNavItems: NavItem[] = [
     { id: 'nav-dashboard', path: '/dashboard', label: t.navDashboard, icon: LayoutDashboard, permission: 'dashboard.view' },
     { id: 'nav-orders', path: '/orders', label: t.navOrders, icon: Package, permission: 'orders.view' },
-    { id: 'nav-import-shipments', path: '/shipment-imports', label: t.navImportShipments || 'استيراد الشحنات (Excel)', icon: FileSpreadsheet, permission: 'orders.create' },
+    { id: 'nav-import-shipments', path: '/shipment-imports', label: t.navImportShipments || 'استيراد الشحنات', icon: FileSpreadsheet, permission: 'orders.create' },
     { id: 'nav-collections', path: '/collections', label: t.navCollections || 'تحصيلات المناديب', icon: Banknote, permission: 'courier_settlements.view' },
     { id: 'nav-merchants', path: '/merchants', label: t.navMerchants, icon: Store, permission: ['merchants.view', 'merchant_settlements.view'] },
     { id: 'nav-couriers', path: '/couriers', label: t.navCouriers, icon: Users, permission: 'couriers.view' },

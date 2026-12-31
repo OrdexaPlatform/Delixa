@@ -23,6 +23,7 @@ import { useLanguage } from '../../../contexts/LanguageContext';
 import { db } from '../../../lib/db';
 import { Merchant, ShipmentImportRow } from '../../../types';
 import { 
+import { governorateLabelAr } from '../../lib/labels.mjs';
   parseSpreadsheetBuffer, 
   processAndValidateRows, 
   generateExcelTemplate,
@@ -699,7 +700,7 @@ export const ExcelImportWizard: React.FC<ExcelImportWizardProps> = ({
                         <th className="p-2.5 border-b border-slate-200">الهاتف</th>
                         <th className="p-2.5 border-b border-slate-200">المحافظة والمنطقة</th>
                         <th className="p-2.5 border-b border-slate-200">العنوان</th>
-                        <th className="p-2.5 border-b border-slate-200">الإجمالي (COD)</th>
+                        <th className="p-2.5 border-b border-slate-200">الإجمالي</th>
                         <th className="p-2.5 border-b border-slate-200">ملاحظات / أخطاء</th>
                         <th className="p-2.5 border-b border-slate-200 text-center w-20">تحكم</th>
                       </tr>
@@ -805,7 +806,7 @@ export const ExcelImportWizard: React.FC<ExcelImportWizardProps> = ({
                                     />
                                   </div>
                                 ) : (
-                                  <span>{row.governorate} - {row.city_area}</span>
+                                  <span>{governorateLabelAr(row.governorate)} - {row.city_area}</span>
                                 )}
                               </td>
 

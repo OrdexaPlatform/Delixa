@@ -29,6 +29,7 @@ import { DelixaLogo } from '../../components/common/DelixaLogo';
 
 import { safeFetchJson } from '../../utils/apiClient';
 import { getErrorMessage } from '../../utils/errorHandler';
+import { governorateLabelAr } from '../../lib/labels.mjs';
 
 interface CustomerShipmentPageProps {
   token: string;
@@ -553,7 +554,7 @@ export const CustomerShipmentPage: React.FC<CustomerShipmentPageProps> = ({ toke
                   <DollarSign className="w-6 h-6" />
                 </div>
                 <div>
-                  <span className="text-xs font-bold text-emerald-950 block">{isAr ? 'المطلوب تحصيله عند الاستلام (COD)' : 'Cash on Delivery Amount'}</span>
+                  <span className="text-xs font-bold text-emerald-950 block">{isAr ? 'المطلوب تحصيله عند الاستلام' : 'Cash on Delivery Amount'}</span>
                   <span className="text-xs text-slate-500 font-medium">{isAr ? 'الدفع نقداً للمندوب عند تسليم الشحنة' : 'Pay cash to courier upon delivery'}</span>
                 </div>
               </div>
@@ -602,7 +603,7 @@ export const CustomerShipmentPage: React.FC<CustomerShipmentPageProps> = ({ toke
                 <p className="font-bold text-slate-900 text-sm leading-snug">{shipment.customer_address}</p>
                 <div className="flex flex-wrap items-center gap-2 mt-2 text-xs text-slate-600">
                   {shipment.city_area && <span className="px-2.5 py-0.5 bg-slate-100 font-semibold rounded-xl">{shipment.city_area}</span>}
-                  {shipment.governorate && <span className="px-2.5 py-0.5 bg-slate-100 font-semibold rounded-xl">{shipment.governorate}</span>}
+                  {shipment.governorate && <span className="px-2.5 py-0.5 bg-slate-100 font-semibold rounded-xl">{governorateLabelAr(shipment.governorate)}</span>}
                   {shipment.customer_landmark && (
                     <span className="text-amber-900 bg-amber-50 border border-amber-200 px-2.5 py-0.5 rounded-xl font-medium">
                       {isAr ? 'علامة مميزة:' : 'Landmark:'} {shipment.customer_landmark}

@@ -47,6 +47,7 @@ import {
   FileSpreadsheet
 } from 'lucide-react';
 import { returnStatusLabelAr, returnReasonLabelAr } from '../../lib/statusLabels';
+import { governorateLabelAr } from '../../lib/labels.mjs';
 
 const EGYPT_GOVERNORATES = [
   'القاهرة (Cairo)',
@@ -125,7 +126,7 @@ export const OrdersFoundationPage: React.FC<OrdersFoundationPageProps> = ({ init
   const [courierId, setCourierId] = useState<string>('');
   const [customerName, setCustomerName] = useState('');
   const [customerPhone, setCustomerPhone] = useState('');
-  const [governorate, setGovernorate] = useState('القاهرة (Cairo)');
+  const [governorate, setGovernorate] = useState(EGYPT_GOVERNORATES[0]);
   const [cityArea, setCityArea] = useState('');
   const [customerAddress, setCustomerAddress] = useState('');
   const [customerLandmark, setCustomerLandmark] = useState('');
@@ -239,7 +240,7 @@ export const OrdersFoundationPage: React.FC<OrdersFoundationPageProps> = ({ init
   const resetForm = async () => {
     if (!session) return;
     const nextNo = await db.getNextOrderNumber(session.company.id);
-    const initialGov = 'القاهرة (Cairo)';
+    const initialGov = EGYPT_GOVERNORATES[0];
     const autoFee = calculateShippingFee(shippingPricing, initialGov);
     setOrderNumber(nextNo);
     setMerchantId(merchants[0]?.id || '');
@@ -276,7 +277,7 @@ export const OrdersFoundationPage: React.FC<OrdersFoundationPageProps> = ({ init
     setCourierId(order.courier_id || '');
     setCustomerName(order.customer_name);
     setCustomerPhone(order.customer_phone);
-    const ordGov = order.governorate || 'القاهرة (Cairo)';
+    const ordGov = order.governorate || EGYPT_GOVERNORATES[0];
     setGovernorate(ordGov);
     setCityArea(order.city_area || '');
     setCustomerAddress(order.customer_address);
@@ -886,8 +887,8 @@ export const OrdersFoundationPage: React.FC<OrdersFoundationPageProps> = ({ init
                               : 'bg-amber-50 text-amber-800 border-amber-200'
                           }`}
                         >
-                          <option value="pending">معلق (Pending)</option>
-                          <option value="assigned">معين (Assigned)</option>
+                          <option value="pending">معلق</option>
+                          <option value="assigned">معين</option>
                           <option value="out_for_delivery">خرج للتوصيل</option>
                           <option value="delivered">تم التسليم</option>
                           <option value="failed">تعذر التسليم</option>
@@ -1056,7 +1057,7 @@ export const OrdersFoundationPage: React.FC<OrdersFoundationPageProps> = ({ init
                   <div>
                     <span className="text-[10px] text-slate-400 block">{t.customerAddress}</span>
                     <span className="text-slate-700 font-medium">
-                      {currentOrder.governorate ? `${currentOrder.governorate} - ` : ''}
+                      {currentOrder.governorate ? `${governorateLabelAr(currentOrder.governorate)} - ` : ''}
                       {currentOrder.city_area ? `${currentOrder.city_area} - ` : ''}
                       {currentOrder.customer_address}
                     </span>

@@ -76,3 +76,10 @@ export const paymentStatusLabelAr = (status) => pickLabel(PAYMENT_LABELS, status
 export const courierStatusLabelAr = (status) => pickLabel(COURIER_LABELS, status);
 export const paymentMethodLabelAr = (method) => pickLabel(PAYMENT_METHOD_LABELS, method);
 export const returnReasonLabelAr = (reason) => pickLabel(REASON_LABELS, reason);
+
+/** Strip a Latin translation in parentheses: 'القاهرة (Cairo)' → 'القاهرة'. */
+export const stripLatinParen = (text) =>
+  String(text ?? '').replace(/\s*\([A-Za-z][A-Za-z0-9 .&/'’,:/+-]*\)/g, '').trim();
+
+/** Governorates are stored with their English name in parentheses; show Arabic only. */
+export const governorateLabelAr = (value) => stripLatinParen(value) || '—';
