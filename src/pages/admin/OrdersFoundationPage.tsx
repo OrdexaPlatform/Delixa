@@ -10,6 +10,8 @@ import { Order, OrderStatus, Merchant, Courier, DeliveryFailureReason, CustomerR
 import { Modal } from '../../components/common/Modal';
 import { DateField } from '../../components/common/DateField';
 import { ReturnInvoiceModal } from '../../components/returns/ReturnInvoiceModal';
+import { supabase } from '../../lib/supabase';
+import { safeFetchJson } from '../../utils/apiClient';
 import { CreateReturnModal } from '../../components/returns/CreateReturnModal';
 import { ExcelImportWizard } from '../../components/admin/import/ExcelImportWizard';
 import { OrderPrintModal } from '../../components/orders/OrderPrintModal';
@@ -89,6 +91,9 @@ export const OrdersFoundationPage: React.FC<OrdersFoundationPageProps> = ({ init
   const { showToast } = useToast();
 
   const [orders, setOrders] = useState<Order[]>([]);
+  // The wallet decides whether a new shipment can be created: when it cannot,
+  // the screen says so with a way to top up instead of only a toast.
+  const [walletGate, setWalletGate] = useState<any>(null);
   const [merchants, setMerchants] = useState<Merchant[]>([]);
   const [couriers, setCouriers] = useState<Courier[]>([]);
 
@@ -175,6 +180,24 @@ export const OrdersFoundationPage: React.FC<OrdersFoundationPageProps> = ({ init
       }
     }
   };
+
+  useEffect(() => {
+    let walletMounted = true;
+    (async () => {
+      try {
+        const { data: sess } = await supabase.auth.getSession();
+        const token = sess?.session?.access_token;
+        if (!token) return;
+        const res = await safeFetchJson<any>('/api/company/wallet', {
+          headers: { Authorization: `Bearer ${token}` },
+        });
+        if (walletMounted && res.ok && res.data?.success) setWalletGate(res.data.wallet);
+      } catch {
+        /* the banner is an extra: never block the page on it */
+      }
+    })();
+    return () => { walletMounted = false; };
+  }, [session?.company?.id]);
 
   useEffect(() => {
     loadData();
@@ -591,6 +614,24 @@ export const OrdersFoundationPage: React.FC<OrdersFoundationPageProps> = ({ init
           </button>
         </div>
       </div>
+
+      {walletGate?.needsTopUp && (
+        <div id="wallet-empty-banner" className="rounded-2xl border border-rose-200 bg-rose-50 px-4 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div className="flex items-start gap-2 text-xs text-rose-900">
+            <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5" />
+            <span>
+              رصيد محفظتك {Number(walletGate.balance || 0).toLocaleString()} ج.م — مش كفاية لشحنة جديدة ({Number(walletGate.charge || 1).toLocaleString()} ج.م للشحنة).
+              اشحن رصيدك عشان تكمل شحن. القراءة والتقارير والتصدير شغالين عادي.
+            </span>
+          </div>
+          <a
+            href="/subscription"
+            className="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-xs font-bold shrink-0 text-center"
+          >
+            اشحن رصيد
+          </a>
+        </div>
+      )}
 
       {/* Search & Multi-Filters Toolbar */}
       <div className="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm space-y-3">
