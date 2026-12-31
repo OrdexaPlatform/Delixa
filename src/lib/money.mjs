@@ -169,6 +169,15 @@ export function isAutoCodCredit(tx) {
   return txTypeOf(tx) === 'CREDIT_TO_MERCHANT' && Boolean(tx?.reference_order_id || tx?.order_id);
 }
 
+/**
+ * The automatic shipping-fee debit written next to that credit. It is already
+ * subtracted as deliveredShipping, so counting the row again would charge the
+ * merchant the fee twice.
+ */
+export function isAutoShippingFee(tx) {
+  return txTypeOf(tx) === 'SHIPPING_FEE' && Boolean(tx?.reference_order_id || tx?.order_id);
+}
+
 /** Amount stored on a settlement row, whichever column this vintage uses. */
 export function settlementAmount(s) {
   return num(s?.amount ?? s?.paid_amount ?? s?.net_paid_amount ?? s?.total_amount);
@@ -230,7 +239,7 @@ export function merchantPosition({
   }
 
   const manualDelta = (transactions || [])
-    .filter((t) => !isSettlementTx(t) && !isAutoCodCredit(t) && !txTypeOf(t).includes('RETURN_COST'))
+    .filter((t) => !isSettlementTx(t) && !isAutoCodCredit(t) && !isAutoShippingFee(t) && !txTypeOf(t).includes('RETURN_COST'))
     .reduce((sum, t) => {
       const amount = num(t?.amount);
       return sum + (normalizeTxType(t) === 'debit' ? -amount : amount);

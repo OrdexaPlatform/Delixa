@@ -304,3 +304,18 @@ test('the merchant ledger is filled for shipments delivered by a courier', async
   assert.match(summary, /ensureDeliveredOrderLedger/, 'the summary fills missing ledger rows');
   assert.match(summary, /missing\.length > 0/, 'it only writes when rows are missing');
 });
+
+test('the automatic shipping-fee row is not charged to the merchant twice', async () => {
+  const { merchantPosition } = await import('../src/lib/money.mjs');
+  const position = merchantPosition({
+    deliveredCod: 400,
+    deliveredShipping: 50,
+    returnsDebit: 350,
+    settlements: [],
+    transactions: [
+      { type: 'CREDIT_TO_MERCHANT', amount: 400, reference_order_id: 'o1' },
+      { type: 'SHIPPING_FEE', amount: 50, reference_order_id: 'o1' },
+    ],
+  });
+  assert.equal(position, 0, '400 - 50 - 350 = 0');
+});
