@@ -1,49 +1,33 @@
-/** Arabic labels for stored status codes, so no page shows a raw English value. */
+/** Typed re-export of the Arabic label maps in labels.mjs (tested by tests/labels.test.mjs). */
+import {
+  ORDER_LABELS,
+  RETURN_LABELS,
+  PAYMENT_LABELS,
+  COURIER_LABELS,
+  PAYMENT_METHOD_LABELS,
+  REASON_LABELS,
+  pickLabel,
+  orderStatusLabelAr as orderStatus,
+  returnStatusLabelAr as returnStatus,
+  paymentStatusLabelAr as paymentStatus,
+  courierStatusLabelAr as courierStatus,
+  paymentMethodLabelAr as paymentMethod,
+  returnReasonLabelAr as returnReason,
+} from './labels.mjs';
 
-const ORDER: Record<string, string> = {
-  pending: 'جديدة',
-  assigned: 'مُسندة',
-  picked_up: 'تم الاستلام',
-  out_for_delivery: 'في الطريق',
-  delivered: 'تم التسليم',
-  failed: 'متعثرة',
-  returned: 'مرتجعة',
-  cancelled: 'ملغاة',
-  postponed: 'مؤجلة',
-  in_transit: 'في الطريق',
+export {
+  ORDER_LABELS,
+  RETURN_LABELS,
+  PAYMENT_LABELS,
+  COURIER_LABELS,
+  PAYMENT_METHOD_LABELS,
+  REASON_LABELS,
+  pickLabel,
 };
 
-const RETURN: Record<string, string> = {
-  pending: 'بانتظار المراجعة',
-  approved: 'مقبولة',
-  rejected: 'مرفوضة',
-  received: 'تم الاستلام',
-  completed: 'مكتملة',
-  cancelled: 'ملغاة',
-};
-
-const PAYMENT: Record<string, string> = {
-  pending: 'بانتظار الدفع',
-  approved: 'مدفوع',
-  paid: 'مدفوع',
-  rejected: 'مرفوض',
-  refunded: 'مسترد',
-  failed: 'فاشل',
-};
-
-const COURIER: Record<string, string> = {
-  active: 'نشط',
-  inactive: 'موقوف',
-  suspended: 'موقوف',
-  pending: 'بانتظار التفعيل',
-};
-
-const pick = (map: Record<string, string>, status?: string) => {
-  if (!status) return '—';
-  return map[status] || status;
-};
-
-export const orderStatusLabelAr = (status?: string) => pick(ORDER, status);
-export const returnStatusLabelAr = (status?: string) => pick(RETURN, status);
-export const paymentStatusLabelAr = (status?: string) => pick(PAYMENT, status);
-export const courierStatusLabelAr = (status?: string) => pick(COURIER, status);
+export const orderStatusLabelAr = (status?: string): string => orderStatus(status);
+export const returnStatusLabelAr = (status?: string): string => returnStatus(status);
+export const paymentStatusLabelAr = (status?: string): string => paymentStatus(status);
+export const courierStatusLabelAr = (status?: string): string => courierStatus(status);
+export const paymentMethodLabelAr = (method?: string): string => paymentMethod(method);
+export const returnReasonLabelAr = (reason?: string): string => returnReason(reason);

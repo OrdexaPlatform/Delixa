@@ -2,7 +2,7 @@ import React, { useState, useEffect, useMemo } from 'react';
 import { useAuth } from '../../contexts/AuthContext';
 import { useLanguage } from '../../contexts/LanguageContext';
 import { useToast } from '../../contexts/ToastContext';
-import { orderStatusLabelAr, returnStatusLabelAr } from '../../lib/statusLabels';
+import { orderStatusLabelAr, returnStatusLabelAr, returnReasonLabelAr } from '../../lib/statusLabels';
 import { db, RETURN_REASONS } from '../../lib/db';
 import { Order, Merchant, Courier, ReturnRecord } from '../../types';
 import { returnTotal, returnsTotalValue } from '../../lib/money.mjs';
@@ -515,7 +515,7 @@ export const ReportsPage: React.FC = () => {
           r.return_address,
           merchant,
           courier,
-          r.return_reason,
+          returnReasonLabelAr(r.return_reason),
           moneyEGP(r.return_amount),
           moneyEGP(r.return_shipping_cost),
           moneyEGP(r.total_return_amount),
@@ -1287,7 +1287,7 @@ export const ReportsPage: React.FC = () => {
                             )}
                           </td>
                           <td className="p-3 text-slate-700">
-                            {r.return_reason}
+                            {returnReasonLabelAr(r.return_reason)}
                           </td>
                           <td className="p-3 text-center">
                             <span
@@ -1305,7 +1305,7 @@ export const ReportsPage: React.FC = () => {
                             </span>
                           </td>
                           <td className="p-3 text-end font-mono font-bold text-slate-900">
-                            {Number(r.total_return_amount).toLocaleString()} ج.م
+                            {returnTotal(r).toLocaleString()} ج.م
                           </td>
                         </tr>
                       );

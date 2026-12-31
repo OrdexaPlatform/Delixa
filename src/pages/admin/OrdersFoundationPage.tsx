@@ -46,7 +46,7 @@ import {
   Printer,
   FileSpreadsheet
 } from 'lucide-react';
-import { returnStatusLabelAr } from '../../lib/statusLabels';
+import { returnStatusLabelAr, returnReasonLabelAr } from '../../lib/statusLabels';
 
 const EGYPT_GOVERNORATES = [
   'القاهرة (Cairo)',
@@ -1329,7 +1329,7 @@ export const OrdersFoundationPage: React.FC<OrdersFoundationPageProps> = ({ init
 
                     <div className="text-[11px] text-slate-600 flex items-center justify-between border-t border-slate-100 pt-2">
                       <span className="text-slate-500 font-medium">
-                        السبب: <strong>{currentOrderReturn.return_reason}</strong>
+                        السبب: <strong>{returnReasonLabelAr(currentOrderReturn.return_reason)}</strong>
                       </span>
                       <button
                         type="button"

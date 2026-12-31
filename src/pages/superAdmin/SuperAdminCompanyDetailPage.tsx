@@ -20,7 +20,7 @@ import {
 } from 'lucide-react';
 import { useSuperAdmin } from '../../contexts/SuperAdminContext';
 import { safeFetchJson } from '../../utils/apiClient';
-import { orderStatusLabelAr } from '../../lib/statusLabels';
+import { orderStatusLabelAr, paymentMethodLabelAr } from '../../lib/statusLabels';
 
 interface SuperAdminCompanyDetailPageProps {
   companyId: string;
@@ -605,7 +605,7 @@ export const SuperAdminCompanyDetailPage: React.FC<SuperAdminCompanyDetailPagePr
                     <tr key={p.id} className="hover:bg-slate-100/40">
                       <td className="py-3 px-4 font-bold text-slate-900 font-mono">{p.payment_number}</td>
                       <td className="py-3 px-4 font-bold text-emerald-600">{p.amount} {p.currency || 'EGP'}</td>
-                      <td className="py-3 px-4 text-slate-700">{p.payment_method}</td>
+                      <td className="py-3 px-4 text-slate-700">{paymentMethodLabelAr(p.payment_method)}</td>
                       <td className="py-3 px-4">
                         <span className={`px-2 py-0.5 rounded text-[11px] font-bold ${p.status === 'paid' ? 'bg-emerald-500/10 text-emerald-600' : 'bg-amber-500/10 text-amber-600'}`}>
                           {p.status === 'paid' ? 'مدفوعة' : p.status}
