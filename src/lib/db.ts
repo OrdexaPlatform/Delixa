@@ -287,7 +287,11 @@ export function generateToken(length: number = 24): string {
 }
 
 // REALTIME SUBSCRIPTIONS
+import { orderDeltaQuery, hasFreshRows } from './liveSync.mjs';
+
 const BROADCAST_EVENT = 'delixa-realtime-order-sync';
+const SUPABASE_REST_BASE = `${String(supabaseUrl || '').replace(/\/+$/, '')}/rest/v1`;
+const SUPABASE_ANON_KEY = String(supabaseAnonKey || '');
 let liveChannelSeq = 0;
 
 export function notifyOrderUpdated(orderId?: string) {
@@ -296,7 +300,10 @@ export function notifyOrderUpdated(orderId?: string) {
   }
 }
 
-export function subscribeOrderUpdates(callback: (orderId?: string) => void): () => void {
+export function subscribeOrderUpdates(
+  callback: (orderId?: string) => void,
+  options?: { companyId?: string; intervalMs?: number }
+): () => void {
   const handleCustomEvent = (e: any) => {
     callback(e.detail?.orderId);
   };
@@ -333,10 +340,38 @@ export function subscribeOrderUpdates(callback: (orderId?: string) => void): () 
     }
   }
 
+  // Delta fallback: Realtime only delivers rows for tables that are in the
+  // supabase_realtime publication. Until that is enabled (or when the socket
+  // drops) poll only what changed since the last sync — a few rows, not the
+  // whole list — so the screen still updates on its own.
+  let sinceIso = new Date().toISOString();
+  let timer: any = null;
+  if (isSupabaseConfigured && options?.companyId) {
+    const interval = Math.max(5000, options.intervalMs || 12000);
+    timer = setInterval(async () => {
+      try {
+        const query = orderDeltaQuery(options.companyId!, sinceIso);
+        if (!query) return;
+        const res = await fetch(`${SUPABASE_REST_BASE}/${query}`, {
+          headers: { apikey: SUPABASE_ANON_KEY, Authorization: `Bearer ${SUPABASE_ANON_KEY}` },
+        });
+        if (!res.ok) return;
+        const rows = await res.json();
+        if (hasFreshRows(rows, sinceIso)) {
+          sinceIso = new Date().toISOString();
+          callback(rows[0]?.id);
+        }
+      } catch {
+        /* silent: the next tick retries */
+      }
+    }, interval);
+  }
+
   return () => {
     if (typeof window !== 'undefined') {
       window.removeEventListener(BROADCAST_EVENT, handleCustomEvent);
     }
+    if (timer) clearInterval(timer);
     if (channel && isSupabaseConfigured) {
       supabase.removeChannel(channel);
     }

@@ -192,7 +192,7 @@ export const OrdersFoundationPage: React.FC<OrdersFoundationPageProps> = ({ init
           setCurrentOrderReturn(ret || null);
         }
       }
-    });
+    }, { companyId: session?.company?.id });
 
     return () => unsubscribe();
     // Only the company changes the subscription; opening a modal must not
