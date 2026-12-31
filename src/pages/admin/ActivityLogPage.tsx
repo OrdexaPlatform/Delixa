@@ -274,16 +274,19 @@ export const ActivityLogPage: React.FC<ActivityLogPageProps> = ({ navigate }) =>
           {/* Start date */}
           <div>
             <label className="block text-[11px] font-bold text-slate-600 mb-1">من تاريخ</label>
-            <input
-              type="date" lang="ar-EG"
-              id="activity-start-date"
-              value={startDate}
-              onChange={e => {
-                setStartDate(e.target.value);
-                setDatePreset('all');
-              }}
-              className="w-full px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500 font-mono text-xs"
-            />
+            <div className="relative">
+              <input
+                type="date" lang="ar-EG"
+                id="activity-start-date"
+                value={startDate}
+                onChange={e => {
+                  setStartDate(e.target.value);
+                  setDatePreset('all');
+                }}
+                className={`w-full px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500 font-mono text-xs ${startDate ? '' : 'dx-date-field'}`}
+              />
+              {!startDate && <span className="dx-date-hint">يوم / شهر / سنة</span>}
+            </div>
           </div>
 
           {/* Search query */}

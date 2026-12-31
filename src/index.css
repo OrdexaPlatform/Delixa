@@ -142,3 +142,18 @@ button > svg,
     min-height: 44px;
   }
 }
+
+/* A native date input draws the browser's own mm/dd/yyyy hint. On an Arabic
+   screen that hint is replaced with يوم / شهر / سنة until the field has a
+   value; the picker itself is untouched. */
+.dx-date-field::-webkit-datetime-edit { color: transparent; }
+.dx-date-field:focus::-webkit-datetime-edit { color: inherit; }
+.dx-date-hint {
+  position: absolute;
+  inset-inline-start: 0.75rem;
+  top: 50%;
+  transform: translateY(-50%);
+  pointer-events: none;
+  font-size: 0.75rem;
+  color: #94a3b8;
+}

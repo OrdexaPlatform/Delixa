@@ -1641,12 +1641,15 @@ export const OrdersFoundationPage: React.FC<OrdersFoundationPageProps> = ({ init
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
             <div>
               <label className="block font-bold text-slate-700 mb-1">{t.deliveryDate}</label>
-              <input
-                type="date" lang="ar-EG"
-                value={deliveryDate}
-                onChange={e => setDeliveryDate(e.target.value)}
-                className="w-full p-2 bg-slate-50 border border-slate-300 rounded-xl text-slate-900"
-              />
+              <div className="relative">
+                <input
+                  type="date" lang="ar-EG"
+                  value={deliveryDate}
+                  onChange={e => setDeliveryDate(e.target.value)}
+                  className={`w-full p-2 bg-slate-50 border border-slate-300 rounded-xl text-slate-900 ${deliveryDate ? '' : 'dx-date-field'}`}
+                />
+                {!deliveryDate && <span className="dx-date-hint">يوم / شهر / سنة</span>}
+              </div>
             </div>
 
             <div>
@@ -1865,12 +1868,15 @@ export const OrdersFoundationPage: React.FC<OrdersFoundationPageProps> = ({ init
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
             <div>
               <label className="block font-bold text-slate-700 mb-1">{t.deliveryDate}</label>
-              <input
-                type="date" lang="ar-EG"
-                value={deliveryDate}
-                onChange={e => setDeliveryDate(e.target.value)}
-                className="w-full p-2 bg-slate-50 border border-slate-300 rounded-xl text-slate-900"
-              />
+              <div className="relative">
+                <input
+                  type="date" lang="ar-EG"
+                  value={deliveryDate}
+                  onChange={e => setDeliveryDate(e.target.value)}
+                  className={`w-full p-2 bg-slate-50 border border-slate-300 rounded-xl text-slate-900 ${deliveryDate ? '' : 'dx-date-field'}`}
+                />
+                {!deliveryDate && <span className="dx-date-hint">يوم / شهر / سنة</span>}
+              </div>
             </div>
 
             <div>
