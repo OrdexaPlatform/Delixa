@@ -2347,12 +2347,26 @@ const supabaseDb = {
     const merchant = await this.getMerchantById(companyId, merchantId);
     if (!merchant) return null;
 
-    const [orders, returns, settlements, txs] = await Promise.all([
+    const [orders, returns, settlements, firstTxs] = await Promise.all([
       this.getOrders(companyId, null, merchantId),
       this.getReturns(companyId, null, merchantId),
       this.getMerchantSettlements(companyId, merchantId),
       this.getMerchantTransactions(companyId, merchantId),
     ]);
+
+    // A shipment delivered from the courier app writes its ledger rows under
+    // the courier's session, which the row-level rules refuse, so the merchant
+    // can end up with a correct balance and an empty movement history. Fill
+    // the missing rows here; the writer skips orders that already have them.
+    let txs = firstTxs;
+    const withRows = new Set((txs || []).map((t: any) => String(t?.reference_order_id || '')).filter(Boolean));
+    const missing = orders.filter((o: any) => o.status === 'delivered' && o.merchant_id && !withRows.has(String(o.id)));
+    if (missing.length > 0) {
+      for (const order of missing) {
+        await this.ensureDeliveredOrderLedger(companyId, order, 'نظام التوصيل');
+      }
+      txs = await this.getMerchantTransactions(companyId, merchantId);
+    }
 
     const deliveredOrders = orders.filter(o => o.status === 'delivered');
     const deliveredCodSum = deliveredOrders.reduce((sum, o) => sum + (Number(o.cod_amount) || 0), 0);

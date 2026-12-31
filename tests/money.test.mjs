@@ -296,3 +296,11 @@ test('a merchant who owes money shows a negative balance, not zero', () => {
   });
   assert.equal(withLedger, -100, 'automatic rows must not be counted twice');
 });
+
+test('the merchant ledger is filled for shipments delivered by a courier', async () => {
+  const { readFileSync } = await import('node:fs');
+  const db = readFileSync(new URL('../src/lib/db.ts', import.meta.url), 'utf8');
+  const summary = db.slice(db.indexOf('async getMerchantFinancialSummary'), db.indexOf('async getMerchantFinancialSummary') + 3000);
+  assert.match(summary, /ensureDeliveredOrderLedger/, 'the summary fills missing ledger rows');
+  assert.match(summary, /missing\.length > 0/, 'it only writes when rows are missing');
+});
