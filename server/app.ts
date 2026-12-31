@@ -2,6 +2,7 @@ import express from 'express';
 import { importOutcome } from '../src/lib/importOutcome.mjs';
 import { cycleStart, effectiveLimit, limitState, limitMessageAr, effectiveHeadcountLimit, headcountMessageAr } from '../src/lib/planLimits.mjs';
 import { subscriptionWarning } from '../src/lib/subscriptionWarning.mjs';
+import { buildCompanyExport, companyExportFilename } from '../src/lib/companyExport.mjs';
 import crypto from 'crypto';
 import { createClient, SupabaseClient } from '@supabase/supabase-js';
 import dotenv from 'dotenv';
@@ -2680,6 +2681,73 @@ async function resolveCourierForAuthUser(dbClient: any, authUserId: string): Pro
 
       const usage = await getOrderLimitState(dbClient, profile.company_id);
       return res.json({ success: true, usage });
+    } catch (err: any) {
+      return res.status(500).json({ success: false, error: err.message });
+    }
+  });
+
+  // Everything the company owns, in one file. Reading and exporting keep
+  // working even when the subscription has ended.
+  app.get('/api/company/export-all', async (req, res) => {
+    try {
+      const authHeader = req.headers.authorization;
+      const token = authHeader?.startsWith('Bearer ') ? authHeader.substring(7) : null;
+      if (!token || !supabaseUrl || !supabaseAnonKey) {
+        return res.status(401).json({ success: false, error: 'غير مصرح' });
+      }
+
+      const callerClient = createClient(supabaseUrl, supabaseAnonKey, {
+        auth: { persistSession: false, autoRefreshToken: false },
+      });
+      const { data: userData } = await callerClient.auth.getUser(token);
+      if (!userData?.user) return res.status(401).json({ success: false, error: 'جلسة منتهية' });
+
+      const dbClient = createClient(supabaseUrl, supabaseServiceKey || supabaseAnonKey, {
+        auth: { persistSession: false, autoRefreshToken: false },
+      });
+
+      const { data: profile } = await dbClient
+        .from('profiles')
+        .select('company_id, role')
+        .eq('auth_user_id', userData.user.id)
+        .maybeSingle();
+
+      if (!profile?.company_id || profile.role !== 'admin') {
+        return res.status(403).json({ success: false, error: 'التصدير متاح لمدير الشركة فقط' });
+      }
+
+      const companyId = profile.company_id;
+      const [company, orders, couriers, merchants, settlements, ledger, returns] = await Promise.all([
+        dbClient.from('companies').select('*').eq('id', companyId).maybeSingle(),
+        dbClient.from('orders').select('*').eq('company_id', companyId).order('created_at', { ascending: true }),
+        dbClient
+          .from('couriers')
+          .select('id, employee_id, full_name, phone, area, status, delivery_cost_per_order, created_at')
+          .eq('company_id', companyId)
+          .order('created_at', { ascending: true }),
+        dbClient.from('merchants').select('*').eq('company_id', companyId).order('created_at', { ascending: true }),
+        dbClient.from('merchant_settlements').select('*').eq('company_id', companyId).order('created_at', { ascending: true }),
+        dbClient.from('merchant_transactions').select('*').eq('company_id', companyId).order('created_at', { ascending: true }),
+        dbClient.from('returns').select('*').eq('company_id', companyId).order('created_at', { ascending: true }),
+      ]);
+
+      const file = buildCompanyExport({
+        company: company.data || { id: companyId },
+        orders: orders.data || [],
+        couriers: couriers.data || [],
+        merchants: merchants.data || [],
+        settlements: settlements.data || [],
+        ledger: ledger.data || [],
+        returns: returns.data || [],
+      });
+
+      const filename = companyExportFilename(company.data || {});
+      res.setHeader('Content-Type', 'application/json; charset=utf-8');
+      res.setHeader(
+        'Content-Disposition',
+        `attachment; filename="company-export.json"; filename*=UTF-8''${encodeURIComponent(filename)}`,
+      );
+      return res.send(JSON.stringify(file, null, 2));
     } catch (err: any) {
       return res.status(500).json({ success: false, error: err.message });
     }

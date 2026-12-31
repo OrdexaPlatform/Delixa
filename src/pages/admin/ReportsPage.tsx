@@ -541,6 +541,37 @@ export const ReportsPage: React.FC = () => {
     return csvRows;
   };
 
+  // One file with the whole account: orders, couriers, merchants, settlements,
+  // ledger and returns. Reading and exporting stay available even when the
+  // subscription has ended.
+  const handleExportEverything = async () => {
+    try {
+      const { supabase } = await import('../../lib/supabase');
+      const { data } = await supabase.auth.getSession();
+      const token = data?.session?.access_token;
+      if (!token) {
+        showToast('error', 'انتهت الجلسة — سجّل الدخول تاني');
+        return;
+      }
+      const res = await fetch('/api/company/export-all', {
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const blob = await res.blob();
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'delixa-company-export.json';
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+      showToast('success', 'تم تصدير كل بيانات الشركة في ملف واحد');
+    } catch (err: any) {
+      showToast('error', 'تعذر تصدير البيانات', err?.message);
+    }
+  };
+
   const handleExportCSV = () => {
     const csvRows = buildReportRows();
     const filename = `delixa_${activeTab}_report_${new Date().toISOString().split('T')[0]}.csv`;
@@ -682,6 +713,15 @@ export const ReportsPage: React.FC = () => {
           >
             <Download className="w-4 h-4" />
             <span>تصدير CSV (Excel)</span>
+          </button>
+          <button
+            id="export-all-btn"
+            onClick={handleExportEverything}
+            className="px-4 py-2 text-xs font-bold text-slate-900 bg-amber-300 hover:bg-amber-200 rounded-xl shadow-sm transition-colors flex items-center gap-2 cursor-pointer"
+            title="ملف واحد فيه كل بيانات الشركة: الشحنات، المناديب، التجار، التسويات، دفتر الحساب، والمرتجعات"
+          >
+            <Download className="w-4 h-4" />
+            <span>تصدير كل البيانات</span>
           </button>
           <button
             id="export-pdf-btn"
