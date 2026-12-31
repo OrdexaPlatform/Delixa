@@ -128,3 +128,10 @@ test('the collections screen never shows zeros before its data arrives', () => {
   assert.match(page, /!loaded \?/, 'the empty state waits for the first load');
   assert.match(page, /await loadData\(\);/, 'a settlement refreshes before it reports');
 });
+
+test('the import summary does not show two different totals under one word', () => {
+  const wizard = readFileSync('src/components/admin/import/ExcelImportWizard.tsx', 'utf8');
+  assert.ok(wizard.includes('جاهزة للاستيراد'), 'the card counts everything that will be imported');
+  assert.ok(wizard.includes('سليمة بدون تحذير'), 'the tab counts the rows with no warning');
+  assert.equal(wizard.includes('شحنات سليمة'), false);
+});

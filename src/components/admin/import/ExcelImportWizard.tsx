@@ -616,7 +616,7 @@ export const ExcelImportWizard: React.FC<ExcelImportWizardProps> = ({
                   <span className="text-xl font-extrabold text-slate-800">{validationStats.total}</span>
                 </div>
                 <div className="bg-emerald-50/60 border border-emerald-200 rounded-xl p-3 text-center">
-                  <span className="text-xs text-emerald-700 font-medium block">شحنات سليمة</span>
+                  <span className="text-xs text-emerald-700 font-medium block">جاهزة للاستيراد</span>
                   <span className="text-xl font-extrabold text-emerald-700">{validationStats.valid}</span>
                 </div>
                 <div className="bg-amber-50/60 border border-amber-200 rounded-xl p-3 text-center">
@@ -652,7 +652,7 @@ export const ExcelImportWizard: React.FC<ExcelImportWizardProps> = ({
                       activeFilterTab === 'valid' ? 'bg-emerald-600 text-white' : 'bg-emerald-50 text-emerald-700 hover:bg-emerald-100'
                     }`}
                   >
-                    السليمة ({validationStats.valid - validationStats.warning})
+                    سليمة بدون تحذير ({validationStats.valid - validationStats.warning})
                   </button>
                   <button
                     onClick={() => setActiveFilterTab('warning')}
