@@ -3,6 +3,7 @@ import { importOutcome } from '../src/lib/importOutcome.mjs';
 import { cycleStart, effectiveLimit, limitState, limitMessageAr, effectiveHeadcountLimit, headcountMessageAr } from '../src/lib/planLimits.mjs';
 import { subscriptionWarning } from '../src/lib/subscriptionWarning.mjs';
 import { freeUntil, walletState, applyCharge, applyTopUp, ledgerBalance, MIN_TOPUP } from '../src/lib/wallet.mjs';
+import { pricingState, packageCycleStart, effectiveMode, pricingBlockMessageAr, PACKAGES, packageByCode } from '../src/lib/pricing.mjs';
 import { buildCompanyExport, companyExportFilename } from '../src/lib/companyExport.mjs';
 import crypto from 'crypto';
 import { createClient, SupabaseClient } from '@supabase/supabase-js';
@@ -1696,11 +1697,29 @@ async function resolveCourierForAuthUser(dbClient: any, authUserId: string): Pro
     return created || { company_id: companyId, balance: 0, free_until: until ? until.toISOString() : null };
   }
 
+  /** How many shipments this company made in its current package month. */
+  async function shipmentsThisCycle(dbClient: any, companyId: string, wallet: any) {
+    const start = packageCycleStart(wallet?.free_until, new Date());
+    if (!start) return 0;
+    const { count } = await dbClient
+      .from('orders')
+      .select('id', { count: 'exact', head: true })
+      .eq('company_id', companyId)
+      .gte('created_at', start.toISOString());
+    return count ?? 0;
+  }
+
   /** Can this company create a shipment now, and what does it cost? */
   async function walletGate(dbClient: any, companyId: string) {
     const wallet = await ensureWallet(dbClient, companyId);
-    const state = walletState(wallet);
-    return { wallet, state, allowed: state.canShip };
+    const { data: company } = await dbClient
+      .from('companies')
+      .select('id, pricing_mode, package_code, pending_pricing_mode, pending_pricing_from')
+      .eq('id', companyId)
+      .maybeSingle();
+    const used = await shipmentsThisCycle(dbClient, companyId, wallet);
+    const state = pricingState({ company: company || {}, wallet, shipmentsThisCycle: used });
+    return { wallet, company, state, used, allowed: !state.blocked };
   }
 
   /**
@@ -1709,12 +1728,12 @@ async function resolveCourierForAuthUser(dbClient: any, authUserId: string): Pro
    * refunds with refundShipmentFee().
    */
   async function chargeShipmentFee(dbClient: any, companyId: string, meta: { orderId?: string | null; orderNumber?: string | null; actorName?: string | null } = {}) {
-    const wallet = await ensureWallet(dbClient, companyId);
-    const state = walletState(wallet);
-    if (!state.canShip) return { charged: 0, blocked: true, state };
-    if (state.fee <= 0) return { charged: 0, blocked: false, state };
+    const gate = await walletGate(dbClient, companyId);
+    const state = gate.state;
+    if (state.blocked) return { charged: 0, blocked: true, state };
+    if (!(state.charge > 0)) return { charged: 0, blocked: false, state };
 
-    const { balance, charged } = applyCharge(state.balance, state.fee);
+    const { balance, charged } = applyCharge(state.balance, state.charge);
     if (charged <= 0) return { charged: 0, blocked: true, state };
 
     await dbClient
@@ -1760,7 +1779,7 @@ async function resolveCourierForAuthUser(dbClient: any, authUserId: string): Pro
 
   /** The message a company sees when its balance cannot cover a shipment. */
   function walletEmptyMessageAr(state: any) {
-    return `رصيد محفظتك ${Number(state?.balance ?? 0).toLocaleString()} ج.م ومش كفاية لشحنة جديدة (${state?.fee ?? 1} ج.م للشحنة). اشحن رصيدك (أقل شحن ${MIN_TOPUP} ج.م) وكمّل شغل — القراءة والتقارير والتصدير شغالين عادي.`;
+    return pricingBlockMessageAr(state);
   }
 
   // 2. Admin Create Courier Endpoint
@@ -2779,7 +2798,13 @@ async function resolveCourierForAuthUser(dbClient: any, authUserId: string): Pro
       }
 
       const wallet = await ensureWallet(dbClient, profile.company_id);
-      const state = walletState(wallet);
+      const { data: pricingCompany } = await dbClient
+        .from('companies')
+        .select('id, pricing_mode, package_code, pending_pricing_mode, pending_pricing_from')
+        .eq('id', profile.company_id)
+        .maybeSingle();
+      const used = await shipmentsThisCycle(dbClient, profile.company_id, wallet);
+      const state = pricingState({ company: pricingCompany || {}, wallet, shipmentsThisCycle: used });
       const { data: rows } = await dbClient
         .from('wallet_transactions')
         .select('*')
@@ -2792,6 +2817,7 @@ async function resolveCourierForAuthUser(dbClient: any, authUserId: string): Pro
       return res.json({
         success: true,
         wallet: state,
+        packages: PACKAGES,
         free_from: wallet?.free_from || null,
         ledger,
         ledger_total: ledgerTotal,

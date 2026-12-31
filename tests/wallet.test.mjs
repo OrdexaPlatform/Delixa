@@ -63,10 +63,10 @@ test('the balance never goes negative', () => {
   assert.deepEqual(applyCharge(0.5, 1), { balance: 0.5, charged: 0, short: 0.5 });
 });
 
-test('a top-up adds to the balance and the minimum is a thousand', () => {
-  assert.equal(MIN_TOPUP, 1000);
-  assert.equal(applyTopUp(0, 1000), 1000);
-  assert.equal(applyTopUp(250, 1000), 1250);
+test("a top-up adds to the balance and the minimum is five hundred", () => {
+  assert.equal(MIN_TOPUP, 500);
+  assert.equal(applyTopUp(0, 500), 500);
+  assert.equal(applyTopUp(250, 500), 750);
   assert.equal(applyTopUp(0, -50), 0);
 });
 

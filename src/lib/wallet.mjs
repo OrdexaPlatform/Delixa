@@ -13,7 +13,7 @@
 
 export const FREE_PERIOD_DAYS = 15;
 export const SHIPMENT_FEE = 1;
-export const MIN_TOPUP = 1000;
+export const MIN_TOPUP = 500;
 
 const num = (value) => {
   const n = Number(value);

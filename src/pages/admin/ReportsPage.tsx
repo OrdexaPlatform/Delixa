@@ -556,7 +556,7 @@ export const ReportsPage: React.FC = () => {
       const res = await fetch('/api/company/export-all', {
         headers: { Authorization: `Bearer ${token}` },
       });
-      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      if (!res.ok) throw new Error('تعذر تجهيز الملف، جرب تاني');
       const blob = await res.blob();
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');

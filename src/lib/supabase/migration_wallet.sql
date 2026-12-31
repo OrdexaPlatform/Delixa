@@ -32,3 +32,11 @@ CREATE INDEX IF NOT EXISTS wallet_transactions_company_idx
 -- Money is read and written through the API only.
 ALTER TABLE public.company_wallets ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.wallet_transactions ENABLE ROW LEVEL SECURITY;
+
+-- How the company pays once the free period is over: the wallet (a pound a
+-- shipment) or one of the three monthly packages. A switch is stored as
+-- pending and takes effect with the next month.
+ALTER TABLE public.companies ADD COLUMN IF NOT EXISTS pricing_mode TEXT NOT NULL DEFAULT 'wallet';
+ALTER TABLE public.companies ADD COLUMN IF NOT EXISTS package_code TEXT;
+ALTER TABLE public.companies ADD COLUMN IF NOT EXISTS pending_pricing_mode TEXT;
+ALTER TABLE public.companies ADD COLUMN IF NOT EXISTS pending_pricing_from TIMESTAMP WITH TIME ZONE;
