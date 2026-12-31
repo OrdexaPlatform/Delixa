@@ -2270,10 +2270,16 @@ const supabaseDb = {
 
     // Manual ledger entries (anything that is not an automatic COD credit or a
     // return cost, both of which are already accounted for above).
-    const autoTypes = ['CREDIT_TO_MERCHANT', 'RETURN_COST'];
-    const manualEntries = (txs as any[]).filter(
-      t => !autoTypes.includes(String(t.raw_type || t.type || t.transaction_type || '').toUpperCase())
-    );
+    // Automatic rows are the COD credit written per delivered order and the
+    // return-cost row; both are already reflected in the figures above.
+    // A manual entry shares the CREDIT_TO_MERCHANT type, so tell them apart by
+    // the order reference that only the automatic row carries.
+    const manualEntries = (txs as any[]).filter((t) => {
+      const raw = String(t.raw_type || t.type || t.transaction_type || '').toUpperCase();
+      if (raw.includes('RETURN_COST')) return false;
+      if (raw === 'CREDIT_TO_MERCHANT') return !(t.reference_order_id || t.order_id);
+      return true;
+    });
     const manualDelta = manualEntries.reduce(
       (sum, t) => sum + ((t.direction === 'debit') ? -(Number(t.amount) || 0) : (Number(t.amount) || 0)), 0);
 

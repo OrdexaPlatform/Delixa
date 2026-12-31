@@ -156,3 +156,16 @@ test('ledger keeps the raw type so automatic COD rows are not counted twice', ()
   assert.equal(rows.find(r => r.id === 'c1').type, 'credit');
   assert.equal(rows.find(r => r.id === 'c1').raw_type, 'CREDIT_TO_MERCHANT');
 });
+
+test('manual credit rows are told apart from automatic COD credits', () => {
+  const isManual = (t) => {
+    const raw = String(t.raw_type || t.type || t.transaction_type || '').toUpperCase();
+    if (raw.includes('RETURN_COST')) return false;
+    if (raw === 'CREDIT_TO_MERCHANT') return !(t.reference_order_id || t.order_id);
+    return true;
+  };
+  assert.equal(isManual({ type: 'CREDIT_TO_MERCHANT', reference_order_id: 'o1' }), false); // COD credit
+  assert.equal(isManual({ type: 'CREDIT_TO_MERCHANT', reference_order_id: null }), true);   // manual credit
+  assert.equal(isManual({ type: 'RETURN_COST', reference_return_id: 'r1' }), false);
+  assert.equal(isManual({ type: 'MANUAL_ADJUSTMENT' }), true);
+});
