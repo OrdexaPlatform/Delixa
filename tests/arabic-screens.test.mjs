@@ -87,6 +87,7 @@ test('the legal documents exist and are linked where people need them', () => {
     assert.ok(legal.includes(heading), `missing ${heading}`);
   }
   assert.ok(legal.includes('١٥ يومًا'), 'the free period must read 15 days');
+  assert.equal(legal.includes('من أول شحنة'), false, 'the free period starts at signup');
   assert.ok(legal.includes('غير مستردة بعد الإنشاء'), 'the pound must not read as refundable');
   assert.equal(legal.includes('السادس عشر'), false, 'the package month starts when the free period ends');
   assert.equal(legal.includes('الكيان القانوني'), false, 'no placeholder may show on a live page');

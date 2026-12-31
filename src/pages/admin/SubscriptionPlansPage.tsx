@@ -574,7 +574,7 @@ export const SubscriptionPlansPage: React.FC<SubscriptionPlansPageProps> = ({ na
         </div>
         <h1 className="text-2xl font-black text-slate-900">اختار طريقة الدفع</h1>
         <p className="text-sm text-slate-500">
-          ١٥ يوم مجانية من أول شحنة بدون أي حدود. بعدها تختار: محفظة بجنيه للشحنة، أو باقة شهرية بحد شحنات.
+          ١٥ يوم مجانية من تاريخ إنشاء الحساب بدون أي حدود. بعدها تختار: محفظة بجنيه للشحنة، أو باقة شهرية بحد شحنات.
         </p>
         <div className="inline-flex items-center gap-2 rounded-xl bg-white border border-slate-200 px-3 py-1.5 text-xs">
           <span className="text-slate-500">كود حسابك</span>

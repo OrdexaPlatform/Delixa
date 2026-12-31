@@ -110,7 +110,7 @@ export const PricingPage: React.FC<PricingPageProps> = ({ navigate }) => {
   const faqs = [
     {
       q: 'هل توجد فترة تجربة مجانية للمنصة؟',
-      a: 'نعم! بمجرد تسجيل حساب جديد لشركتك، ستحصل تلقائياً وفوراً على فترة مجانية كاملة ١٥ يوم من أول شحنة تشمل كافة مميزات المنصة بدون دفع مسبق وبدون طلب بطاقة بنكية.'
+      a: 'نعم! بمجرد تسجيل حساب جديد لشركتك، ستحصل تلقائياً وفوراً على فترة مجانية كاملة ١٥ يوم من تاريخ إنشاء الحساب تشمل كافة مميزات المنصة بدون دفع مسبق وبدون طلب بطاقة بنكية.'
     },
     {
       q: 'ماذا يحدث عند انتهاء الفترة التجريبية أو الاشتراك؟',
@@ -178,7 +178,7 @@ export const PricingPage: React.FC<PricingPageProps> = ({ navigate }) => {
           {/* 7-Day Trial Badge */}
           <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-emerald-500/10 border border-emerald-500/30 text-emerald-400 text-xs sm:text-sm font-bold mb-6 animate-in fade-in slide-in-from-bottom-2">
             <Sparkles className="w-4 h-4 text-emerald-400" />
-            <span>تجربة مجانية ١٥ يوم من أول شحنة — بدون أي قيود</span>
+            <span>تجربة مجانية ١٥ يوم من تاريخ إنشاء الحساب — بدون أي قيود</span>
           </div>
 
           <h1 className="text-3xl sm:text-5xl lg:text-6xl font-black tracking-tight text-white leading-tight max-w-4xl">
@@ -379,7 +379,7 @@ export const PricingPage: React.FC<PricingPageProps> = ({ navigate }) => {
         <div className="bg-gradient-to-r from-[#0B0F19] to-slate-900 text-white rounded-3xl p-8 sm:p-12 text-center flex flex-col items-center relative overflow-hidden shadow-2xl">
           <div className="relative z-10 max-w-2xl">
             <h2 className="text-2xl sm:text-4xl font-black tracking-tight">
-              ابدأ تجربتك المجانية ١٥ يوم من أول شحنة
+              ابدأ تجربتك المجانية ١٥ يوم من تاريخ إنشاء الحساب
             </h2>
             <p className="mt-4 text-xs sm:text-base text-slate-300 font-medium leading-relaxed">
               انضم لشركات الشحن الرائدة التي تعتمد على DELIXA لإدارة عملياتها اليومية بدقة واحترافية.

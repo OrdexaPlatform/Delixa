@@ -98,10 +98,10 @@ export const LandingPage: React.FC<LandingPageProps> = ({ navigate }) => {
                 </span>
                 <span className="text-right">
                   <span className="block text-base sm:text-lg font-black text-emerald-200">
-                    ١٥ يوم تجربة مجانية من أول شحنة — وكل مميزات المنصة مفتوحة بالكامل
+                    ١٥ يوم تجربة مجانية من تاريخ إنشاء الحساب — وكل مميزات المنصة مفتوحة بالكامل
                   </span>
                   <span className="block text-xs sm:text-sm text-emerald-100/80 font-medium mt-0.5">
-                    من غير بطاقة بنكية ومن غير أي التزام. سجّل، وجرّب كل حاجة من أول شحنة.
+                    من غير بطاقة بنكية ومن غير أي التزام. سجّل، وجرّب كل حاجة من أول يوم.
                   </span>
                 </span>
               </motion.div>

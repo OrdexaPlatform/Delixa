@@ -132,5 +132,5 @@ test('nothing on the public pages promises 30 days', () => {
     }
   }
   const landing = readFileSync('src/pages/LandingPage.tsx', 'utf8');
-  assert.match(landing, /١٥ يوم تجربة مجانية من أول شحنة/);
+  assert.match(landing, /١٥ يوم تجربة مجانية من تاريخ إنشاء الحساب/);
 });
