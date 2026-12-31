@@ -445,7 +445,25 @@ export function parseSpreadsheetBuffer(buffer: ArrayBuffer | Uint8Array): {
   rawRows: Record<string, any>[];
   sheetNames: string[];
 } {
-  const workbook = XLSX.read(buffer, { type: 'array', cellDates: true });
+  const bytes = buffer instanceof Uint8Array ? buffer : new Uint8Array(buffer);
+  // An .xlsx is a zip; a .csv is text. SheetJS decodes CSV bytes with a legacy
+  // codepage by default, which turns Arabic headers into mojibake and breaks
+  // the column mapping. Decode CSV as UTF-8 and fall back to windows-1256 for
+  // files exported by old Arabic Excel versions.
+  const isZip = bytes[0] === 0x50 && bytes[1] === 0x4b;
+  let workbook;
+  if (isZip) {
+    workbook = XLSX.read(bytes, { type: 'array', cellDates: true });
+  } else {
+    let text: string;
+    try {
+      text = new TextDecoder('utf-8', { fatal: true }).decode(bytes);
+    } catch {
+      text = new TextDecoder('windows-1256').decode(bytes);
+    }
+    if (text.charCodeAt(0) === 0xfeff) text = text.slice(1);
+    workbook = XLSX.read(text, { type: 'string', cellDates: true });
+  }
   const firstSheetName = workbook.SheetNames[0] || 'Sheet1';
   const worksheet = workbook.Sheets[firstSheetName];
 
