@@ -2,7 +2,7 @@ import React from 'react';
 import { useLanguage } from '../contexts/LanguageContext';
 import { useAuth } from '../contexts/AuthContext';
 import { VideoGuideBanner } from '../components/common/VideoGuideBanner';
-import { DELIXA_LOGO_URL } from '../components/common/DelixaLogo';
+import { DELIXA_WORDMARK_URL } from '../components/common/DelixaLogo';
 import { Globe, ArrowLeft, Building2, Sparkles, Truck, Gift } from 'lucide-react';
 import { HeroVisual } from '../components/landing/HeroVisual';
 import { LogosSection } from '../components/landing/LogosSection';
@@ -25,7 +25,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({ navigate }) => {
       <header className="fixed top-0 inset-x-0 z-50 bg-[#0B0F19]/80 backdrop-blur-xl border-b border-white/5 transition-all">
         <div className="max-w-7xl mx-auto px-4 h-20 flex items-center justify-between">
           <div className="flex items-center gap-3">
-            <img src={DELIXA_LOGO_URL} alt="DELIXA" className="h-7 brightness-0 invert" />
+            <img src={DELIXA_WORDMARK_URL} alt="DELIXA" className="h-7 brightness-0 invert" />
           </div>
           <div className="flex items-center gap-3 sm:gap-4">
             <button
@@ -68,7 +68,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({ navigate }) => {
                 className="mb-8 w-full flex justify-end lg:justify-start"
               >
                 <img
-                  src={DELIXA_LOGO_URL}
+                  src={DELIXA_WORDMARK_URL}
                   alt="DELIXA"
                   className="h-24 sm:h-32 md:h-40 w-auto object-contain brightness-0 invert drop-shadow-2xl select-none pointer-events-none"
                   referrerPolicy="no-referrer"
@@ -226,7 +226,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({ navigate }) => {
       {/* Footer */}
       <footer className="mt-auto bg-[#0B0F19] border-t border-white/5 py-12 text-center">
         <div className="max-w-7xl mx-auto px-4 flex flex-col items-center justify-center gap-6">
-          <img src={DELIXA_LOGO_URL} alt="DELIXA" className="h-8 object-contain opacity-30 grayscale" />
+          <img src={DELIXA_WORDMARK_URL} alt="DELIXA" className="h-8 object-contain opacity-30 grayscale" />
           <p className="text-sm font-medium text-slate-600">© 2026 DELIXA Platform. Built for modern logistics.</p>
         </div>
       </footer>

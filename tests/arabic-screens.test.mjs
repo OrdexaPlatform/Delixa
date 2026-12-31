@@ -65,3 +65,13 @@ test('the replaced landing copy is Arabic', () => {
   const stats = readFileSync(files.stats, 'utf8');
   assert.ok(stats.includes('شركات شحن') && stats.includes('شحنات تحت الإدارة'));
 });
+
+test('the logo image is ours, and has no English baked into the pixels', () => {
+  const logo = readFileSync('src/components/common/DelixaLogo.tsx', 'utf8');
+  assert.equal(/blogger\.googleusercontent/.test(logo), false, 'the remote logo still carries an English tagline');
+  assert.match(logo, /DELIXA_LOGO_URL = '\/delixa-logo-mark\.png'/);
+  assert.match(logo, /DELIXA_WORDMARK_URL = '\/delixa-logo-wordmark\.png'/);
+  for (const file of ['public/delixa-logo-mark.png', 'public/delixa-logo-wordmark.png']) {
+    assert.ok(readFileSync(file).length > 1000, `${file} is missing`);
+  }
+});

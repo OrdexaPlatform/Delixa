@@ -1,6 +1,10 @@
 import React, { useState } from 'react';
 
-export const DELIXA_LOGO_URL = 'https://blogger.googleusercontent.com/img/a/AVvXsEjrxecmAszgGtv7v5bnQpsl45_GYvHMpsEcIoxIp2xkGi7UB8zjhWJ9YDQoi9gJrZYcWL65h6HBPUoD2_WHwy6ZMiY65ZK8gSYQ5ZAc6nrpl5EoX9uiaQI5nb66ALs1II9TJkxUWw57ge7uQne0dUf6hB26YFjl74IVnHMVZGUxDCTd9OyVvqW2cwL38EAz';
+// The logo mark on its own: the old remote image carried an English tagline
+// baked into the pixels, which no amount of text translation could remove.
+export const DELIXA_LOGO_URL = '/delixa-logo-mark.png';
+/** Mark plus the wordmark, for the hero and the public navbar. */
+export const DELIXA_WORDMARK_URL = '/delixa-logo-wordmark.png';
 
 interface DelixaLogoProps {
   size?: 'xs' | 'sm' | 'md' | 'lg' | 'xl' | 'hero';

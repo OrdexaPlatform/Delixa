@@ -128,14 +128,14 @@ export const AnimatedLogisticsScene = () => {
                 <div className="w-12 h-12 bg-white/10 rounded-xl border border-white/20 flex items-center justify-center">
                   <Package className="w-6 h-6 text-white/80" />
                 </div>
-                <span className="text-[10px] text-white/50 font-bold">HUB</span>
+                <span className="text-[10px] text-white/50 font-bold">المركز</span>
               </div>
 
               <div className="absolute right-10 flex flex-col items-center gap-2">
                 <div className="w-12 h-12 bg-white/10 rounded-xl border border-white/20 flex items-center justify-center">
                   <MapPin className="w-6 h-6 text-white/80" />
                 </div>
-                <span className="text-[10px] text-white/50 font-bold">CUSTOMER</span>
+                <span className="text-[10px] text-white/50 font-bold">العميل</span>
               </div>
 
               {/* Animated Route Line */}
