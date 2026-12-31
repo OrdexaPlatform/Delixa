@@ -1,0 +1,112 @@
+/**
+ * DELIXA money math — single source of truth for every money formula.
+ * Plain ESM with no dependencies so it can be unit-tested with `node --test`
+ * and imported by the React app (Vite) and by the server bundle alike.
+ * Every formula here is covered by tests/money.test.mjs.
+ */
+
+export const round2 = (n) => Math.round((Number(n) || 0) * 100) / 100;
+const num = (v) => {
+  const n = Number(v);
+  return Number.isFinite(n) ? n : 0;
+};
+
+/** Total value of a return: goods + return shipping + other costs. */
+export function returnTotal(ret) {
+  return round2(num(ret?.return_amount) + num(ret?.return_shipping_cost) + num(ret?.other_cost));
+}
+
+/** Who pays the return cost, and how much lands on the merchant. */
+export function returnCostSplit({ payer, cost, refundable }) {
+  const c = Math.max(0, num(cost));
+  const r = Math.max(0, num(refundable));
+  if (payer === 'customer') {
+    return { merchantCharge: 0, customerNetRefund: round2(Math.max(0, r - c)) };
+  }
+  if (payer === 'merchant') {
+    return { merchantCharge: round2(c), customerNetRefund: round2(r) };
+  }
+  return { merchantCharge: 0, customerNetRefund: round2(r) };
+}
+
+/**
+ * Merchant net position.
+ * credit  = COD collected on delivered orders
+ * debit   = shipping fees on delivered orders + returned goods value + merchant-borne return cost + payouts
+ * `manual` carries merchant_transactions rows (direction credit/debit).
+ */
+export function merchantNet({ deliveredCod = 0, deliveredShipping = 0, returns = [], payouts = 0, manual = [] }) {
+  const returnsDebit = returns.reduce((sum, r) => {
+    const cost = num(r.merchant_charge_amount) || num(r.return_shipping_cost);
+    return sum + num(r.return_amount) + num(r.other_cost) + cost;
+  }, 0);
+  const manualDelta = manual.reduce(
+    (sum, t) => sum + (t.direction === 'debit' ? -num(t.amount) : num(t.amount)),
+    0
+  );
+  return round2(num(deliveredCod) - num(deliveredShipping) - returnsDebit - num(payouts) + manualDelta);
+}
+
+/** Courier cash in hand. Negative means the courier paid more than he collected. */
+export function courierOutstanding({ deliveredCod = 0, settled = 0 }) {
+  return round2(num(deliveredCod) - num(settled));
+}
+
+/** Delivery success rate: null when nothing has been delivered or failed yet. */
+export function deliverySuccessRate(delivered, failed) {
+  const d = num(delivered);
+  const f = num(failed);
+  if (d + f <= 0) return null;
+  return Math.round((d / (d + f)) * 100);
+}
+
+/** Order outcome split. Returns are NOT orders, so they never enter the order count. */
+export function orderOutcomeSplit({ totalOrders = 0, delivered = 0, failed = 0, cancelled = 0 }) {
+  const total = Math.max(0, num(totalOrders));
+  const done = num(delivered) + num(failed) + num(cancelled);
+  return {
+    total,
+    delivered: num(delivered),
+    failed: num(failed),
+    cancelled: num(cancelled),
+    inProgress: Math.max(0, total - done),
+  };
+}
+
+/** Collected COD as a percentage of the collectable COD (delivered + in progress only). */
+export function codCollectionPct(collected, collectable) {
+  const c = num(collected);
+  const t = num(collectable);
+  if (t <= 0) return 0;
+  return Math.min(100, Math.round((c / t) * 100));
+}
+
+/** Platform revenue: paid rows of the single payments ledger. */
+export function platformRevenue(payments = []) {
+  return round2(
+    payments
+      .filter((p) => p && p.status === 'paid')
+      .reduce((sum, p) => sum + num(p.amount), 0)
+  );
+}
+
+/** Normalise the historical transaction `type` values into credit/debit. */
+export function normalizeTxType(tx) {
+  const raw = String(tx?.direction || tx?.transaction_type || tx?.type || '').toUpperCase();
+  if (raw.includes('RETURN') || raw.includes('DEBIT') || raw.includes('COST') || raw.includes('DEDUCT')) return 'debit';
+  return 'credit';
+}
+
+/** Running balance for a merchant ledger, oldest first. */
+export function ledgerWithRunningBalance(transactions = []) {
+  const asc = [...transactions].sort(
+    (a, b) => new Date(a.created_at || 0).getTime() - new Date(b.created_at || 0).getTime()
+  );
+  let balance = 0;
+  const rows = asc.map((t) => {
+    const type = normalizeTxType(t);
+    balance = round2(balance + (type === 'debit' ? -num(t.amount) : num(t.amount)));
+    return { ...t, type, direction: type, running_balance: balance };
+  });
+  return rows.reverse();
+}
