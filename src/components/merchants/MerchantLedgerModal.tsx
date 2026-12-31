@@ -483,8 +483,8 @@ export const MerchantLedgerModal: React.FC<MerchantLedgerModalProps> = ({
                           </td>
                           <td className="py-2.5 px-3">
                             <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-bold ${
-                              tx.type === 'credit' 
-                                ? 'bg-emerald-100 text-emerald-800' 
+                              tx.type === 'credit'
+                                ? 'bg-emerald-100 text-emerald-800'
                                 : 'bg-rose-100 text-rose-800'
                             }`}>
                               {tx.type === 'credit' ? <ArrowDownLeft className="w-3 h-3" /> : <ArrowUpRight className="w-3 h-3" />}

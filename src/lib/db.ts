@@ -2354,6 +2354,18 @@ const supabaseDb = {
       .filter(o => COLLECTABLE.has(o.status))
       .reduce((sum, o) => sum + (Number(o.cod_amount) || 0), 0);
 
+    // Same figures scoped to the current month, which is what the dashboard
+    // headline claims ("تحصيلات الشهر").
+    const monthKey = new Date().toISOString().slice(0, 7);
+    const monthOrders = orders.filter(o =>
+      (o.created_at || '').startsWith(monthKey) || (o.delivery_date || '').startsWith(monthKey));
+    const monthCodTarget = monthOrders
+      .filter(o => COLLECTABLE.has(o.status))
+      .reduce((sum, o) => sum + (Number(o.cod_amount) || 0), 0);
+    const monthCodCollected = monthOrders
+      .filter(o => o.status === 'delivered')
+      .reduce((sum, o) => sum + (Number(o.cod_amount) || 0), 0);
+
     const customerConfirmedCount = orders.filter(o => o.customer_response_status === 'confirmed').length;
     const customerPendingCount = orders.filter(o => o.customer_response_status === 'pending').length;
     const customerRescheduledCount = orders.filter(o => o.customer_response_status === 'reschedule_requested').length;
@@ -2411,6 +2423,9 @@ const supabaseDb = {
       cancelledOrders,
       totalCodAmount,
       collectableCodAmount,
+      monthCodTarget,
+      monthCodCollected,
+      monthOrdersCount: monthOrders.length,
       deliveredCodAmount: totalCodDelivered,
       totalCodDelivered,
       deliverySuccessRate,

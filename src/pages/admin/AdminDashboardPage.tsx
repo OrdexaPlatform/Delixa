@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { useAuth } from '../../contexts/AuthContext';
+import { orderOutcomeSplit, codCollectionPct } from '../../lib/money.mjs';
 import { useLanguage } from '../../contexts/LanguageContext';
 import { db } from '../../lib/db';
 import { supabase } from '../../lib/supabase';
@@ -194,15 +195,25 @@ export const AdminDashboardPage: React.FC<AdminDashboardPageProps> = ({ navigate
   const today = new Date().toLocaleDateString('ar-EG', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
   const money = (v: any) => Math.round(Number(v) || 0).toLocaleString('en-US');
 
-  const codTarget = Number(metrics.totalCodAmount ?? 0);
-  const codCollected = Number(metrics.deliveredCodAmount ?? metrics.totalCodDelivered ?? 0);
-  const codPercent = codTarget > 0 ? Math.min(100, Math.round((codCollected / codTarget) * 100)) : 0;
+  // Collectable COD = everything that can still be collected (delivered + in progress).
+  // Cancelled / failed orders can never be collected, so they never sit in the target.
+  const codTarget = Number(metrics.monthCodTarget ?? metrics.collectableCodAmount ?? metrics.totalCodAmount ?? 0);
+  const codCollected = Number(metrics.monthCodCollected ?? metrics.deliveredCodAmount ?? metrics.totalCodDelivered ?? 0);
+  const codPercent = codCollectionPct(codCollected, codTarget);
 
   const deliveredCount = Number(metrics.deliveredOrders ?? 0);
   const failedCount = Number(metrics.failedOrders ?? 0);
+  const cancelledCount = Number(metrics.cancelledOrders ?? 0);
   const returnsCount = Number(metrics.totalReturns ?? 0);
-  const totalCount = Math.max(1, Number(metrics.totalOrders ?? 0));
-  const inProgressCount = Math.max(0, totalCount - deliveredCount - failedCount - returnsCount);
+  // Returns are not orders: they never enter the order split.
+  const split = orderOutcomeSplit({
+    totalOrders: Number(metrics.totalOrders ?? 0),
+    delivered: deliveredCount,
+    failed: failedCount,
+    cancelled: cancelledCount,
+  });
+  const totalCount = Math.max(1, split.total);
+  const inProgressCount = split.inProgress;
   const pct = (n: number) => Math.round((n / totalCount) * 100);
   const donutGradient = `conic-gradient(#6D4AFF 0 ${pct(deliveredCount)}%, #22C55E ${pct(deliveredCount)}% ${pct(deliveredCount) + pct(failedCount)}%, #F59E0B ${pct(deliveredCount) + pct(failedCount)}% ${pct(deliveredCount) + pct(failedCount) + pct(returnsCount)}%, #E7E2F5 ${pct(deliveredCount) + pct(failedCount) + pct(returnsCount)}% 100%)`;
 
@@ -235,19 +246,19 @@ export const AdminDashboardPage: React.FC<AdminDashboardPageProps> = ({ navigate
       <div className="d3-hero">
         <div className="t">تحصيلات الشهر — {(session.company as any).name}</div>
         <div className="v num">
-          {money(metrics.deliveredCodAmount ?? metrics.totalCodDelivered ?? 0)}<small>{t.currency}</small>
+          {money(metrics.monthCodCollected ?? metrics.deliveredCodAmount ?? metrics.totalCodDelivered ?? 0)}<small>{t.currency}</small>
         </div>
         <div className="m">
-          <span>مستهدف <b className="num">{money(metrics.totalCodAmount ?? 0)}</b> {t.currency}</span>
-          <span>متبقي <b className="num">{money(Math.max(0, Number(metrics.totalCodAmount ?? 0) - Number(metrics.deliveredCodAmount ?? metrics.totalCodDelivered ?? 0)))}</b></span>
+          <span>مستهدف <b className="num">{money(metrics.monthCodTarget ?? metrics.collectableCodAmount ?? metrics.totalCodAmount ?? 0)}</b> {t.currency}</span>
+          <span>متبقي <b className="num">{money(Math.max(0, Number(metrics.monthCodTarget ?? metrics.collectableCodAmount ?? metrics.totalCodAmount ?? 0) - Number(metrics.monthCodCollected ?? metrics.deliveredCodAmount ?? metrics.totalCodDelivered ?? 0)))}</b></span>
           <span>{codPercent}% من المستهدف</span>
         </div>
         <div className="bar"><i style={{ width: `${codPercent}%` }} /></div>
       </div>
 
       <div className="d3-tiles">
-        <div className="d3-tile"><span>شحنات الشهر</span><b className="num">{money(metrics.totalOrders ?? 0)}</b><i>{money(metrics.deliveredOrders ?? 0)} مسلّمة</i></div>
-        <div className="d3-tile"><span>نسبة التسليم</span><b className="num">{money(metrics.deliverySuccessRate ?? 100)}%</b><i>من إجمالي الشحنات</i></div>
+        <div className="d3-tile"><span>شحنات الشهر</span><b className="num">{money(metrics.monthOrdersCount ?? metrics.totalOrders ?? 0)}</b><i>{money(metrics.deliveredOrders ?? 0)} مسلّمة</i></div>
+        <div className="d3-tile"><span>نسبة التسليم</span><b className="num">{metrics.deliverySuccessRate === null || metrics.deliverySuccessRate === undefined ? '—' : `${money(metrics.deliverySuccessRate)}%`}</b><i>من إجمالي الشحنات</i></div>
         <div className="d3-tile"><span>مع المناديب</span><b className="num">{money(metrics.outstandingCourierCollections ?? metrics.outstandingCollections ?? 0)}</b><i>{money(metrics.couriersWithOutstandingCount ?? 0)} مندوب</i></div>
         <div className="d3-tile"><span>مرتجعات</span><b className="num">{money(metrics.totalReturns ?? 0)}</b><i>{money(metrics.activeReturns ?? 0)} معلقة</i></div>
       </div>
@@ -262,7 +273,7 @@ export const AdminDashboardPage: React.FC<AdminDashboardPageProps> = ({ navigate
             <div className="d3-lg">
               <div className="lg-cell"><em style={{ background: '#6D4AFF' }} /><span>تم التسليم</span><b className="num">{money(metrics.deliveredOrders ?? 0)}</b><i className="num">{pct(deliveredCount)}%</i></div>
               <div className="lg-cell"><em style={{ background: '#22C55E' }} /><span>متعثرة</span><b className="num">{money(metrics.failedOrders ?? 0)}</b><i className="num">{pct(failedCount)}%</i></div>
-              <div className="lg-cell"><em style={{ background: '#F59E0B' }} /><span>مرتجعة</span><b className="num">{money(metrics.totalReturns ?? 0)}</b><i className="num">{pct(returnsCount)}%</i></div>
+              <div className="lg-cell"><em style={{ background: '#F59E0B' }} /><span>مرتجعة</span><b className="num">{money(metrics.totalReturns ?? 0)}</b><i className="num">طلب إرجاع</i></div>
               <div className="lg-cell"><em style={{ background: '#E7E2F5' }} /><span>قيد التنفيذ</span><b className="num">{money(inProgressCount)}</b><i className="num">{pct(inProgressCount)}%</i></div>
             </div>
           </div>
@@ -349,7 +360,7 @@ export const AdminDashboardPage: React.FC<AdminDashboardPageProps> = ({ navigate
               {metrics.todayOverview?.deliveredToday ?? 0}
             </span>
             <span className="text-[10px] text-emerald-600 mt-1">
-              نسبة الإنجاز: {metrics.todayOverview?.successRateToday ?? 100}%
+              نسبة الإنجاز: {metrics.todayOverview?.successRateToday === null || metrics.todayOverview?.successRateToday === undefined ? '—' : `${metrics.todayOverview.successRateToday}%`}
             </span>
           </div>
 

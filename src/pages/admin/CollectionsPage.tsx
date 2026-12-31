@@ -120,7 +120,9 @@ export const CollectionsPage: React.FC<CollectionsPageProps> = ({ navigate }) =>
   }, [session]);
 
   // Calculations for KPI Cards
-  const totalOutstanding = summaries.reduce((sum, c) => sum + c.current_outstanding_balance, 0);
+  // Only money still in couriers' hands counts as outstanding; a negative
+  // balance is a credit in the courier's favour and must not net it down.
+  const totalOutstanding = summaries.reduce((sum, c) => sum + Math.max(0, c.current_outstanding_balance), 0);
   const couriersWithDebtCount = summaries.filter(c => c.current_outstanding_balance > 0).length;
   const totalDeliveredCod = summaries.reduce((sum, c) => sum + c.total_delivered_cod, 0);
   const totalSettledAmount = settlements.reduce((sum, s) => sum + (Number(s.received_amount) || 0), 0);
@@ -322,7 +324,7 @@ export const CollectionsPage: React.FC<CollectionsPageProps> = ({ navigate }) =>
             <span className="text-xs font-bold text-slate-500 font-medium">{t.currency}</span>
           </div>
           <p className="mt-2 text-xs text-slate-500 font-medium">
-            شحنات COD مسلمة بنجاح من التجار
+            شحنات COD مسلّمة وموكّلة لمناديب
           </p>
         </div>
 
@@ -500,6 +502,7 @@ export const CollectionsPage: React.FC<CollectionsPageProps> = ({ navigate }) =>
                   <tbody className="divide-y divide-slate-100">
                     {filteredSummaries.map(item => {
                       const hasOutstanding = item.current_outstanding_balance > 0;
+                      const hasCredit = item.current_outstanding_balance < 0;
                       return (
                         <tr 
                           key={item.courier_id}
@@ -564,6 +567,15 @@ export const CollectionsPage: React.FC<CollectionsPageProps> = ({ navigate }) =>
                                 </span>
                                 <span className="text-[10px] text-amber-700 font-semibold mt-0.5">
                                   بحوزة المندوب
+                                </span>
+                              </div>
+                            ) : hasCredit ? (
+                              <div className="inline-flex flex-col items-end">
+                                <span className="px-2.5 py-1 rounded-xl text-xs font-extrabold bg-sky-100 text-sky-900 border border-sky-300">
+                                  {Math.abs(item.current_outstanding_balance).toLocaleString()} {t.currency}
+                                </span>
+                                <span className="text-[10px] text-sky-700 font-semibold mt-0.5">
+                                  رصيد لصالح المندوب
                                 </span>
                               </div>
                             ) : (
