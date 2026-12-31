@@ -2,6 +2,7 @@ import express from 'express';
 import { importOutcome } from '../src/lib/importOutcome.mjs';
 import { cycleStart, effectiveLimit, limitState, limitMessageAr, effectiveHeadcountLimit, headcountMessageAr } from '../src/lib/planLimits.mjs';
 import { subscriptionWarning } from '../src/lib/subscriptionWarning.mjs';
+import { freeUntil, walletState, applyCharge, applyTopUp, ledgerBalance, MIN_TOPUP } from '../src/lib/wallet.mjs';
 import { buildCompanyExport, companyExportFilename } from '../src/lib/companyExport.mjs';
 import crypto from 'crypto';
 import { createClient, SupabaseClient } from '@supabase/supabase-js';
@@ -1658,6 +1659,110 @@ async function resolveCourierForAuthUser(dbClient: any, authUserId: string): Pro
     };
   }
 
+  // --------------------------------------------------------------------------
+  // The company wallet: a free period counted from the first shipment, then
+  // one pound per shipment taken when the shipment is created. There is no
+  // ceiling on shipments, couriers or merchants any more.
+  // --------------------------------------------------------------------------
+  async function ensureWallet(dbClient: any, companyId: string) {
+    const { data: existing } = await dbClient
+      .from('company_wallets')
+      .select('*')
+      .eq('company_id', companyId)
+      .maybeSingle();
+    if (existing) return existing;
+
+    // The free period starts at the company's first shipment, even one created
+    // before the wallet existed.
+    const { data: firstOrder } = await dbClient
+      .from('orders')
+      .select('created_at')
+      .eq('company_id', companyId)
+      .order('created_at', { ascending: true })
+      .limit(1)
+      .maybeSingle();
+    const freeFrom = firstOrder?.created_at ? new Date(firstOrder.created_at) : new Date();
+    const until = freeUntil(freeFrom);
+    const { data: created } = await dbClient
+      .from('company_wallets')
+      .insert([{
+        company_id: companyId,
+        balance: 0,
+        free_from: freeFrom.toISOString(),
+        free_until: until ? until.toISOString() : null,
+      }])
+      .select()
+      .maybeSingle();
+    return created || { company_id: companyId, balance: 0, free_until: until ? until.toISOString() : null };
+  }
+
+  /** Can this company create a shipment now, and what does it cost? */
+  async function walletGate(dbClient: any, companyId: string) {
+    const wallet = await ensureWallet(dbClient, companyId);
+    const state = walletState(wallet);
+    return { wallet, state, allowed: state.canShip };
+  }
+
+  /**
+   * Take the shipment fee. Runs before the order is inserted so a company can
+   * never end up with an unpaid shipment; if the insert then fails the caller
+   * refunds with refundShipmentFee().
+   */
+  async function chargeShipmentFee(dbClient: any, companyId: string, meta: { orderId?: string | null; orderNumber?: string | null; actorName?: string | null } = {}) {
+    const wallet = await ensureWallet(dbClient, companyId);
+    const state = walletState(wallet);
+    if (!state.canShip) return { charged: 0, blocked: true, state };
+    if (state.fee <= 0) return { charged: 0, blocked: false, state };
+
+    const { balance, charged } = applyCharge(state.balance, state.fee);
+    if (charged <= 0) return { charged: 0, blocked: true, state };
+
+    await dbClient
+      .from('company_wallets')
+      .update({ balance, updated_at: new Date().toISOString() })
+      .eq('company_id', companyId);
+
+    await dbClient.from('wallet_transactions').insert([{
+      company_id: companyId,
+      type: 'shipment_fee',
+      amount: -charged,
+      balance_before: state.balance,
+      balance_after: balance,
+      order_id: meta.orderId || null,
+      order_number: meta.orderNumber || null,
+      description: meta.orderNumber ? `خصم شحنة ${meta.orderNumber}` : 'خصم شحنة',
+      created_by: meta.actorName || 'النظام',
+    }]);
+
+    return { charged, blocked: false, state, balanceAfter: balance };
+  }
+
+  /** Give a charge back when the shipment it paid for was never created. */
+  async function refundShipmentFee(dbClient: any, companyId: string, amount: number, reason: string) {
+    if (!(amount > 0)) return;
+    const wallet = await ensureWallet(dbClient, companyId);
+    const before = Math.max(0, Number(wallet?.balance) || 0);
+    const after = applyTopUp(before, amount);
+    await dbClient
+      .from('company_wallets')
+      .update({ balance: after, updated_at: new Date().toISOString() })
+      .eq('company_id', companyId);
+    await dbClient.from('wallet_transactions').insert([{
+      company_id: companyId,
+      type: 'adjustment',
+      amount,
+      balance_before: before,
+      balance_after: after,
+      description: reason,
+      created_by: 'النظام',
+    }]);
+  }
+
+  /** The message a company sees when its balance cannot cover a shipment. */
+  function walletEmptyMessageAr(state: any) {
+    return `رصيد محفظتك ${Number(state?.balance ?? 0).toLocaleString()} ج.م ومش كفاية لشحنة جديدة (${state?.fee ?? 1} ج.م للشحنة). اشحن رصيدك (أقل شحن ${MIN_TOPUP} ج.م) وكمّل شغل — القراءة والتقارير والتصدير شغالين عادي.`;
+  }
+
   // 2. Admin Create Courier Endpoint
   app.post('/api/admin/create-courier', async (req, res) => {
     try {
@@ -2240,6 +2345,21 @@ async function resolveCourierForAuthUser(dbClient: any, authUserId: string): Pro
         updated_at: new Date().toISOString(),
       };
 
+      // The wallet decides whether a new shipment can be created.
+      const walletCheck = await walletGate(dbClient, companyId);
+      if (!walletCheck.allowed) {
+        return res.status(402).json({
+          success: false,
+          code: 'WALLET_EMPTY',
+          error: walletEmptyMessageAr(walletCheck.state),
+          wallet: walletCheck.state,
+        });
+      }
+      const feeCharge = await chargeShipmentFee(dbClient, companyId, {
+        orderNumber: genOrderNum,
+        actorName: adminProfile?.full_name || 'مدير الشركة',
+      });
+
       let createdOrder: any = null;
       const { data: insertedOrder, error: insertError } = await dbClient
         .from('orders')
@@ -2252,10 +2372,12 @@ async function resolveCourierForAuthUser(dbClient: any, authUserId: string): Pro
           const { shipping_fee: _fee, ...safeOrder } = newOrderData;
           const retryRes = await dbClient.from('orders').insert([safeOrder]).select('*').single();
           if (retryRes.error) {
+            await refundShipmentFee(dbClient, companyId, feeCharge.charged, 'رد خصم شحنة لم تُنشأ');
             return res.status(400).json({ success: false, error: retryRes.error.message });
           }
           createdOrder = retryRes.data;
         } else {
+          await refundShipmentFee(dbClient, companyId, feeCharge.charged, 'رد خصم شحنة لم تُنشأ');
           return res.status(400).json({ success: false, error: insertError.message });
         }
       } else {
@@ -2628,6 +2750,59 @@ async function resolveCourierForAuthUser(dbClient: any, authUserId: string): Pro
     }
   });
 
+  // The wallet: balance, free period and every movement of money.
+  app.get('/api/company/wallet', async (req, res) => {
+    try {
+      const authHeader = req.headers.authorization;
+      const token = authHeader?.startsWith('Bearer ') ? authHeader.substring(7) : null;
+      if (!token || !supabaseUrl || !supabaseAnonKey) {
+        return res.status(401).json({ success: false, error: 'غير مصرح' });
+      }
+
+      const callerClient = createClient(supabaseUrl, supabaseAnonKey, {
+        auth: { persistSession: false, autoRefreshToken: false },
+      });
+      const { data: userData } = await callerClient.auth.getUser(token);
+      if (!userData?.user) return res.status(401).json({ success: false, error: 'جلسة منتهية' });
+
+      const dbClient = createClient(supabaseUrl, supabaseServiceKey || supabaseAnonKey, {
+        auth: { persistSession: false, autoRefreshToken: false },
+      });
+
+      const { data: profile } = await dbClient
+        .from('profiles')
+        .select('company_id')
+        .eq('auth_user_id', userData.user.id)
+        .maybeSingle();
+      if (!profile?.company_id) {
+        return res.status(404).json({ success: false, error: 'لا توجد شركة مرتبطة بالحساب' });
+      }
+
+      const wallet = await ensureWallet(dbClient, profile.company_id);
+      const state = walletState(wallet);
+      const { data: rows } = await dbClient
+        .from('wallet_transactions')
+        .select('*')
+        .eq('company_id', profile.company_id)
+        .order('created_at', { ascending: false })
+        .limit(300);
+      const ledger = rows || [];
+      const ledgerTotal = ledgerBalance(ledger);
+
+      return res.json({
+        success: true,
+        wallet: state,
+        free_from: wallet?.free_from || null,
+        ledger,
+        ledger_total: ledgerTotal,
+        ledger_matches_balance: Math.abs(ledgerTotal - state.balance) < 0.01,
+        min_topup: MIN_TOPUP,
+      });
+    } catch (err: any) {
+      return res.status(500).json({ success: false, error: err.message });
+    }
+  });
+
   // Everything the company owns, in one file. Reading and exporting keep
   // working even when the subscription has ended.
   app.get('/api/company/export-all', async (req, res) => {
@@ -2971,6 +3146,16 @@ async function resolveCourierForAuthUser(dbClient: any, authUserId: string): Pro
         const calcShipping = Number(row.shipping_fee) || 0;
         const calcCod = Number(row.cod_amount) || 0;
 
+        // Every shipment in the batch pays its pound like any other.
+        const batchFee = await chargeShipmentFee(dbClient, companyId, {
+          orderNumber,
+          actorName: adminProfile.full_name || 'مدير النظام',
+        });
+        if (batchFee.blocked) {
+          rowErrors.push(`صف ${row.row_index}: ${walletEmptyMessageAr(batchFee.state)}`);
+          break;
+        }
+
         const { data: newOrder, error: orderErr } = await dbClient
           .from('orders')
           .insert([{
@@ -3004,6 +3189,7 @@ async function resolveCourierForAuthUser(dbClient: any, authUserId: string): Pro
           .single();
 
         if (orderErr) {
+          await refundShipmentFee(dbClient, companyId, batchFee.charged, 'رد خصم صف استيراد لم يُنشأ');
           rowErrors.push(`صف ${row.row_index}: ${orderErr.message || orderErr.code || 'خطأ غير معروف'}`);
           console.error('[IMPORT] order insert failed for row', row.row_index, orderErr.message || orderErr);
         }
