@@ -89,7 +89,8 @@ test('the legal documents exist and are linked where people need them', () => {
   assert.ok(legal.includes('١٥ يومًا'), 'the free period must read 15 days');
   assert.ok(legal.includes('غير مستردة بعد الإنشاء'), 'the pound must not read as refundable');
   assert.equal(legal.includes('السادس عشر'), false, 'the package month starts when the free period ends');
-  assert.ok(legal.includes('الكيان القانوني: [اسم الشركة المسجّلة'), 'the legal entity stays a visible placeholder');
+  assert.equal(legal.includes('الكيان القانوني'), false, 'no placeholder may show on a live page');
+  assert.equal(/\[[^\]]*اسم الشركة[^\]]*\]/.test(legal), false, 'no bracketed placeholder may show');
   const app = readFileSync('src/App.tsx', 'utf8');
   for (const path of ["'/terms'", "'/privacy'", "'/refund-policy'"]) {
     assert.ok(app.includes(path), `route ${path} is missing`);

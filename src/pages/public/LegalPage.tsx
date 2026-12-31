@@ -265,9 +265,6 @@ export const LegalPage: React.FC<LegalPageProps> = ({ doc, navigate }) => {
           <div>
             <h1 className="text-xl sm:text-2xl font-black text-slate-900">{active.title}</h1>
             <p className="text-[11px] text-slate-500 font-medium mt-1">آخر تحديث: {LAST_UPDATED}</p>
-            <p className="text-[11px] text-amber-700 bg-amber-50 border border-amber-200 rounded-lg px-2.5 py-1.5 mt-3 font-medium">
-              الكيان القانوني: [اسم الشركة المسجّلة — السجل التجاري — العنوان] — بيانات قيد الاستكمال.
-            </p>
           </div>
           {doc === 'privacy' ? <PrivacyContent /> : doc === 'refund' ? <RefundContent /> : <TermsContent />}
         </main>
