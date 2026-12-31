@@ -11,6 +11,7 @@ import dotenv from 'dotenv';
 import { setupSuperAdminRoutes } from './superAdminRoutes';
 import { hashPassword, verifyCourierPassword, normalizeEmployeeId } from './crypto';
 import { sendPushForNotification, pushServiceStatus, sendSuperAdminPush } from './push';
+import { returnReasonLabelAr } from '../src/lib/labels.mjs';
 
 dotenv.config();
 
@@ -2765,7 +2766,7 @@ async function resolveCourierForAuthUser(dbClient: any, authUserId: string): Pro
           event_type: 'return_created',
           actor: 'admin',
           actor_name: profile.full_name || 'مدير النظام',
-          details: `تم إنشاء طلب إرجاع رقم ${createdReturn.return_number} (السبب: ${return_reason})`,
+          details: `تم إنشاء طلب إرجاع رقم ${createdReturn.return_number} (السبب: ${returnReasonLabelAr(return_reason)})`,
           created_at: new Date().toISOString(),
         }]);
       } catch (_) {}

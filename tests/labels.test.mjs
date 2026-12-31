@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import {
   ORDER_LABELS, RETURN_LABELS, PAYMENT_LABELS, COURIER_LABELS, PAYMENT_METHOD_LABELS, REASON_LABELS,
   returnStatusLabelAr, returnReasonLabelAr, paymentMethodLabelAr, orderStatusLabelAr,
@@ -39,4 +40,12 @@ test('an activity row never shows the stored code', () => {
   for (const code of Object.keys(EVENT_TYPE_LABELS)) {
     assert.ok(ARABIC.test(EVENT_TYPE_LABELS[code]), `${code} is not Arabic`);
   }
+});
+
+test('the return event writes the reason in Arabic, not the code', () => {
+  const server = readFileSync('server/app.ts', 'utf8');
+  const line = server.split('\n').find((l) => l.includes('تم إنشاء طلب إرجاع رقم'));
+  assert.ok(line, 'the return event exists');
+  assert.ok(line.includes('returnReasonLabelAr(return_reason)'), 'the reason goes through the dictionary');
+  assert.equal(line.includes('${return_reason}'), false, 'the raw code must not be printed');
 });
