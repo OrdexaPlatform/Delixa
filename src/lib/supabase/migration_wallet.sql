@@ -40,3 +40,7 @@ ALTER TABLE public.companies ADD COLUMN IF NOT EXISTS pricing_mode TEXT NOT NULL
 ALTER TABLE public.companies ADD COLUMN IF NOT EXISTS package_code TEXT;
 ALTER TABLE public.companies ADD COLUMN IF NOT EXISTS pending_pricing_mode TEXT;
 ALTER TABLE public.companies ADD COLUMN IF NOT EXISTS pending_pricing_from TIMESTAMP WITH TIME ZONE;
+
+-- A payment request is either a subscription renewal or a wallet top-up; the
+-- approval route branches on this.
+ALTER TABLE public.payment_requests ADD COLUMN IF NOT EXISTS purpose TEXT NOT NULL DEFAULT 'subscription';

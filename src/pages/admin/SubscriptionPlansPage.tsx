@@ -107,6 +107,69 @@ export const SubscriptionPlansPage: React.FC<SubscriptionPlansPageProps> = ({ na
   } | null>(null);
   const [walletInfo, setWalletInfo] = useState<any>(null);
   const [switchingPricing, setSwitchingPricing] = useState(false);
+  const [topupAmount, setTopupAmount] = useState('500');
+  const [topupMethod, setTopupMethod] = useState<'instapay' | 'vodafone_cash'>('instapay');
+  const [topupImage, setTopupImage] = useState<string | null>(null);
+  const [topupName, setTopupName] = useState<string | null>(null);
+  const [topupBusy, setTopupBusy] = useState(false);
+  const [topupNote, setTopupNote] = useState<string | null>(null);
+
+  const pickTopupImage = (file: File | null) => {
+    setTopupNote(null);
+    if (!file) {
+      setTopupImage(null);
+      setTopupName(null);
+      return;
+    }
+    if (!/^image\/(png|jpe?g|webp)$/.test(file.type)) {
+      setTopupNote('صورة التحويل لازم تكون PNG أو JPG');
+      return;
+    }
+    const reader = new FileReader();
+    reader.onload = () => {
+      setTopupImage(String(reader.result || ''));
+      setTopupName(file.name);
+    };
+    reader.readAsDataURL(file);
+  };
+
+  const submitTopup = async () => {
+    setTopupNote(null);
+    const amount = Number(topupAmount);
+    if (!Number.isFinite(amount) || amount < Number(walletInfo?.min_topup || 500)) {
+      setTopupNote(`أقل مبلغ للشحن ${Number(walletInfo?.min_topup || 500).toLocaleString()} ج.م`);
+      return;
+    }
+    if (!topupImage) {
+      setTopupNote('ارفع صورة التحويل قبل الإرسال');
+      return;
+    }
+    setTopupBusy(true);
+    try {
+      const { data: sess } = await supabase.auth.getSession();
+      const token = sess?.session?.access_token;
+      if (!token) {
+        setTopupNote('انتهت الجلسة — سجّل الدخول تاني');
+        return;
+      }
+      const res = await safeFetchJson<any>('/api/company/wallet/topup', {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ amount, payment_method: topupMethod, transfer_image: topupImage }),
+      });
+      if (res.ok && res.data?.success) {
+        setTopupNote('تم إرسال طلب الشحن. الرصيد بيتضاف أول ما نأكد التحويل.');
+        setTopupImage(null);
+        setTopupName(null);
+      } else {
+        setTopupNote(res.data?.error || 'تعذر إرسال الطلب، جرب تاني');
+      }
+    } catch {
+      setTopupNote('تعذر إرسال الطلب، جرب تاني');
+    } finally {
+      setTopupBusy(false);
+    }
+  };
   const [switchNote, setSwitchNote] = useState<string | null>(null);
 
   const switchPricing = async (mode: string) => {
@@ -585,6 +648,56 @@ export const SubscriptionPlansPage: React.FC<SubscriptionPlansPageProps> = ({ na
               </table>
             </div>
           )}
+          <div className="rounded-xl border border-slate-200 bg-slate-50 p-3 space-y-2">
+            <div className="text-[11px] font-bold text-slate-700">اشحن رصيد</div>
+            <div className="flex flex-wrap items-center gap-2">
+              <input
+                type="number"
+                min={Number(walletInfo.min_topup || 500)}
+                step="50"
+                value={topupAmount}
+                onChange={(e) => setTopupAmount(e.target.value)}
+                className="w-28 px-2 py-1.5 rounded-lg border border-slate-200 bg-white font-mono text-xs"
+                aria-label="مبلغ الشحن"
+              />
+              <select
+                value={topupMethod}
+                onChange={(e) => setTopupMethod(e.target.value as any)}
+                className="px-2 py-1.5 rounded-lg border border-slate-200 bg-white text-xs"
+                aria-label="طريقة الدفع"
+              >
+                <option value="instapay">إنستاباي</option>
+                <option value="vodafone_cash">فودافون كاش</option>
+              </select>
+              <label className="px-3 py-1.5 rounded-lg border border-slate-200 bg-white text-xs font-bold text-slate-700 cursor-pointer hover:bg-slate-50">
+                {topupName ? 'تم اختيار الصورة' : 'صورة التحويل'}
+                <input
+                  type="file"
+                  accept="image/png,image/jpeg,image/webp"
+                  className="hidden"
+                  onChange={(e) => {
+                    const file = e.target.files?.[0];
+                    if (file) pickTopupImage(file);
+                    e.target.value = '';
+                  }}
+                />
+              </label>
+              <button
+                onClick={submitTopup}
+                disabled={topupBusy}
+                className="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold disabled:opacity-50"
+              >
+                {topupBusy ? 'جاري الإرسال...' : 'إرسال طلب الشحن'}
+              </button>
+            </div>
+            {topupNote && <div className="text-[11px] text-slate-700">{topupNote}</div>}
+            {receivingNumber && (
+              <div className="text-[10.5px] text-slate-500">
+                حوّل على رقم الاستلام: <span className="font-mono font-bold text-slate-800" dir="ltr">{receivingNumber}</span>
+              </div>
+            )}
+          </div>
+
           {switchNote && (
             <div className="rounded-xl bg-blue-50 border border-blue-200 text-blue-900 text-[11px] px-3 py-2">{switchNote}</div>
           )}

@@ -1634,6 +1634,72 @@ export function setupSuperAdminRoutes(router: Router, getDbClient: () => Supabas
         return res.status(409).json({ success: false, error: 'الطلب ده اتراجع قبل كده' });
       }
 
+      // A wallet top-up is not a subscription: the money goes straight into the
+      // balance the moment it is approved, and the ledger records it.
+      if ((request as any).purpose === 'wallet_topup') {
+        const amount = Math.max(0, Number(request.amount) || 0);
+        const { data: walletRow } = await supabase
+          .from('company_wallets')
+          .select('company_id, balance')
+          .eq('company_id', request.company_id)
+          .maybeSingle();
+
+        let before = Number(walletRow?.balance || 0);
+        if (!walletRow) {
+          const { data: firstOrder } = await supabase
+            .from('orders')
+            .select('created_at')
+            .eq('company_id', request.company_id)
+            .order('created_at', { ascending: true })
+            .limit(1)
+            .maybeSingle();
+          const freeFrom = firstOrder?.created_at ? new Date(firstOrder.created_at) : new Date();
+          const until = new Date(freeFrom.getTime() + 15 * 86400000);
+          await supabase.from('company_wallets').insert([{
+            company_id: request.company_id,
+            balance: 0,
+            free_from: freeFrom.toISOString(),
+            free_until: until.toISOString(),
+          }]);
+          before = 0;
+        }
+
+        const after = Math.round((before + amount) * 100) / 100;
+        const { error: walletError } = await supabase
+          .from('company_wallets')
+          .update({ balance: after, updated_at: new Date().toISOString() })
+          .eq('company_id', request.company_id);
+        if (walletError) return res.status(500).json({ success: false, error: walletError.message });
+
+        await supabase.from('wallet_transactions').insert([{
+          company_id: request.company_id,
+          type: 'topup',
+          amount,
+          balance_before: before,
+          balance_after: after,
+          description: `شحن رصيد معتمد (${request.account_code || ''})`.trim(),
+          created_by: admin?.username || admin?.full_name || 'super_admin',
+        }]);
+
+        const { data: credited } = await supabase
+          .from('payment_requests')
+          .update({
+            status: 'approved',
+            reviewed_by: admin?.username || admin?.full_name || 'super_admin',
+            reviewed_at: new Date().toISOString(),
+            updated_at: new Date().toISOString(),
+          })
+          .eq('id', request.id)
+          .select('*')
+          .single();
+
+        return res.json({
+          success: true,
+          request: credited,
+          wallet: { credited: amount, balance_before: before, balance_after: after },
+        });
+      }
+
       const { data: plan } = await supabase
         .from('platform_subscription_plans')
         .select('*')
@@ -1667,6 +1733,10 @@ export function setupSuperAdminRoutes(router: Router, getDbClient: () => Supabas
         .update({
           plan_code: request.plan_code,
           plan_name: request.plan_name,
+          pricing_mode: request.plan_code,
+          package_code: request.plan_code,
+          pending_pricing_mode: null,
+          pending_pricing_from: null,
           max_orders: plan?.order_limit ?? undefined,
           max_couriers: plan?.courier_limit ?? undefined,
           max_merchants: plan?.merchant_limit ?? undefined,

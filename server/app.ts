@@ -731,6 +731,136 @@ const requirePermission = (permission: string) => {
     }
   });
 
+  // Topping the wallet up: the same transfer-proof flow as a package, but the
+  // money lands in the wallet the moment a super admin approves it.
+  app.post('/api/company/wallet/topup', async (req, res) => {
+    try {
+      const authHeader = req.headers.authorization;
+      const token = authHeader?.startsWith('Bearer ') ? authHeader.substring(7) : null;
+      if (!token || !supabaseUrl || !supabaseAnonKey) {
+        return res.status(401).json({ success: false, error: 'غير مصرح' });
+      }
+      const callerClient = createClient(supabaseUrl, supabaseAnonKey, {
+        auth: { persistSession: false, autoRefreshToken: false },
+      });
+      const { data: userData } = await callerClient.auth.getUser(token);
+      if (!userData?.user) return res.status(401).json({ success: false, error: 'جلسة منتهية' });
+
+      const db = createClient(supabaseUrl, supabaseServiceKey || supabaseAnonKey, {
+        auth: { persistSession: false, autoRefreshToken: false },
+      });
+      const { data: profile } = await db
+        .from('profiles')
+        .select('id, company_id, role')
+        .eq('auth_user_id', userData.user.id)
+        .maybeSingle();
+      if (!profile || profile.role !== 'admin') {
+        return res.status(403).json({ success: false, error: 'شحن المحفظة متاح لمدير الشركة فقط' });
+      }
+
+      const amount = Number(req.body?.amount);
+      const method = String(req.body?.payment_method || '').trim();
+      const image = String(req.body?.transfer_image || '');
+
+      if (!Number.isFinite(amount) || amount < MIN_TOPUP) {
+        return res.status(400).json({ success: false, error: `أقل مبلغ للشحن ${MIN_TOPUP} ج.م` });
+      }
+      if (method !== 'instapay' && method !== 'vodafone_cash') {
+        return res.status(400).json({ success: false, error: 'يرجى اختيار طريقة الدفع' });
+      }
+      const match = /^data:image\/(png|jpe?g|webp);base64,([A-Za-z0-9+/=\s]+)$/.exec(image);
+      if (!match) {
+        return res.status(400).json({ success: false, error: 'صورة التحويل مطلوبة (PNG أو JPG)' });
+      }
+      const buffer = Buffer.from(match[2].replace(/\s/g, ''), 'base64');
+      if (buffer.length < 1024) {
+        return res.status(400).json({ success: false, error: 'الصورة غير واضحة، ارفع صورة التحويل الحقيقية' });
+      }
+      if (buffer.length > 6 * 1024 * 1024) {
+        return res.status(413).json({ success: false, error: 'حجم الصورة أكبر من ٦ ميجابايت' });
+      }
+
+      const { data: company } = await db
+        .from('companies')
+        .select('id, name, account_code')
+        .eq('id', profile.company_id)
+        .maybeSingle();
+      if (!company) return res.status(404).json({ success: false, error: 'الشركة غير موجودة' });
+
+      const { data: pending } = await db
+        .from('payment_requests')
+        .select('id, amount, status, created_at')
+        .eq('company_id', company.id)
+        .eq('status', 'pending')
+        .order('created_at', { ascending: false })
+        .limit(1)
+        .maybeSingle();
+      if (pending) {
+        return res.status(409).json({
+          success: false,
+          error: 'عندك طلب شحن قيد المراجعة. هنضيف الرصيد بعد ما نتأكد من التحويل.',
+          request: pending,
+        });
+      }
+
+      const ext = match[1] === 'jpeg' ? 'jpg' : match[1];
+      const path = `${company.id}/${Date.now()}-topup.${ext}`;
+      const { error: uploadError } = await db.storage
+        .from('payment-proofs')
+        .upload(path, buffer, { contentType: `image/${match[1] === 'jpg' ? 'jpeg' : match[1]}`, upsert: false });
+      if (uploadError) {
+        console.error('[API] topup upload failed:', uploadError.message);
+        return res.status(500).json({ success: false, error: 'تعذر حفظ صورة التحويل، جرب تاني' });
+      }
+
+      const { data: settings } = await db
+        .from('platform_settings')
+        .select('value')
+        .eq('key', 'general')
+        .maybeSingle();
+      const receivingNumber: string | null = (settings?.value as any)?.payment_receiving_number || null;
+
+      const { data: request, error: insertError } = await db
+        .from('payment_requests')
+        .insert([{
+          company_id: company.id,
+          account_code: company.account_code,
+          plan_code: 'wallet_topup',
+          plan_name: 'شحن رصيد المحفظة',
+          amount,
+          currency: 'EGP',
+          billing_cycle: 'wallet',
+          purpose: 'wallet_topup',
+          payment_method: method,
+          receiving_number: receivingNumber,
+          transfer_image_path: path,
+          status: 'pending',
+          requested_by: profile.id,
+        }])
+        .select('id, amount, status, created_at')
+        .single();
+      if (insertError) {
+        console.error('[API] topup insert failed:', insertError.message);
+        return res.status(500).json({ success: false, error: 'تعذر تسجيل الطلب، جرب تاني' });
+      }
+
+      try {
+        await sendSuperAdminPush(supabaseUrl, supabaseServiceKey, {
+          title: 'طلب شحن محفظة — DELIXA',
+          body: `${company.name} (${company.account_code}) — ${Number(amount).toLocaleString('en-US')} EGP`,
+          url: '/super-admin/payments',
+        });
+      } catch (pushError: any) {
+        console.warn('[API] admin push failed:', pushError?.message || pushError);
+      }
+
+      return res.json({ success: true, request, receiving_number: receivingNumber });
+    } catch (e: any) {
+      console.error('[API] wallet topup failed:', e?.message || e);
+      return res.status(500).json({ success: false, error: 'حدث خطأ داخلي' });
+    }
+  });
+
   // ----------------------------------------------------------------------------
   // Company payment history (Rabeea, 2026-12-30): the company's own requests,
   // its own transfer screenshot, and the reviewer's decision. Read-only.
