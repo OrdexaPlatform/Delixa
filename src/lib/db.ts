@@ -2612,28 +2612,24 @@ const supabaseDb = {
   },
 
   async createImportBatch(companyId: string, data: any): Promise<any> {
-    try {
-      const { data: sessData } = await supabase.auth.getSession();
-      const token = sessData?.session?.access_token;
-      if (token && typeof window !== 'undefined') {
-        const { ok, data: json } = await safeFetchJson<any>('/api/admin/import/create-batch', {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-            'Authorization': `Bearer ${token}`,
-          },
-          body: JSON.stringify(data),
-        });
-
-        if (ok && json?.success && json.batch) {
-          return json.batch;
-        }
-      }
-    } catch (e) {
-      console.warn('Backend API create-batch attempt fell back:', e);
+    const { data: sessData } = await supabase.auth.getSession();
+    const token = sessData?.session?.access_token;
+    if (!token) {
+      // No session at all: the app is running in local demo mode.
+      return demoDb.createImportBatch(companyId, data);
     }
-
-    return demoDb.createImportBatch(companyId, data);
+    // With a real session the backend is the only writer. A failure must reach
+    // the user instead of silently "succeeding" against the in-memory demo DB.
+    const { ok, data: json, error } = await safeFetchJson<any>('/api/admin/import/create-batch', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'Authorization': `Bearer ${token}`,
+      },
+      body: JSON.stringify(data),
+    });
+    if (ok && json?.success && json.batch) return json.batch;
+    throw new Error(json?.error || error || 'تعذر حفظ دفعة الشحنات على السيرفر');
   },
 
   async updateImportRow(companyId: string, rowId: string, updates: any): Promise<any> {
@@ -2672,29 +2668,24 @@ const supabaseDb = {
   },
 
   async approveAndImportBatch(companyId: string, batchId: string, options?: any): Promise<any> {
-    try {
-      const { data: sessData } = await supabase.auth.getSession();
-      const token = sessData?.session?.access_token;
-      if (token && typeof window !== 'undefined') {
-        const { ok, data: json } = await safeFetchJson<any>(`/api/admin/import/batch/${batchId}/approve`, {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-            'Authorization': `Bearer ${token}`,
-          },
-          body: JSON.stringify(options || {}),
-        });
-
-        if (ok && json?.success) {
-          notifyOrderUpdated();
-          return json;
-        }
-      }
-    } catch (e) {
-      console.warn('Backend API approve-batch attempt fell back:', e);
+    const { data: sessData } = await supabase.auth.getSession();
+    const token = sessData?.session?.access_token;
+    if (!token) {
+      return demoDb.approveAndImportBatch(companyId, batchId, options);
     }
-
-    return demoDb.approveAndImportBatch(companyId, batchId, options);
+    const { ok, data: json, error } = await safeFetchJson<any>(`/api/admin/import/batch/${batchId}/approve`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'Authorization': `Bearer ${token}`,
+      },
+      body: JSON.stringify(options || {}),
+    });
+    if (ok && json?.success) {
+      notifyOrderUpdated();
+      return json;
+    }
+    throw new Error(json?.error || error || 'تعذر اعتماد الدفعة وتحويلها لشحنات');
   },
 
   async rejectImportBatch(companyId: string, batchId: string, reason?: string): Promise<any> {

@@ -314,19 +314,23 @@ export const ExcelImportWizard: React.FC<ExcelImportWizardProps> = ({
       const createdBatch = await db.createImportBatch(currentCompany.id, batchPayload);
 
       if (autoApprove && createdBatch?.id) {
-        // Immediately approve
-        await db.approveAndImportBatch(currentCompany.id, createdBatch.id, {
+        // Immediately approve — this is the step that actually creates shipments.
+        const approved = await db.approveAndImportBatch(currentCompany.id, createdBatch.id, {
           reviewerName: currentProfile?.full_name || 'مدير النظام',
           autoAssign: autoAssignOnApprove,
           ignoreDuplicates: true,
         });
+        const created = Number(approved?.importedCount ?? approved?.batch?.imported_rows ?? 0);
+        setSuccessMessage(`تم اعتماد الدفعة وإضافة ${created} شحنة إلى قائمة الشحنات.`);
+      } else {
+        // Saved but not approved: nothing has been added to the shipments list yet.
+        setSuccessMessage('تم حفظ الدفعة بانتظار المراجعة — الشحنات لسه ما اتضافتش. افتح «استيراد الشحنات» واعتمد الدفعة عشان تتحول لشحنات.');
       }
 
-      setSuccessMessage('تم إنشاء وحفظ دفعة الشحنات بنجاح.');
       onSuccess(createdBatch);
       setTimeout(() => {
         onClose();
-      }, 1200);
+      }, 1600);
     } catch (err: any) {
       console.error('Final submit error:', err);
       setErrorMessage(err.message || 'حدث خطأ أثناء حفظ دفعة الشحنات.');
