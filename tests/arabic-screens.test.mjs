@@ -120,3 +120,11 @@ test('a return record carries the customer fields the table requires', () => {
     assert.ok(record.includes(field + ':'), `${field} is required by the table`);
   }
 });
+
+test('the collections screen never shows zeros before its data arrives', () => {
+  const page = readFileSync('src/pages/admin/CollectionsPage.tsx', 'utf8');
+  assert.match(page, /const \[loaded, setLoaded\] = useState\(false\)/);
+  assert.match(page, /loaded \? totalOutstanding\.toLocaleString\(\) : '—'/);
+  assert.match(page, /!loaded \?/, 'the empty state waits for the first load');
+  assert.match(page, /await loadData\(\);/, 'a settlement refreshes before it reports');
+});

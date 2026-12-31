@@ -53,6 +53,9 @@ export const CollectionsPage: React.FC<CollectionsPageProps> = ({ navigate }) =>
   const [activeTab, setActiveTab] = useState<'balances' | 'history'>('balances');
   const [summaries, setSummaries] = useState<CourierCollectionSummary[]>([]);
   const [settlements, setSettlements] = useState<CourierSettlement[]>([]);
+  // Until the first successful load the screen must not claim there is no
+  // money: a zero header next to a real settlement reads as a broken account.
+  const [loaded, setLoaded] = useState(false);
   const [searchTerm, setSearchTerm] = useState('');
   const [debtFilter, setDebtFilter] = useState<'all' | 'with_debt' | 'zero_debt'>('all');
   const [courierFilter, setCourierFilter] = useState<string>('all');
@@ -96,12 +99,18 @@ export const CollectionsPage: React.FC<CollectionsPageProps> = ({ navigate }) =>
   const loadData = async () => {
     if (!session) return;
     const companyId = session.company.id;
-    const [allSummaries, allSettlements] = await Promise.all([
-      db.getAllCouriersCollections(companyId),
-      db.getSettlements(companyId),
-    ]);
-    setSummaries(allSummaries);
-    setSettlements(allSettlements);
+    try {
+      const [allSummaries, allSettlements] = await Promise.all([
+        db.getAllCouriersCollections(companyId),
+        db.getSettlements(companyId),
+      ]);
+      setSummaries(allSummaries);
+      setSettlements(allSettlements);
+      setLoaded(true);
+    } catch (loadErr) {
+      console.warn('Collections load failed:', loadErr);
+      return;
+    }
 
     // If detail modal is open, refresh detail courier summary
     if (detailCourierSummary) {
@@ -228,7 +237,7 @@ export const CollectionsPage: React.FC<CollectionsPageProps> = ({ navigate }) =>
 
       showToast('success', t.settlementSuccessToast || 'تم تسجيل تسوية التحصيلات بنجاح وتحديث أرصدة المندوب.');
       setIsSettleModalOpen(false);
-      loadData();
+      await loadData();
 
       // Open receipt modal immediately for printing/sharing
       if (newSettlement) {
@@ -294,7 +303,7 @@ export const CollectionsPage: React.FC<CollectionsPageProps> = ({ navigate }) =>
           </div>
           <div className="mt-3 flex items-baseline gap-1.5">
             <span className="text-2xl font-black text-slate-900 tracking-tight">
-              {totalOutstanding.toLocaleString()}
+              {loaded ? totalOutstanding.toLocaleString() : '—'}
             </span>
             <span className="text-xs font-bold text-slate-500 font-medium">{t.currency}</span>
           </div>
@@ -319,7 +328,7 @@ export const CollectionsPage: React.FC<CollectionsPageProps> = ({ navigate }) =>
           </div>
           <div className="mt-3 flex items-baseline gap-1.5">
             <span className="text-2xl font-black text-slate-900 tracking-tight">
-              {totalDeliveredCod.toLocaleString()}
+              {loaded ? totalDeliveredCod.toLocaleString() : '—'}
             </span>
             <span className="text-xs font-bold text-slate-500 font-medium">{t.currency}</span>
           </div>
@@ -343,7 +352,7 @@ export const CollectionsPage: React.FC<CollectionsPageProps> = ({ navigate }) =>
           </div>
           <div className="mt-3 flex items-baseline gap-1.5">
             <span className="text-2xl font-black text-emerald-800 tracking-tight">
-              {totalSettledAmount.toLocaleString()}
+              {loaded ? totalSettledAmount.toLocaleString() : '—'}
             </span>
             <span className="text-xs font-bold text-emerald-600">{t.currency}</span>
           </div>
@@ -471,7 +480,12 @@ export const CollectionsPage: React.FC<CollectionsPageProps> = ({ navigate }) =>
           </div>
 
           {/* Couriers Collections Table / Cards */}
-          {filteredSummaries.length === 0 ? (
+          {!loaded ? (
+            <div className="bg-white p-12 rounded-2xl border border-slate-200 text-center">
+              <div className="w-8 h-8 border-2 border-blue-600 border-t-transparent rounded-full animate-spin mx-auto mb-3" />
+              <p className="text-sm font-bold text-slate-600">جارٍ تحميل تحصيلات المناديب…</p>
+            </div>
+          ) : filteredSummaries.length === 0 ? (
             <div className="bg-white p-12 rounded-2xl border border-slate-200 text-center">
               <div className="w-12 h-12 rounded-xl bg-slate-100 text-slate-400 flex items-center justify-center mx-auto mb-3">
                 <Banknote className="w-6 h-6" />
