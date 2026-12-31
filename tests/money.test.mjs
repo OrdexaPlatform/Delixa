@@ -118,3 +118,29 @@ test('platform revenue is one number: paid ledger rows only', () => {
   const approvedRequests = [{ amount: 899, status: 'approved' }, { amount: 999, status: 'approved' }];
   assert.equal(platformRevenue(approvedRequests), 0);
 });
+
+test('collectable COD excludes cancelled and failed orders', () => {
+  const orders = [
+    { status: 'delivered', cod_amount: 246 },
+    { status: 'pending', cod_amount: 123 },
+    { status: 'cancelled', cod_amount: 500 },
+    { status: 'failed', cod_amount: 700 },
+  ];
+  const COLLECTABLE = new Set(['delivered', 'pending', 'assigned', 'picked_up', 'in_transit', 'out_for_delivery']);
+  const collectable = orders.filter(o => COLLECTABLE.has(o.status)).reduce((s, o) => s + o.cod_amount, 0);
+  assert.equal(collectable, 369);
+  assert.equal(codCollectionPct(246, collectable), 67);
+});
+
+test('merchant ledger: legacy rows read as credits with a real running balance', () => {
+  const rows = ledgerWithRunningBalance([
+    { id: 'q1', type: 'CREDIT_TO_MERCHANT', amount: 10, created_at: '2026-12-30T10:00:00Z' },
+    { id: 'q2', type: 'CREDIT_TO_MERCHANT', amount: 10, created_at: '2026-12-30T11:00:00Z' },
+    { id: 'q3', type: 'RETURN_COST', amount: 5, created_at: '2026-12-30T12:00:00Z' },
+  ]);
+  assert.deepEqual(rows.map(r => [r.id, r.type, r.running_balance]), [
+    ['q3', 'debit', 15],
+    ['q2', 'credit', 20],
+    ['q1', 'credit', 10],
+  ]);
+});

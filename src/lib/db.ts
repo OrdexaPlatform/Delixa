@@ -1,5 +1,5 @@
 import { createClient } from '@supabase/supabase-js';
-import { returnsTotalValue, returnsDebitTotal } from './money.mjs';
+import { returnsTotalValue, returnsDebitTotal, ledgerWithRunningBalance } from './money.mjs';
 import { supabase, isSupabaseConfigured, supabaseUrl, supabaseAnonKey } from './supabase';
 import { 
   Company, 
@@ -1962,7 +1962,9 @@ const supabaseDb = {
     const deliveredCodOrders = orders.filter(o => o.status === 'delivered');
     const totalDeliveredCod = deliveredCodOrders.reduce((sum, o) => sum + (Number(o.cod_amount) || 0), 0);
     const totalSettledAmount = settlements.reduce((sum, s) => sum + (Number(s.received_amount ?? (s as any).total_amount) || 0), 0);
-    const currentOutstandingBalance = Math.max(0, totalDeliveredCod - totalSettledAmount);
+    // Not clamped: a courier who paid more than he collected carries a negative
+    // balance (credit in his favour) instead of it silently disappearing.
+    const currentOutstandingBalance = totalDeliveredCod - totalSettledAmount;
     const lastSettlementDate = settlements.length > 0 ? settlements[0].created_at : null;
 
     return {
@@ -2082,7 +2084,9 @@ const supabaseDb = {
     }
     const { data, error } = await query;
     if (error) return [];
-    return (data || []) as MerchantTransaction[];
+    // Legacy rows store type: 'CREDIT_TO_MERCHANT' | 'RETURN_COST' and have no
+    // running balance column; normalise both here so every screen agrees.
+    return ledgerWithRunningBalance((data || []) as any[]) as unknown as MerchantTransaction[];
   },
 
   async addMerchantTransaction(
@@ -2339,8 +2343,16 @@ const supabaseDb = {
     const todayOutForDelivery = todayOrders.filter(o => o.status === 'out_for_delivery').length;
     const todayRescheduled = todayOrders.filter(o => o.customer_response_status === 'reschedule_requested').length;
     const todayCancelled = todayOrders.filter(o => o.status === 'cancelled').length;
-    const successRateToday = todayDelivered + todayFailed > 0 ? Math.round((todayDelivered / (todayDelivered + todayFailed)) * 100) : 100;
-    const deliverySuccessRate = deliveredOrders + failedOrders > 0 ? Math.round((deliveredOrders / (deliveredOrders + failedOrders)) * 100) : 100;
+    // null = nothing to measure yet; the UI shows a dash instead of a fake 100%.
+    const successRateToday = todayDelivered + todayFailed > 0 ? Math.round((todayDelivered / (todayDelivered + todayFailed)) * 100) : null;
+    const deliverySuccessRate = deliveredOrders + failedOrders > 0 ? Math.round((deliveredOrders / (deliveredOrders + failedOrders)) * 100) : null;
+
+    // COD that can still be collected: delivered + anything still in flight.
+    // Cancelled and failed orders can never be collected, so they stay out.
+    const COLLECTABLE = new Set(['delivered', 'pending', 'assigned', 'picked_up', 'in_transit', 'out_for_delivery']);
+    const collectableCodAmount = orders
+      .filter(o => COLLECTABLE.has(o.status))
+      .reduce((sum, o) => sum + (Number(o.cod_amount) || 0), 0);
 
     const customerConfirmedCount = orders.filter(o => o.customer_response_status === 'confirmed').length;
     const customerPendingCount = orders.filter(o => o.customer_response_status === 'pending').length;
@@ -2353,7 +2365,7 @@ const supabaseDb = {
       const cDelivered = cOrders.filter(o => o.status === 'delivered').length;
       const cFailed = cOrders.filter(o => o.status === 'failed').length;
       const cCod = cOrders.filter(o => o.status === 'delivered').reduce((sum, o) => sum + (Number(o.cod_amount) || 0), 0);
-      const successRate = cDelivered + cFailed > 0 ? Math.round((cDelivered / (cDelivered + cFailed)) * 100) : 100;
+      const successRate = cDelivered + cFailed > 0 ? Math.round((cDelivered / (cDelivered + cFailed)) * 100) : null;
       return {
         id: c.id,
         name: c.full_name,
@@ -2398,6 +2410,7 @@ const supabaseDb = {
       failedOrders,
       cancelledOrders,
       totalCodAmount,
+      collectableCodAmount,
       deliveredCodAmount: totalCodDelivered,
       totalCodDelivered,
       deliverySuccessRate,
