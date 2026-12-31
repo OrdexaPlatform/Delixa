@@ -1,5 +1,5 @@
 import { createClient } from '@supabase/supabase-js';
-import { returnsTotalValue, returnsDebitTotal, ledgerWithRunningBalance, merchantLedgerPosition, settlementEffect } from './money.mjs';
+import { returnsTotalValue, returnsDebitTotal, ledgerWithRunningBalance, merchantLedgerPosition, merchantPosition, settlementEffect } from './money.mjs';
 import { orderStatusLabelAr } from './labels.mjs';
 import { supabase, isSupabaseConfigured, supabaseUrl, supabaseAnonKey } from './supabase';
 import { 
@@ -2362,10 +2362,18 @@ const supabaseDb = {
     // return cost only when the merchant bears it (RETURN_COST ledger rows).
     const totalReturnFees = returnsDebitTotal(returns as any, txs as any, new Set(deliveredOrders.map(o => o.id)));
 
-    // The ledger is the single source of the balance: it carries the COD
-    // credit and the shipping-fee debit of every delivered order, the return
-    // debits, the settlement rows and the manual entries.
-    const netPosition = merchantLedgerPosition(txs as any[]);
+    // The balance has to hold even when nothing wrote ledger rows: the
+    // delivered COD and its shipping fee are facts of the orders, and the
+    // return debit is a fact of the returns. merchantPosition reads those and
+    // still counts settlements and manual entries, and it skips the automatic
+    // COD credit rows so a ledger that does carry them is never counted twice.
+    const netPosition = merchantPosition({
+      deliveredCod: deliveredCodSum,
+      deliveredShipping: deliveredShippingFees,
+      returnsDebit: totalReturnFees,
+      settlements: settlements as any[],
+      transactions: txs as any[],
+    });
 
     let settledToMerchant = 0;
     let collectedFromMerchant = 0;

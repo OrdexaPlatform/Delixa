@@ -272,3 +272,27 @@ test('the balance comes straight from a complete ledger', () => {
   assert.equal(normalizeTxType({ type: 'RETURN_GOODS' }), 'debit');
   assert.equal(merchantLedgerPosition([]), 0);
 });
+
+test('a merchant who owes money shows a negative balance, not zero', () => {
+  // 300 collected on a delivered shipment, 50 shipping kept by the platform,
+  // and a 350 return debit: the merchant owes 100.
+  const position = merchantPosition({
+    deliveredCod: 300,
+    deliveredShipping: 50,
+    returnsDebit: 350,
+    settlements: [],
+    transactions: [],
+  });
+  assert.equal(position, -100);
+  // and the same figure when the ledger already carries the automatic rows
+  const withLedger = merchantPosition({
+    deliveredCod: 300,
+    deliveredShipping: 50,
+    returnsDebit: 350,
+    settlements: [],
+    transactions: [
+      { type: 'CREDIT_TO_MERCHANT', amount: 300, order_id: 'o1', created_at: '2027-01-01T10:00:00Z' },
+    ],
+  });
+  assert.equal(withLedger, -100, 'automatic rows must not be counted twice');
+});
