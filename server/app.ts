@@ -1795,39 +1795,6 @@ async function resolveCourierForAuthUser(dbClient: any, authUserId: string): Pro
   // one pound per shipment taken when the shipment is created. There is no
   // ceiling on shipments, couriers or merchants any more.
   // --------------------------------------------------------------------------
-  /**
-   * Tell a courier that a shipment is now his: a row in the bell and a web
-   * push. A courier who never opened the app still gets nothing to push to,
-   * so a failed push is not an error.
-   */
-  async function notifyCourierAssignment(
-    dbClient: any,
-    companyId: string,
-    courierId: string,
-    orderNumber: string,
-    customerName?: string,
-  ) {
-    try {
-      const { data: notification } = await dbClient
-        .from('notifications')
-        .insert([{
-          company_id: companyId,
-          recipient_role: 'courier',
-          recipient_courier_id: courierId,
-          type: 'order_assigned',
-          title: 'شحنة جديدة مسندة إليك',
-          message: `الشحنة ${orderNumber}${customerName ? ` للعميل ${customerName}` : ''} أصبحت ضمن شحناتك.`,
-        }])
-        .select()
-        .maybeSingle();
-      if (notification) {
-        await sendPushForNotification(supabaseUrl, supabaseServiceKey, notification).catch(() => null);
-      }
-    } catch (err: any) {
-      console.warn('Courier assignment notification failed:', err?.message || err);
-    }
-  }
-
   async function ensureWallet(dbClient: any, companyId: string) {
     const { data: existing } = await dbClient
       .from('company_wallets')
@@ -3460,10 +3427,6 @@ async function resolveCourierForAuthUser(dbClient: any, authUserId: string): Pro
         if (!orderErr && newOrder) {
           createdOrders.push(newOrder);
 
-          if (assignedCourierId) {
-            await notifyCourierAssignment(dbClient, companyId, assignedCourierId, newOrder.order_number, newOrder.customer_name);
-          }
-
           // Update row
           await dbClient
             .from('shipment_import_rows')
@@ -3663,8 +3626,6 @@ async function resolveCourierForAuthUser(dbClient: any, authUserId: string): Pro
             updated_at: now,
           })
           .eq('id', row.id);
-
-        await notifyCourierAssignment(dbClient, companyId, courier.id, row.created_order_number || row.external_order_id || 'شحنة');
 
         assignedCount++;
       }
