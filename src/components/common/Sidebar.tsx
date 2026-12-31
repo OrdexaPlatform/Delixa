@@ -100,7 +100,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
       
       {/* Mobile Drawer Header with Logo & Close Button */}
       <div className="lg:hidden flex items-center justify-between p-4 border-b border-slate-200 bg-white">
-        <DelixaLogo size="sm" theme="dark" variant="full" badgeText="EG" />
+        <DelixaLogo size="sm" theme="dark" variant="full" badgeText={t.egypt} />
         <button
           onClick={onCloseMobile}
           className="p-2 text-slate-500 font-medium hover:text-slate-900 rounded-xl hover:bg-slate-800 transition min-h-[44px] min-w-[44px] flex items-center justify-center cursor-pointer"
@@ -178,7 +178,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
           </span>
         </div>
         <p className="text-[10px] text-slate-500 font-medium leading-tight">
-          DELIXA SaaS Multi-Tenant Platform
+          {t.sidebarFooter}
         </p>
       </div>
 

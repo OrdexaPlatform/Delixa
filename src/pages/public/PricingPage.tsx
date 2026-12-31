@@ -42,7 +42,7 @@ interface PricingPlan {
 }
 
 export const PricingPage: React.FC<PricingPageProps> = ({ navigate }) => {
-  const { isRTL, language, setLanguage } = useLanguage();
+  const { isRTL, language, setLanguage, t } = useLanguage();
   const ArrowIcon = isRTL ? ArrowLeft : ArrowRight;
 
   const [openFaqIndex, setOpenFaqIndex] = useState<number | null>(0);
@@ -140,7 +140,7 @@ export const PricingPage: React.FC<PricingPageProps> = ({ navigate }) => {
             onClick={() => navigate('/')}
             className="cursor-pointer group flex items-center gap-3"
           >
-            <DelixaLogo size="sm" theme="dark" variant="full" badgeText="EG" />
+            <DelixaLogo size="sm" theme="dark" variant="full" badgeText={t.egypt} />
           </div>
 
           <div className="flex items-center gap-3">

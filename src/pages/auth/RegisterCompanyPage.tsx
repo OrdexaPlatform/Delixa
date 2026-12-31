@@ -136,7 +136,7 @@ export const RegisterCompanyPage: React.FC<RegisterCompanyPageProps> = ({ naviga
               <Truck className="w-4 h-4" />
             </div>
             <span className="font-extrabold text-lg text-slate-900">
-              Delixa <span className="text-[10px] text-blue-600 uppercase font-mono px-1.5 py-0.5 bg-blue-50 border border-blue-200 rounded">EG</span>
+              Delixa <span className="text-[10px] text-blue-600 font-bold px-1.5 py-0.5 bg-blue-50 border border-blue-200 rounded">{t.egypt}</span>
             </span>
           </div>
 

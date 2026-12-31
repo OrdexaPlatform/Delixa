@@ -81,7 +81,7 @@ export const Header: React.FC<HeaderProps> = ({ onToggleMobileMenu, currentPath,
               <DelixaLogo 
                 size="sm" 
                 variant="full" 
-                badgeText="EG" 
+                badgeText={t.egypt} 
                 showTagline={false} 
               />
             </div>
@@ -100,7 +100,7 @@ export const Header: React.FC<HeaderProps> = ({ onToggleMobileMenu, currentPath,
                   </span>
                 ) : (
                   <span className="inline-flex items-center px-2 py-0.5 text-[10px] font-bold bg-emerald-50 text-emerald-800 border border-emerald-200 rounded-lg">
-                    Live
+                    {t.liveBadge}
                   </span>
                 )}
               </div>
