@@ -884,20 +884,6 @@ export const CouriersPage: React.FC = () => {
           </div>
 
           <div>
-            <label className="block font-bold text-slate-700 mb-1">تكلفة الشحنة للمندوب ده (ج.م)</label>
-            <input
-              type="number"
-              min={0}
-              step="0.01"
-              value={deliveryCost}
-              onChange={e => setDeliveryCost(e.target.value)}
-              placeholder="سيبه فاضي = تكلفة الشركة الافتراضية"
-              className="w-full p-2.5 bg-slate-50 border border-slate-300 rounded-xl font-mono text-slate-900"
-            />
-            <p className="text-[10.5px] text-slate-400 mt-1">لو فاضي، كارت الأرباح هيستخدم تكلفة الشركة من الإعدادات</p>
-          </div>
-
-          <div>
             <label className="block font-bold text-slate-700 mb-1">{t.courierStatus}</label>
             <select
               value={status}
@@ -977,6 +963,20 @@ export const CouriersPage: React.FC = () => {
               onChange={e => setEmployeeId(e.target.value)}
               className="w-full p-2.5 bg-slate-50 border border-slate-300 rounded-xl font-mono font-bold text-emerald-800 text-slate-900"
             />
+          </div>
+
+          <div>
+            <label className="block font-bold text-slate-700 mb-1">تكلفة الشحنة للمندوب ده (ج.م)</label>
+            <input
+              type="number"
+              min={0}
+              step="0.01"
+              value={deliveryCost}
+              onChange={e => setDeliveryCost(e.target.value)}
+              placeholder="سيبه فاضي = تكلفة الشركة الافتراضية"
+              className="w-full p-2.5 bg-slate-50 border border-slate-300 rounded-xl font-mono text-slate-900"
+            />
+            <p className="text-[10.5px] text-slate-400 mt-1">لو فاضي، كارت الأرباح هيستخدم تكلفة الشركة من الإعدادات</p>
           </div>
 
           <div>
