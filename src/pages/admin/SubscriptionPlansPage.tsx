@@ -14,6 +14,7 @@ import {
   Sparkles,
   Upload,
   XCircle,
+  Gauge,
 } from 'lucide-react';
 
 interface SubscriptionPlansPageProps {
@@ -98,6 +99,30 @@ export const SubscriptionPlansPage: React.FC<SubscriptionPlansPageProps> = ({ na
   const [imageName, setImageName] = useState<string | null>(null);
   const [imageData, setImageData] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
+
+  const [usage, setUsage] = useState<{
+    used: number; limit: number | null; remaining: number | null;
+    percent: number; blocked: boolean; cycle?: string;
+  } | null>(null);
+
+  useEffect(() => {
+    let cancelled = false;
+    (async () => {
+      let token: string | undefined;
+      try {
+        const { data: sess } = await supabase.auth.getSession();
+        token = sess?.session?.access_token;
+      } catch {
+        token = undefined;
+      }
+      if (!token) return;
+      const { ok, data } = await safeFetchJson<any>('/api/company/plan-usage', {
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      if (!cancelled && ok && data?.success && data.usage) setUsage(data.usage);
+    })();
+    return () => { cancelled = true; };
+  }, []);
 
   const sessionCompany = adminSession?.company;
   const accountCode = company?.account_code || sessionCompany?.account_code || '—';
@@ -457,6 +482,35 @@ export const SubscriptionPlansPage: React.FC<SubscriptionPlansPageProps> = ({ na
           <span className="font-mono font-bold text-slate-900" dir="ltr">{accountCode}</span>
         </div>
       </div>
+
+      {usage && (
+        <div className={`rounded-xl border p-4 ${usage.blocked ? 'bg-rose-50 border-rose-200' : 'bg-white border-slate-200'}`}>
+          <div className="flex items-center justify-between gap-3 mb-2">
+            <span className="text-xs font-bold text-slate-700 flex items-center gap-1.5">
+              <Gauge className="w-4 h-4 text-blue-600" />
+              الشحنات في باقتك
+            </span>
+            <span className="text-xs font-mono font-bold text-slate-900">
+              {usage.limit === null ? `${usage.used} شحنة — بلا حد` : `${usage.used} / ${usage.limit}`}
+            </span>
+          </div>
+          {usage.limit !== null && (
+            <>
+              <div className="h-2 rounded-full bg-slate-100 overflow-hidden">
+                <div
+                  className={`h-full rounded-full ${usage.blocked ? 'bg-rose-500' : usage.percent >= 80 ? 'bg-amber-500' : 'bg-emerald-500'}`}
+                  style={{ width: `${usage.percent}%` }}
+                />
+              </div>
+              <p className="text-[11px] text-slate-500 mt-1.5">
+                {usage.blocked
+                  ? 'وصلت لحد الشحنات في الباقة — إنشاء الشحنات مقفول لحد ما ترقّي الباقة.'
+                  : `فاضل لك ${usage.remaining} شحنة في الدورة الحالية.`}
+              </p>
+            </>
+          )}
+        </div>
+      )}
 
       {latestRequest?.status === 'rejected' && (
         <div className="bg-rose-50 border border-rose-200 text-rose-700 text-sm rounded-xl p-3 text-center flex items-center justify-center gap-2">

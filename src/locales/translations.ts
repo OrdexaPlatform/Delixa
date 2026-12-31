@@ -76,7 +76,7 @@ export const translations = {
     metricPendingOrders: 'شحنات بانتظار التعيين',
 
     // Multi-tenant info banner
-    multiTenantBadge: 'نظام عزل البيانات المتعدد (Multi-Tenant RLS)',
+    multiTenantBadge: 'نظام عزل بيانات الشركات',
     multiTenantDesc: 'مساحة العمل الخاصة بك معزولة كلياً ومحمية على مستوى قاعدة البيانات.',
     currentCompany: 'الشركة النشطة',
 
@@ -292,11 +292,11 @@ export const translations = {
 
     // Settings Page
     settingsTitle: 'إعدادات الشركة وهندسة قواعد البيانات',
-    settingsSubtitle: 'بيانات ملف الشركة، معمارية Multi-Tenant، ونصوص سياسات Supabase RLS',
+    settingsSubtitle: 'بيانات ملف الشركة، وقواعد عزل البيانات بين الشركات، ونصوص سياسات الأمان',
     companyProfileTab: 'ملف الشركة',
-    databaseArchitectureTab: 'معمارية قاعدة البيانات و RLS',
+    databaseArchitectureTab: 'قواعد الوصول للبيانات',
     saveChanges: 'حفظ التعديلات',
-    sqlSchemaHeader: 'كود إنشاء الجداول وسياسات الأمان (PostgreSQL / Supabase RLS)',
+    sqlSchemaHeader: 'كود إنشاء الجداول وقواعد الأمان',
     copySql: 'نسخ كود SQL',
     copiedSql: 'تم النسخ بنجاح!',
 

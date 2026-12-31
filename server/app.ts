@@ -1,5 +1,6 @@
 import express from 'express';
 import { importOutcome } from '../src/lib/importOutcome.mjs';
+import { cycleStart, effectiveLimit, limitState, limitMessageAr } from '../src/lib/planLimits.mjs';
 import crypto from 'crypto';
 import { createClient, SupabaseClient } from '@supabase/supabase-js';
 import dotenv from 'dotenv';
@@ -1614,6 +1615,47 @@ async function resolveCourierForAuthUser(dbClient: any, authUserId: string): Pro
     return { allowed: true };
   }
 
+  /**
+   * How many shipments this company has used in the current billing cycle, and
+   * whether that has reached the plan's cap. The arithmetic lives in
+   * src/lib/planLimits.mjs so the screen and the API always agree.
+   */
+  async function getOrderLimitState(dbClient: any, companyId: string) {
+    const { data: company } = await dbClient
+      .from('companies')
+      .select('id, max_orders, plan_code, subscription_start_date')
+      .eq('id', companyId)
+      .maybeSingle();
+
+    let plan: any = null;
+    if (company?.plan_code) {
+      const { data: planRow } = await dbClient
+        .from('platform_subscription_plans')
+        .select('order_limit, billing_cycle')
+        .eq('code', company.plan_code)
+        .maybeSingle();
+      plan = planRow;
+    }
+
+    const limit = effectiveLimit(company || {}, plan || {});
+    const start = cycleStart(company?.subscription_start_date, plan?.billing_cycle, new Date());
+
+    let query = dbClient
+      .from('orders')
+      .select('id', { count: 'exact', head: true })
+      .eq('company_id', companyId);
+    if (start) query = query.gte('created_at', start.toISOString());
+    const { count } = await query;
+
+    const state = limitState({ used: count ?? 0, limit });
+    return {
+      ...state,
+      cycle: plan?.billing_cycle || 'monthly',
+      periodStart: start ? start.toISOString() : null,
+      planCode: company?.plan_code || null,
+    };
+  }
+
   // 2. Admin Create Courier Endpoint
   app.post('/api/admin/create-courier', async (req, res) => {
     try {
@@ -2110,6 +2152,16 @@ async function resolveCourierForAuthUser(dbClient: any, authUserId: string): Pro
         });
       }
 
+      const planUsage = await getOrderLimitState(dbClient, companyId);
+      if (planUsage.blocked) {
+        return res.status(403).json({
+          success: false,
+          code: 'PLAN_LIMIT_REACHED',
+          error: limitMessageAr(planUsage),
+          usage: planUsage,
+        });
+      }
+
       const body = req.body || {};
       const {
         merchant_id,
@@ -2488,6 +2540,43 @@ async function resolveCourierForAuthUser(dbClient: any, authUserId: string): Pro
     }
   });
 
+  // How much of the plan's shipment allowance this company has used.
+  app.get('/api/company/plan-usage', async (req, res) => {
+    try {
+      const authHeader = req.headers.authorization;
+      const token = authHeader?.startsWith('Bearer ') ? authHeader.substring(7) : null;
+
+      if (!token || !supabaseUrl || !supabaseAnonKey) {
+        return res.status(401).json({ success: false, error: 'غير مصرح' });
+      }
+
+      const callerClient = createClient(supabaseUrl, supabaseAnonKey, {
+        auth: { persistSession: false, autoRefreshToken: false },
+      });
+      const { data: userData } = await callerClient.auth.getUser(token);
+      if (!userData?.user) return res.status(401).json({ success: false, error: 'جلسة منتهية' });
+
+      const dbClient = createClient(supabaseUrl, supabaseServiceKey || supabaseAnonKey, {
+        auth: { persistSession: false, autoRefreshToken: false },
+      });
+
+      const { data: profile } = await dbClient
+        .from('profiles')
+        .select('company_id')
+        .eq('auth_user_id', userData.user.id)
+        .maybeSingle();
+
+      if (!profile?.company_id) {
+        return res.status(404).json({ success: false, error: 'لا توجد شركة مرتبطة بالحساب' });
+      }
+
+      const usage = await getOrderLimitState(dbClient, profile.company_id);
+      return res.json({ success: true, usage });
+    } catch (err: any) {
+      return res.status(500).json({ success: false, error: err.message });
+    }
+  });
+
   // ============================================================================
   // 6. SMART BULK SHIPMENTS & EXCEL IMPORT API ENDPOINTS
   // ============================================================================
@@ -2724,6 +2813,17 @@ async function resolveCourierForAuthUser(dbClient: any, authUserId: string): Pro
 
       if (validRows.length === 0) {
         return res.status(400).json({ success: false, error: 'لا توجد شحنات صالحة للاستيراد في هذه الدفعة' });
+      }
+
+      const planUsage = await getOrderLimitState(dbClient, companyId);
+      if (planUsage.limit !== null && planUsage.used + validRows.length > planUsage.limit) {
+        return res.status(403).json({
+          success: false,
+          code: 'PLAN_LIMIT_REACHED',
+          error: limitMessageAr(planUsage, validRows.length),
+          usage: planUsage,
+          batchSize: validRows.length,
+        });
       }
 
       // Fetch active couriers for auto-assignment if requested

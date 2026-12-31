@@ -522,7 +522,7 @@ CREATE POLICY "Strict Tenant Isolation for Returns"
     { id: 'pricing', label: 'تسعير الشحن', icon: Coins },
     { id: 'slots', label: 'نوافذ ومواعيد التوصيل', icon: Clock },
     { id: 'profile', label: 'الحساب والأمان', icon: User },
-    { id: 'database', label: 'قاعدة البيانات و RLS', icon: Database },
+    { id: 'database', label: 'قواعد الوصول للبيانات', icon: Database },
   ];
 
   const uploadCompanyImage = async (kind: 'logo' | 'cover', file: File) => {
@@ -1265,7 +1265,7 @@ CREATE POLICY "Strict Tenant Isolation for Returns"
                 <span>عزل متعدد الشركات</span>
               </div>
               <p className="text-[11px] text-slate-500 font-medium leading-relaxed">
-                كل جدول يحتوي على <code className="text-indigo-600 font-bold">company_id</code> إلزامي مع سياسة RLS لضمان عدم رؤية أي شركة لبيانات غيرها.
+                كل جدول فيه <code className="text-indigo-600 font-bold">company_id</code> إلزامي، ومعه قاعدة وصول بتضمن إن أي شركة متشوفش بيانات شركة تانية.
               </p>
             </div>
 

@@ -197,7 +197,7 @@ export const Header: React.FC<HeaderProps> = ({ onToggleMobileMenu, currentPath,
                     <span className="font-bold flex items-center gap-1">
                       <span>+ تسجيل شركة شحن حقيقية</span>
                     </span>
-                    <span className="text-[11px] text-blue-600">إنشاء حساب شركة شحن حقيقي مع عزل RLS كامل</span>
+                    <span className="text-[11px] text-blue-600">إنشاء حساب شركة شحن حقيقي مع عزل كامل لبيانات كل شركة</span>
                   </button>
                 </div>
               )}
