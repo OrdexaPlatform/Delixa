@@ -2357,7 +2357,7 @@ async function resolveCourierForAuthUser(dbClient: any, authUserId: string): Pro
       }
       const feeCharge = await chargeShipmentFee(dbClient, companyId, {
         orderNumber: genOrderNum,
-        actorName: adminProfile?.full_name || 'مدير الشركة',
+        actorName: profile?.full_name || 'مدير الشركة',
       });
 
       let createdOrder: any = null;
