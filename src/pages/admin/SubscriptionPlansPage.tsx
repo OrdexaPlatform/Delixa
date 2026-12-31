@@ -15,6 +15,7 @@ import {
   Upload,
   XCircle,
   Gauge,
+  Wallet,
 } from 'lucide-react';
 
 interface SubscriptionPlansPageProps {
@@ -104,6 +105,7 @@ export const SubscriptionPlansPage: React.FC<SubscriptionPlansPageProps> = ({ na
     used: number; limit: number | null; remaining: number | null;
     percent: number; blocked: boolean; cycle?: string;
   } | null>(null);
+  const [walletInfo, setWalletInfo] = useState<any>(null);
 
   useEffect(() => {
     let cancelled = false;
@@ -120,6 +122,11 @@ export const SubscriptionPlansPage: React.FC<SubscriptionPlansPageProps> = ({ na
         headers: { Authorization: `Bearer ${token}` },
       });
       if (!cancelled && ok && data?.success && data.usage) setUsage(data.usage);
+
+      const walletRes = await safeFetchJson<any>('/api/company/wallet', {
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      if (!cancelled && walletRes.ok && walletRes.data?.success) setWalletInfo(walletRes.data);
     })();
     return () => { cancelled = true; };
   }, []);
@@ -482,6 +489,78 @@ export const SubscriptionPlansPage: React.FC<SubscriptionPlansPageProps> = ({ na
           <span className="font-mono font-bold text-slate-900" dir="ltr">{accountCode}</span>
         </div>
       </div>
+
+      {walletInfo?.wallet && (
+        <div className="rounded-2xl border border-slate-200 bg-white p-4 space-y-3" id="wallet-panel">
+          <div className="flex items-center justify-between gap-3">
+            <span className="text-xs font-bold text-slate-700 flex items-center gap-1.5">
+              <Wallet className="w-4 h-4 text-emerald-600" />
+              محفظتك
+            </span>
+            <span className="text-lg font-black font-mono text-slate-900">
+              {Number(walletInfo.wallet.balance || 0).toLocaleString()} <span className="text-xs font-normal">ج.م</span>
+            </span>
+          </div>
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 text-[11px]">
+            <div className="rounded-xl bg-emerald-50 border border-emerald-200 px-3 py-2">
+              <div className="text-emerald-700 font-bold">الفترة المجانية</div>
+              <div className="text-emerald-900 font-mono">
+                {walletInfo.wallet.inFreePeriod
+                  ? `فاضل ${walletInfo.wallet.daysLeftInFreePeriod} يوم`
+                  : 'خلصت'}
+              </div>
+            </div>
+            <div className="rounded-xl bg-slate-50 border border-slate-200 px-3 py-2">
+              <div className="text-slate-600 font-bold">نظامك</div>
+              <div className="text-slate-900">
+                {walletInfo.wallet.mode === 'wallet'
+                  ? 'محفظة — جنيه للشحنة'
+                  : `باقة ${Number(walletInfo.wallet.cap || 0).toLocaleString()} شحنة`}
+              </div>
+            </div>
+            <div className="rounded-xl bg-slate-50 border border-slate-200 px-3 py-2">
+              <div className="text-slate-600 font-bold">شحنات الشهر</div>
+              <div className="text-slate-900 font-mono">
+                {walletInfo.wallet.shipmentsThisCycle}
+                {walletInfo.wallet.cap ? ` / ${Number(walletInfo.wallet.cap).toLocaleString()}` : ''}
+              </div>
+            </div>
+          </div>
+          {Array.isArray(walletInfo.ledger) && walletInfo.ledger.length > 0 && (
+            <div className="overflow-x-auto">
+              <table className="w-full text-[11px]">
+                <thead>
+                  <tr className="text-slate-500 border-b border-slate-200">
+                    <th className="py-1.5 text-start font-bold">الحركة</th>
+                    <th className="py-1.5 text-start font-bold">المبلغ</th>
+                    <th className="py-1.5 text-start font-bold">الرصيد قبل → بعد</th>
+                    <th className="py-1.5 text-start font-bold">التاريخ</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {walletInfo.ledger.slice(0, 8).map((row: any) => (
+                    <tr key={row.id} className="border-b border-slate-100 last:border-0">
+                      <td className="py-1.5 text-slate-800">
+                        {row.type === 'topup' ? 'شحن رصيد' : row.type === 'shipment_fee' ? `خصم شحنة ${row.order_number || ''}` : (row.description || 'تسوية')}
+                      </td>
+                      <td className={`py-1.5 font-mono font-bold ${Number(row.amount) < 0 ? 'text-rose-700' : 'text-emerald-700'}`} dir="ltr">
+                        {Number(row.amount).toLocaleString()}
+                      </td>
+                      <td className="py-1.5 font-mono text-slate-600" dir="ltr">
+                        {Number(row.balance_before).toLocaleString()} → {Number(row.balance_after).toLocaleString()}
+                      </td>
+                      <td className="py-1.5 text-slate-500">{new Date(row.created_at).toLocaleDateString('ar-EG')}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+          <p className="text-[10.5px] text-slate-400">
+            أقل مبلغ شحن {Number(walletInfo.min_topup || 500).toLocaleString()} ج.م. الشحن بيتخصم وقت إنشاء الشحنة، والقراءة والتقارير والتصدير شغالين حتى لو الرصيد صفر.
+          </p>
+        </div>
+      )}
 
       {usage && (
         <div className={`rounded-xl border p-4 ${usage.blocked ? 'bg-rose-50 border-rose-200' : 'bg-white border-slate-200'}`}>
