@@ -144,3 +144,15 @@ test('merchant ledger: legacy rows read as credits with a real running balance',
     ['q1', 'credit', 10],
   ]);
 });
+
+test('ledger keeps the raw type so automatic COD rows are not counted twice', () => {
+  const rows = ledgerWithRunningBalance([
+    { id: 'c1', type: 'CREDIT_TO_MERCHANT', amount: 2150, created_at: '2026-12-29T07:00:00Z' },
+    { id: 'm1', type: 'MANUAL_ADJUSTMENT', amount: 10, created_at: '2026-12-29T09:00:00Z' },
+  ]);
+  const autoTypes = ['CREDIT_TO_MERCHANT', 'RETURN_COST'];
+  const manual = rows.filter(r => !autoTypes.includes(String(r.raw_type || r.type || '').toUpperCase()));
+  assert.deepEqual(manual.map(r => r.id), ['m1']);
+  assert.equal(rows.find(r => r.id === 'c1').type, 'credit');
+  assert.equal(rows.find(r => r.id === 'c1').raw_type, 'CREDIT_TO_MERCHANT');
+});

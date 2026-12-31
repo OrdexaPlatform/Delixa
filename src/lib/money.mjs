@@ -140,7 +140,7 @@ export function ledgerWithRunningBalance(transactions = []) {
   const rows = asc.map((t) => {
     const type = normalizeTxType(t);
     balance = round2(balance + (type === 'debit' ? -num(t.amount) : num(t.amount)));
-    return { ...t, type, direction: type, running_balance: balance };
+    return { ...t, type, direction: type, raw_type: t.type || t.transaction_type, running_balance: balance };
   });
   return rows.reverse();
 }

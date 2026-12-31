@@ -1991,7 +1991,9 @@ const supabaseDb = {
 
   async getOutstandingCollectionsTotal(companyId: string): Promise<{ totalOutstanding: number; couriersWithDebtCount: number }> {
     const summaries = await this.getAllCouriersCollections(companyId);
-    const totalOutstanding = summaries.reduce((sum, s) => sum + s.current_outstanding_balance, 0);
+    // Negative balances are credits in the courier's favour and must not net
+    // down the money that is still in other couriers' hands.
+    const totalOutstanding = summaries.reduce((sum, s) => sum + Math.max(0, s.current_outstanding_balance), 0);
     const couriersWithDebtCount = summaries.filter(s => s.current_outstanding_balance > 0).length;
     return {
       totalOutstanding: Math.round(totalOutstanding * 100) / 100,
@@ -2269,7 +2271,9 @@ const supabaseDb = {
     // Manual ledger entries (anything that is not an automatic COD credit or a
     // return cost, both of which are already accounted for above).
     const autoTypes = ['CREDIT_TO_MERCHANT', 'RETURN_COST'];
-    const manualEntries = (txs as any[]).filter(t => !autoTypes.includes(String(t.type || t.transaction_type || '').toUpperCase()));
+    const manualEntries = (txs as any[]).filter(
+      t => !autoTypes.includes(String(t.raw_type || t.type || t.transaction_type || '').toUpperCase())
+    );
     const manualDelta = manualEntries.reduce(
       (sum, t) => sum + ((t.direction === 'debit') ? -(Number(t.amount) || 0) : (Number(t.amount) || 0)), 0);
 
