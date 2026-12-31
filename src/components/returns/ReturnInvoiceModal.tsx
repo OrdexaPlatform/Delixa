@@ -2,6 +2,7 @@ import React from 'react';
 import { useLanguage } from '../../contexts/LanguageContext';
 import { ReturnRecord, Order, Merchant, Courier } from '../../types';
 import { RETURN_REASONS } from '../../lib/db';
+import { orderStatusLabelAr } from '../../lib/labels.mjs';
 import { Modal } from '../common/Modal';
 import { 
   Printer, 
@@ -294,7 +295,7 @@ ${returnRecord.merchant_charge_amount ? `مديونية التاجر: ${returnRe
               </div>
               <div className="flex items-center justify-between">
                 <span className="text-slate-500 font-medium">حالة الشحنة الأصلية:</span>
-                <span className="font-bold text-slate-800">{order?.status || '—'}</span>
+                <span className="font-bold text-slate-800">{orderStatusLabelAr(order?.status)}</span>
               </div>
               <div className="flex items-center justify-between pt-1 border-t border-slate-200">
                 <span className="text-slate-500 font-medium">{t.assignedReturnCourier}:</span>
