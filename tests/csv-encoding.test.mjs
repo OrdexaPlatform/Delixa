@@ -17,3 +17,10 @@ test('an xlsx is still read as a binary array', () => {
   assert.match(engine, /XLSX\.read\(bytes, \{ type: 'array'/);
   assert.match(engine, /bytes\[0\] === 0x50 && bytes\[1\] === 0x4b/);
 });
+
+test('the everyday Arabic header for a phone number maps to the phone field', () => {
+  const phoneField = engine.slice(engine.indexOf("key: 'customer_phone'"), engine.indexOf("key: 'alternative_phone'"));
+  for (const word of ['تليفون', 'تلفون', 'موبايل', 'جوال']) {
+    assert.ok(phoneField.includes(`'${word}'`), `${word} is not recognised as a phone header`);
+  }
+});

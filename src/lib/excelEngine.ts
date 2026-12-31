@@ -80,7 +80,7 @@ export const STANDARD_IMPORT_FIELDS: StandardFieldDef[] = [
     labelAr: 'رقم الهاتف الأساسي',
     labelEn: 'Primary Phone',
     required: true,
-    synonyms: ['رقم الهاتف', 'الهاتف', 'الموبايل', 'رقم الموبايل', 'phone', 'mobile', 'phone number', 'customer phone', 'mobile number', 'tel', 'phone 1'],
+    synonyms: ['رقم الهاتف', 'الهاتف', 'الموبايل', 'رقم الموبايل', 'تليفون', 'تلفون', 'موبايل', 'جوال', 'رقم التليفون', 'رقم الجوال', 'phone', 'mobile', 'phone number', 'customer phone', 'mobile number', 'tel', 'phone 1'],
     example: '01012345678',
     description: 'رقم هاتف محمول مصري صحيح مكون من 11 رقماً (010, 011, 012, 015)',
   },
