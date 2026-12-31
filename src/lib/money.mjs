@@ -35,21 +35,50 @@ export function returnCostSplit({ payer, cost, refundable }) {
 }
 
 /**
- * Merchant net position.
- * credit  = COD collected on delivered orders
- * debit   = shipping fees on delivered orders + returned goods value + merchant-borne return cost + payouts
- * `manual` carries merchant_transactions rows (direction credit/debit).
+ * What a merchant is debited for a set of returns:
+ *   goods value (return_amount + other_cost)  ← the money the customer got back
+ * + the return cost, but only when the merchant bears it.
+ * The cost comes from the RETURN_COST ledger entry when one exists (that is
+ * where the payer decision is recorded); legacy returns without such a row
+ * fall back to return_shipping_cost, which is how they were always charged.
  */
-export function merchantNet({ deliveredCod = 0, deliveredShipping = 0, returns = [], payouts = 0, manual = [] }) {
-  const returnsDebit = returns.reduce((sum, r) => {
-    const cost = num(r.merchant_charge_amount) || num(r.return_shipping_cost);
-    return sum + num(r.return_amount) + num(r.other_cost) + cost;
-  }, 0);
-  const manualDelta = manual.reduce(
+export function returnsDebitTotal(returns = [], transactions = [], deliveredOrderIds = null) {
+  const costRows = (transactions || []).filter((t) =>
+    String(t?.type || t?.transaction_type || '').toUpperCase().includes('RETURN')
+  );
+  const costByReturn = new Map();
+  for (const t of costRows) {
+    const key = t.reference_return_id || t.return_id;
+    if (key) costByReturn.set(key, (costByReturn.get(key) || 0) + num(t.amount));
+  }
+  return round2(
+    (returns || []).reduce((sum, r) => {
+      const recorded = costByReturn.has(r.id);
+      const cost = recorded ? costByReturn.get(r.id) : num(r.return_shipping_cost);
+      // Goods are only refunded to the merchant's account when the original
+      // order had actually been delivered and collected. A return on an
+      // undelivered order never paid the merchant, so there is nothing to take back.
+      const goodsPaid = deliveredOrderIds === null
+        ? true
+        : (deliveredOrderIds instanceof Set ? deliveredOrderIds.has(r.order_id) : (deliveredOrderIds || []).includes(r.order_id));
+      const goods = goodsPaid ? num(r.return_amount) + num(r.other_cost) : 0;
+      return sum + goods + cost;
+    }, 0)
+  );
+}
+
+/**
+ * Merchant net position.
+ * credit = COD collected on delivered orders + manual credits
+ * debit  = shipping fees on delivered orders + returns debit + payouts + manual debits
+ */
+export function merchantNet({ deliveredCod = 0, deliveredShipping = 0, returns = [], returnsDebit, payouts = 0, manual = [] }) {
+  const debit = returnsDebit !== undefined ? num(returnsDebit) : returnsDebitTotal(returns);
+  const manualDelta = (manual || []).reduce(
     (sum, t) => sum + (t.direction === 'debit' ? -num(t.amount) : num(t.amount)),
     0
   );
-  return round2(num(deliveredCod) - num(deliveredShipping) - returnsDebit - num(payouts) + manualDelta);
+  return round2(num(deliveredCod) - num(deliveredShipping) - debit - num(payouts) + manualDelta);
 }
 
 /** Courier cash in hand. Negative means the courier paid more than he collected. */

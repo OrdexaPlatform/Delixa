@@ -1,5 +1,5 @@
 import { createClient } from '@supabase/supabase-js';
-import { returnsTotalValue } from './money.mjs';
+import { returnsTotalValue, returnsDebitTotal } from './money.mjs';
 import { supabase, isSupabaseConfigured, supabaseUrl, supabaseAnonKey } from './supabase';
 import { 
   Company, 
@@ -1582,6 +1582,8 @@ const supabaseDb = {
     return_shipping_cost: number;
     other_cost?: number;
     total_return_amount: number;
+    return_cost_payer?: 'customer' | 'merchant' | 'none';
+    return_cost_amount?: number;
     return_reason: ReturnReason;
     other_reason?: string;
     notes?: string;
@@ -1613,6 +1615,8 @@ const supabaseDb = {
               return_shipping_cost: data.return_shipping_cost,
               other_cost: data.other_cost,
               total_return_amount: data.total_return_amount,
+              return_cost_payer: data.return_cost_payer,
+              return_cost_amount: data.return_cost_amount,
               return_reason: data.return_reason,
               other_reason: data.other_reason,
               notes: data.notes,
@@ -2248,10 +2252,24 @@ const supabaseDb = {
     const deliveredCodSum = deliveredOrders.reduce((sum, o) => sum + (Number(o.cod_amount) || 0), 0);
     const deliveredShippingFees = deliveredOrders.reduce((sum, o) => sum + (Number(o.shipping_fee) || 0), 0);
 
-    const totalReturnFees = returns.reduce((sum, r) => sum + (Number(r.return_shipping_cost) || 0), 0);
-    const payoutsSum = settlements.reduce((sum, s) => sum + (Number((s as any).amount || s.paid_amount) || 0), 0);
+    // Returns debit the merchant for the goods the customer got back plus the
+    // return cost only when the merchant bears it (RETURN_COST ledger rows).
+    const totalReturnFees = returnsDebitTotal(returns as any, txs as any, new Set(deliveredOrders.map(o => o.id)));
+    const payoutsSum = settlements
+      .filter((s: any) => (s.type || s.settlement_type) !== 'collection_from_merchant')
+      .reduce((sum, s) => sum + (Number((s as any).amount || s.paid_amount) || 0), 0);
+    const collectedFromMerchant = settlements
+      .filter((s: any) => (s.type || s.settlement_type) === 'collection_from_merchant')
+      .reduce((sum, s) => sum + (Number((s as any).amount || s.paid_amount) || 0), 0);
 
-    const netPosition = deliveredCodSum - deliveredShippingFees - totalReturnFees - payoutsSum;
+    // Manual ledger entries (anything that is not an automatic COD credit or a
+    // return cost, both of which are already accounted for above).
+    const autoTypes = ['CREDIT_TO_MERCHANT', 'RETURN_COST'];
+    const manualEntries = (txs as any[]).filter(t => !autoTypes.includes(String(t.type || t.transaction_type || '').toUpperCase()));
+    const manualDelta = manualEntries.reduce(
+      (sum, t) => sum + ((t.direction === 'debit') ? -(Number(t.amount) || 0) : (Number(t.amount) || 0)), 0);
+
+    const netPosition = deliveredCodSum - deliveredShippingFees - totalReturnFees - payoutsSum + collectedFromMerchant + manualDelta;
     const lastSettlement = settlements.length > 0 ? settlements[0].created_at : null;
 
     return {

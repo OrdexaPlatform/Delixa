@@ -2278,6 +2278,8 @@ const requirePermission = (permission: string) => {
         return_shipping_cost,
         other_cost,
         total_return_amount,
+        return_cost_payer,
+        return_cost_amount,
         return_reason,
         other_reason,
         notes,
@@ -2339,20 +2341,30 @@ const requirePermission = (permission: string) => {
         return res.status(400).json({ success: false, error: returnInsertErr.message });
       }
 
-      // If merchant debit applies
-      if (order.merchant_id && Number(return_shipping_cost) > 0) {
+      // Merchant is charged the return cost ONLY when the merchant bears it.
+      // The payer decision is recorded as a RETURN_COST ledger row (amount 0
+      // when the customer or nobody pays) so the merchant ledger never has to
+      // guess from the return record alone.
+      const costPayer = ['customer', 'merchant', 'none'].includes(String(return_cost_payer))
+        ? String(return_cost_payer)
+        : 'merchant';
+      const costAmount = Math.max(0, Number(return_cost_amount ?? return_shipping_cost) || 0);
+      const merchantCharge = costPayer === 'merchant' ? costAmount : 0;
+      if (order.merchant_id && (costAmount > 0 || costPayer !== 'merchant')) {
         try {
           await dbClient.from('merchant_transactions').insert([{
             company_id: companyId,
             merchant_id: order.merchant_id,
             transaction_type: 'RETURN_COST',
             direction: 'debit',
-            amount: Number(return_shipping_cost),
+            amount: merchantCharge,
             reference_type: 'return',
             reference_id: createdReturn.id,
             return_id: createdReturn.id,
             return_number: createdReturn.return_number,
-            description: `تكلفة شحن مرتجع رقم ${createdReturn.return_number}`,
+            description: costPayer === 'merchant'
+              ? `تكلفة شحن مرتجع رقم ${createdReturn.return_number}`
+              : `مرتجع رقم ${createdReturn.return_number} — تكلفة الإرجاع على ${costPayer === 'customer' ? 'العميل' : 'لا أحد'}`,
             created_by: profile.full_name || 'مدير النظام',
             created_at: new Date().toISOString(),
           }]);

@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
   returnTotal, returnCostSplit, merchantNet, courierOutstanding, deliverySuccessRate,
-  orderOutcomeSplit, codCollectionPct, platformRevenue, normalizeTxType, ledgerWithRunningBalance, returnsTotalValue,
+  orderOutcomeSplit, codCollectionPct, platformRevenue, normalizeTxType, ledgerWithRunningBalance, returnsTotalValue, returnsDebitTotal,
 } from '../src/lib/money.mjs';
 
 test('return total = goods + shipping + other (RET-670241-844)', () => {
@@ -18,16 +18,6 @@ test('return cost split: customer pays -> merchant charged nothing', () => {
   assert.deepEqual(returnCostSplit({ payer: 'none', cost: 45, refundable: 780 }), { merchantCharge: 0, customerNetRefund: 780 });
   // never refund a negative amount
   assert.equal(returnCostSplit({ payer: 'customer', cost: 900, refundable: 780 }).customerNetRefund, 0);
-});
-
-test('merchant net: QA store with 123 COD and a 5 EGP return', () => {
-  const net = merchantNet({ deliveredCod: 123, deliveredShipping: 0, returns: [{ return_amount: 50, return_shipping_cost: 5 }], payouts: 0 });
-  assert.equal(net, 68);
-});
-
-test('merchant net: returned goods are debited, not just the shipping', () => {
-  const withGoods = merchantNet({ deliveredCod: 2150, returns: [{ return_amount: 2150, return_shipping_cost: 45 }] });
-  assert.equal(withGoods, -45);
 });
 
 test('merchant net: manual ledger rows move the balance', () => {
@@ -87,4 +77,32 @@ test('returns total value aggregates the full return, not the stored cost column
   // the old behaviour (summing the stored cost column) under-reported by 3,190
   assert.equal(rows.reduce((s, r) => s + Number(r.total_return_amount || 0), 0), 85);
   assert.equal(returnsTotalValue([]), 0);
+});
+
+test('returns debit: goods value is charged and the cost follows the payer', () => {
+  const ret = { id: 'r1', return_amount: 2150, return_shipping_cost: 45, other_cost: 0 };
+  // customer paid the cost -> only goods are debited (no RETURN_COST row)
+  assert.equal(returnsDebitTotal([ret], []), 2195);
+  // merchant paid the cost -> goods + recorded charge
+  assert.equal(returnsDebitTotal([ret], [{ type: 'RETURN_COST', amount: 45, reference_return_id: 'r1' }]), 2195);
+  // merchant cost recorded as 0 (customer/none pays) -> goods only
+  assert.equal(returnsDebitTotal([{ ...ret }], [{ type: 'RETURN_COST', amount: 0, reference_return_id: 'r1' }]), 2150);
+});
+
+test('merchant net debits returned goods, not only the shipping', () => {
+  const net = merchantNet({ deliveredCod: 2150, returns: [{ id: 'r1', return_amount: 2150, return_shipping_cost: 45 }] });
+  assert.equal(net, -45);
+  assert.equal(merchantNet({ deliveredCod: 123, returns: [{ id: 'r2', return_amount: 50, return_shipping_cost: 5 }] }), 68);
+});
+
+test('returns debit: goods only for returns of delivered orders', () => {
+  const rets = [
+    { id: 'r1', order_id: 'o1', return_amount: 50, return_shipping_cost: 5, other_cost: 0 },
+    { id: 'r2', order_id: 'o2', return_amount: 2150, return_shipping_cost: 45, other_cost: 0 },
+  ];
+  const delivered = new Set(['o2']);
+  // o1 was never delivered -> only its cost (5) is charged; o2 goods + cost
+  assert.equal(returnsDebitTotal(rets, [], delivered), 5 + 2150 + 45);
+  // without the delivered set (legacy callers) everything is charged
+  assert.equal(returnsDebitTotal(rets, []), 55 + 2195);
 });

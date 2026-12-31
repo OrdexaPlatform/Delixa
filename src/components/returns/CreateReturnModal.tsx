@@ -213,6 +213,8 @@ export const CreateReturnModal: React.FC<CreateReturnModalProps> = ({
         return_shipping_cost: numShippingCost,
         other_cost: numOtherCost,
         total_return_amount: numCost,
+        return_cost_payer: returnCostPayer,
+        return_cost_amount: numCost,
         return_reason: returnReason,
         other_reason: otherReason.trim() || undefined,
         notes: notes.trim() || undefined,
