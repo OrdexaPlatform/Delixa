@@ -25,7 +25,6 @@ import { Modal } from '../../components/common/Modal';
 import { CourierDateSelector } from '../../components/courier/CourierDateSelector';
 import { getTodayDateString, formatArabicFullDate } from '../../utils/dateUtils';
 import { 
-import { governorateLabelAr } from '../../lib/labels.mjs';
   Truck, 
   BadgeCheck, 
   MapPin, 
@@ -60,6 +59,7 @@ import { governorateLabelAr } from '../../lib/labels.mjs';
   CheckCheck,
   Bell
 } from 'lucide-react';
+import { governorateLabelAr } from '../../lib/labels.mjs';
 
 interface CourierDashboardPageProps {
   navigate: (path: string) => void;

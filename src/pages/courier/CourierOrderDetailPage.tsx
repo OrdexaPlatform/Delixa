@@ -8,7 +8,6 @@ import { openWhatsAppChat, generateWhatsAppConfirmationMessage, getConfirmationU
 import { Order, DeliveryFailureReason, Merchant } from '../../types';
 import { Modal } from '../../components/common/Modal';
 import { 
-import { governorateLabelAr } from '../../lib/labels.mjs';
   ArrowLeft, 
   ArrowRight, 
   Phone, 
@@ -30,6 +29,7 @@ import { governorateLabelAr } from '../../lib/labels.mjs';
   FileText,
   UserCheck
 } from 'lucide-react';
+import { governorateLabelAr } from '../../lib/labels.mjs';
 
 interface CourierOrderDetailPageProps {
   orderId: string;

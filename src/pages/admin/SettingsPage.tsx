@@ -8,7 +8,6 @@ import { db, DEFAULT_DELIVERY_SLOTS, DEFAULT_SHIPPING_PRICING, EGYPT_GOVERNORATE
 import { DeliverySlot, ShippingPricingSettings, PricingModel } from '../../types';
 import { getErrorMessage } from '../../utils/errorHandler';
 import { 
-import { governorateLabelAr } from '../../lib/labels.mjs';
   Settings, 
   Building2, 
   Database, 
@@ -37,6 +36,7 @@ import { governorateLabelAr } from '../../lib/labels.mjs';
   Calculator,
   Percent,
 } from 'lucide-react';
+import { governorateLabelAr } from '../../lib/labels.mjs';
 
 type SettingsTab = 'company' | 'pricing' | 'slots' | 'profile' | 'database';
 

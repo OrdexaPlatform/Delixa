@@ -23,7 +23,7 @@ import { useLanguage } from '../../../contexts/LanguageContext';
 import { db } from '../../../lib/db';
 import { ShipmentImportBatch, ShipmentImportRow, Courier } from '../../../types';
 import { exportErrorsToExcel, downloadExcelFile } from '../../../lib/excelEngine';
-import { governorateLabelAr } from '../../lib/labels.mjs';
+import { governorateLabelAr } from '../../../lib/labels.mjs';
 
 interface BatchDetailsModalProps {
   isOpen: boolean;

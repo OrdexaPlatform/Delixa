@@ -23,7 +23,6 @@ import { useLanguage } from '../../../contexts/LanguageContext';
 import { db } from '../../../lib/db';
 import { Merchant, ShipmentImportRow } from '../../../types';
 import { 
-import { governorateLabelAr } from '../../lib/labels.mjs';
   parseSpreadsheetBuffer, 
   processAndValidateRows, 
   generateExcelTemplate,
@@ -32,6 +31,7 @@ import { governorateLabelAr } from '../../lib/labels.mjs';
   autoDetectColumnMapping,
   downloadExcelFile
 } from '../../../lib/excelEngine';
+import { governorateLabelAr } from '../../../lib/labels.mjs';
 
 interface ExcelImportWizardProps {
   isOpen: boolean;
