@@ -75,7 +75,7 @@ const main = async () => {
   const before = await usage(token);
   console.log(`usage before: ${before.used} / ${before.limit} (blocked=${before.blocked})`);
 
-  const merchant = (await (await rest(`merchants?select=id,name&company_id=eq.${QA.companyId}&limit=1`)).json())[0];
+  const merchant = (await (await rest(`merchants?select=id,store_name&company_id=eq.${QA.companyId}&limit=1`)).json())[0];
   if (!merchant) throw new Error('no QA merchant found');
 
   // Pin the cap to the current usage so the next order must be refused.
