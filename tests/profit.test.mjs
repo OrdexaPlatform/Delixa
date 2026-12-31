@@ -83,3 +83,18 @@ test('missing or negative numbers never move the profit', () => {
   assert.equal(returnLegCost({ delivery_cost_per_order: 9 }), 9);
   assert.equal(returnLegCost({ delivery_cost_per_order: 9, return_cost_per_order: 4 }), 4);
 });
+
+test('a delivered shipment with no fee is counted so the screen can explain a loss', () => {
+  const p = companyProfit({
+    orders: [
+      { id: '1', status: 'delivered', shipping_fee: 0, courier_id: 'c1' },
+      { id: '2', status: 'delivered', shipping_fee: 50, courier_id: 'c1' },
+      { id: '3', status: 'pending', courier_id: 'c1' },
+    ],
+    company: { delivery_cost_per_order: 15 },
+  });
+  assert.equal(p.deliveredOrders, 2);
+  assert.equal(p.missingShippingFee, 1);
+  assert.equal(p.revenue, 50);
+  assert.equal(p.profitBeforeReturns, 20);
+});

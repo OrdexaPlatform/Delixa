@@ -862,8 +862,9 @@ export const OrdersFoundationPage: React.FC<OrdersFoundationPageProps> = ({ init
                       {/* COD Amount */}
                       <td className="py-3.5 px-4 font-extrabold text-slate-900">
                         <div>{Number(order.cod_amount).toLocaleString()} {t.currency}</div>
-                        <div className="text-[10px] text-slate-500 font-normal mt-0.5 whitespace-nowrap">
+                        <div className={`text-[10px] font-normal mt-0.5 whitespace-nowrap ${order.status === 'delivered' && !(Number(order.shipping_fee) > 0) ? 'text-rose-600 font-bold' : 'text-slate-500'}`}>
                           {Number(order.shipping_fee || 0).toLocaleString()} {t.currency} شحن
+                          {order.status === 'delivered' && !(Number(order.shipping_fee) > 0) && ' · بدون سعر شحن'}
                         </div>
                       </td>
 
@@ -1123,6 +1124,14 @@ export const OrdersFoundationPage: React.FC<OrdersFoundationPageProps> = ({ init
                   <div>قيمة المنتجات: <span className="font-bold text-emerald-900">{Math.max(0, Number(currentOrder.cod_amount) - Number(currentOrder.shipping_fee || 0)).toLocaleString()} {t.currency}</span></div>
                   <div>مصاريف الشحن: <span className="font-bold text-emerald-900">{Number(currentOrder.shipping_fee || 0).toLocaleString()} {t.currency}</span></div>
                 </div>
+                {currentOrder.status === 'delivered' && !(Number(currentOrder.shipping_fee) > 0) && (
+                  <div className="mt-2 flex items-start gap-2 rounded-xl border border-rose-200 bg-rose-50 px-3 py-2 text-[11px] text-rose-800">
+                    <AlertTriangle className="w-4 h-4 shrink-0" />
+                    <span>
+                      الشحنة دي اتسلّمت من غير سعر شحن، فمفيش إيراد عليها والتكلفة بتتحسب عليها — عشان كده الأرباح في التقرير بتطلع أقل من الحقيقة. سعّر الشحن من تعديل الشحنة.
+                    </span>
+                  </div>
+                )}
               </div>
 
               {/* Failure details section (if failed) */}

@@ -73,6 +73,11 @@ export function companyProfit({ orders = [], returns = [], couriers = [], compan
     0,
   );
 
+  // A delivered shipment with no fee earns nothing while it still costs the
+  // delivery: the merchant sees a loss they cannot explain. Count them so the
+  // screen can say why instead of showing a red number out of nowhere.
+  const missingShippingFee = delivered.filter((o) => !(Number(o?.shipping_fee) > 0)).length;
+
   const profitBeforeReturns = revenue - deliveryCost;
   const returnsTotal = failedCost + returnsCost;
 
@@ -86,6 +91,7 @@ export function companyProfit({ orders = [], returns = [], couriers = [], compan
     profitAfterReturns: round2(profitBeforeReturns - returnsTotal),
     profit: round2(profitBeforeReturns - returnsTotal),
     deliveredOrders: delivered.length,
+    missingShippingFee,
     failedOrders: failed.length,
     returns: (returns || []).length,
     deliveryCostRate: Math.max(0, num(company?.delivery_cost_per_order)),

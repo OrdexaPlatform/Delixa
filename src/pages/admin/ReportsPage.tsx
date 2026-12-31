@@ -695,9 +695,6 @@ export const ReportsPage: React.FC = () => {
               <BarChart3 className="w-6 h-6 text-blue-600" />
               <span>{t.navReports}</span>
             </h1>
-            <span className="px-2.5 py-0.5 text-xs font-bold bg-blue-50 text-blue-700 border border-blue-200 rounded-lg">
-              Operational Reporting Engine
-            </span>
           </div>
           <p className="text-xs sm:text-sm text-slate-500 font-medium mt-1">
             تقارير تشغيلية فورية، كشوف حسابات المتاجر، نسب الإنجاز وتصدير ملفات Excel / CSV
@@ -932,6 +929,14 @@ export const ReportsPage: React.FC = () => {
             </span>
           </div>
         </div>
+        {profitMetrics.missingShippingFee > 0 && (
+          <div className="mt-3 flex items-start gap-2 rounded-xl border border-rose-200 bg-rose-50 px-3 py-2 text-[11px] text-rose-800">
+            <AlertTriangle className="w-4 h-4 shrink-0" />
+            <span>
+              {profitMetrics.missingShippingFee} شحنة مسلّمة من غير سعر شحن — مفيش إيراد عليها والتكلفة بتتحسب عليها، فالأرباح بتطلع أقل من الحقيقة. سعّر الشحن على الشحنات دي من شاشة الشحنة.
+            </span>
+          </div>
+        )}
       </div>
 
       {/* 4. Tab 1: Orders & Delivery Performance Report */}
