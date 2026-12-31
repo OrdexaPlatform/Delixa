@@ -960,6 +960,33 @@ const requirePermission = (permission: string) => {
     return verified.data.session;
   }
 
+
+/**
+ * Resolve the courier record for an authenticated auth user.
+ * `couriers` has no auth_user_id column: the link is
+ * profiles.auth_user_id -> couriers.profile_id (older rows used couriers.id).
+ */
+async function resolveCourierForAuthUser(dbClient: any, authUserId: string): Promise<{ id: string; company_id: string } | null> {
+  const { data: profile } = await dbClient
+    .from('profiles')
+    .select('id, role, company_id')
+    .eq('auth_user_id', authUserId)
+    .maybeSingle();
+  if (!profile) return null;
+  const { data: byProfile } = await dbClient
+    .from('couriers')
+    .select('id, company_id')
+    .eq('profile_id', profile.id)
+    .maybeSingle();
+  if (byProfile) return byProfile;
+  const { data: byId } = await dbClient
+    .from('couriers')
+    .select('id, company_id')
+    .eq('id', profile.id)
+    .maybeSingle();
+  return byId || null;
+}
+
   app.post('/api/courier/login', async (req, res) => {
     try {
       const { employee_id, password, company_id } = req.body || {};
@@ -1055,10 +1082,14 @@ const requirePermission = (permission: string) => {
       const dbClient = createClient(supabaseUrl, supabaseServiceKey || supabaseAnonKey, { auth: { persistSession: false, autoRefreshToken: false } });
       
       const { data: profile } = await dbClient.from('profiles').select('role, company_id').eq('auth_user_id', userData.user.id).maybeSingle();
-      if (!profile || profile.role !== 'courier') return res.status(403).json({ success: false, error: 'Not a courier' });
+      if (!profile || profile.role !== 'courier') {
+        return res.status(403).json({ success: false, error: 'الحساب ده مش حساب مندوب. سجّل دخول من بوابة المندوب.' });
+      }
 
-      const { data: courierRec } = await dbClient.from('couriers').select('id').eq('auth_user_id', userData.user.id).maybeSingle();
-      if (!courierRec) return res.status(403).json({ success: false, error: 'Courier profile not found' });
+      const courierRec = await resolveCourierForAuthUser(dbClient, userData.user.id);
+      if (!courierRec) {
+        return res.status(403).json({ success: false, error: 'مفيش ملف مندوب مرتبط بالحساب ده. كلّم إدارة الشركة.' });
+      }
 
       let { data: order } = await dbClient.from('orders').select('id, company_id, courier_id').eq('confirmation_token', rawToken).maybeSingle();
       if (!order && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(rawToken)) {
@@ -1066,9 +1097,15 @@ const requirePermission = (permission: string) => {
         if (byId) order = byId;
       }
 
-      if (!order) return res.status(404).json({ success: false, error: 'Order not found' });
-      if (order.company_id !== profile.company_id) return res.status(403).json({ success: false, error: 'Order belongs to another company' });
-      if (order.courier_id !== courierRec.id) return res.status(403).json({ success: false, error: 'Order is not assigned to you' });
+      if (!order) {
+        return res.status(404).json({ success: false, error: 'الشحنة مش موجودة. اتأكد إن الكود اللي على الباركود بتاع الشحنة.' });
+      }
+      if (order.company_id !== profile.company_id) {
+        return res.status(403).json({ success: false, error: 'الشحنة دي تابعة لشركة تانية.' });
+      }
+      if (order.courier_id !== courierRec.id) {
+        return res.status(403).json({ success: false, error: 'الشحنة دي مش مسندة لك. كلّم إدارة الشركة لو المفروض تكون لك.' });
+      }
 
       return res.json({ success: true, order_id: order.id });
     } catch (err: any) {
@@ -1125,9 +1162,9 @@ const requirePermission = (permission: string) => {
       // Security Check: If courier, verify order assignment
       if (author_type === 'courier') {
         const { data: profile } = await dbClient.from('profiles').select('role, company_id').eq('auth_user_id', userData.user.id).maybeSingle();
-        if (!profile || profile.role !== 'courier') return res.status(403).json({ success: false, error: 'Not a courier' });
-        const { data: courierRec } = await dbClient.from('couriers').select('id').eq('auth_user_id', userData.user.id).maybeSingle();
-        if (!courierRec) return res.status(403).json({ success: false, error: 'Courier profile not found' });
+        if (!profile || profile.role !== 'courier') return res.status(403).json({ success: false, error: 'الحساب ده مش حساب مندوب' });
+        const courierRec = await resolveCourierForAuthUser(dbClient, userData.user.id);
+        if (!courierRec) return res.status(403).json({ success: false, error: 'مفيش ملف مندوب مرتبط بالحساب ده' });
         const { data: order } = await dbClient.from('orders').select('courier_id, company_id').eq('id', req.params.id).maybeSingle();
         if (!order || order.company_id !== profile.company_id || order.courier_id !== courierRec.id) {
           return res.status(403).json({ success: false, error: 'Order not assigned to this courier' });
