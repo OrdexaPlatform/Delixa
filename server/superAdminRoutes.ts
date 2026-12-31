@@ -2,6 +2,7 @@ import { Router, Request, Response, NextFunction } from 'express';
 import { SupabaseClient } from '@supabase/supabase-js';
 import { hashPassword, verifyPassword, generateSecureToken } from './crypto';
 import { vapidPublicKeyForClient, sendSuperAdminPush } from './push';
+import { platformRevenue } from '../src/lib/money.mjs';
 
 // In-memory fallback presence store
 const memoryPresence = new Map<string, any>();
@@ -734,14 +735,15 @@ export function setupSuperAdminRoutes(router: Router, getDbClient: () => Supabas
       const ordersThisMonth = orders.filter(o => o.created_at && o.created_at.startsWith(currentMonthStr)).length;
 
       // Revenue Metrics (From platform payments)
+      // Single source of truth: platform_payments with status 'paid'.
       const successfulPayments = payments.filter(p => p.status === 'paid');
-      const totalRevenue = successfulPayments.reduce((sum, p) => sum + (Number(p.amount) || 0), 0);
-      const revenueToday = successfulPayments
-        .filter(p => p.payment_date && p.payment_date.startsWith(todayStr))
-        .reduce((sum, p) => sum + (Number(p.amount) || 0), 0);
-      const revenueThisMonth = successfulPayments
-        .filter(p => p.payment_date && p.payment_date.startsWith(currentMonthStr))
-        .reduce((sum, p) => sum + (Number(p.amount) || 0), 0);
+      const totalRevenue = platformRevenue(payments);
+      const revenueToday = platformRevenue(
+        successfulPayments.filter(p => p.payment_date && p.payment_date.startsWith(todayStr))
+      );
+      const revenueThisMonth = platformRevenue(
+        successfulPayments.filter(p => p.payment_date && p.payment_date.startsWith(currentMonthStr))
+      );
 
       // Subscriptions metrics
       const activeSubscriptions = subscriptions.filter(s => s.status === 'active').length;
@@ -1552,16 +1554,18 @@ export function setupSuperAdminRoutes(router: Router, getDbClient: () => Supabas
 
       const enriched = (requests || []).map((r: any) => ({ ...r, company: companyMap[r.company_id] || null }));
 
-      // Revenue = approved money only. Rejected and pending never count.
+      // Revenue = money actually received. Approved requests are money only once
+      // they exist in platform_payments, which is the same ledger the dashboard
+      // and the payments page read. (Approving a request now writes that row.)
       const { data: approvedRows } = await supabase
-        .from('payment_requests')
-        .select('amount, currency, reviewed_at, created_at')
-        .eq('status', 'approved')
+        .from('platform_payments')
+        .select('amount, currency, payment_date, created_at, status')
+        .eq('status', 'paid')
         .limit(5000);
       const now = new Date();
       const monthStart = new Date(now.getFullYear(), now.getMonth(), 1);
       const dayStart = new Date(now.getFullYear(), now.getMonth(), now.getDate());
-      const when = (r: any) => new Date(r.reviewed_at || r.created_at).getTime();
+      const when = (r: any) => new Date(r.payment_date || r.created_at).getTime();
       const sum = (rows: any[]) => rows.reduce((total, r) => total + Number(r.amount || 0), 0);
       const approvedAll = approvedRows || [];
       const monthRows = approvedAll.filter((r: any) => when(r) >= monthStart.getTime());
@@ -1697,6 +1701,34 @@ export function setupSuperAdminRoutes(router: Router, getDbClient: () => Supabas
         auto_renewal: false,
       }]);
 
+      // Record the money in the single revenue ledger (platform_payments) so the
+      // dashboard, the payments page and the company statement agree.
+      try {
+        const paymentNumber = `PR-${String(request.id).slice(0, 8).toUpperCase()}`;
+        const { data: existingPayment } = await supabase
+          .from('platform_payments')
+          .select('id')
+          .eq('payment_number', paymentNumber)
+          .maybeSingle();
+        if (!existingPayment) {
+          await supabase.from('platform_payments').insert([{
+            company_id: request.company_id,
+            payment_number: paymentNumber,
+            plan_name: request.plan_name || 'اشتراك المنصة',
+            amount: Number(request.amount) || 0,
+            currency: request.currency || 'EGP',
+            payment_method: request.payment_method || 'bank_transfer',
+            transaction_id: request.transfer_reference || paymentNumber,
+            payment_date: iso(new Date()),
+            status: 'paid',
+            notes: `طلب دفع معتمد ${paymentNumber}`,
+            created_at: new Date().toISOString(),
+          }]);
+        }
+      } catch (payErr: any) {
+        console.warn('platform_payments write notice:', payErr?.message || payErr);
+      }
+
       const { data: updated } = await supabase
         .from('payment_requests')
         .update({
@@ -1778,9 +1810,9 @@ export function setupSuperAdminRoutes(router: Router, getDbClient: () => Supabas
       const currentMonthStr = todayStr.substring(0, 7);
 
       const successful = payments.filter(p => p.status === 'paid');
-      const totalRevenue = successful.reduce((sum, p) => sum + (Number(p.amount) || 0), 0);
-      const revenueToday = successful.filter(p => p.payment_date && p.payment_date.startsWith(todayStr)).reduce((sum, p) => sum + (Number(p.amount) || 0), 0);
-      const revenueThisMonth = successful.filter(p => p.payment_date && p.payment_date.startsWith(currentMonthStr)).reduce((sum, p) => sum + (Number(p.amount) || 0), 0);
+      const totalRevenue = platformRevenue(payments);
+      const revenueToday = platformRevenue(successful.filter(p => p.payment_date && p.payment_date.startsWith(todayStr)));
+      const revenueThisMonth = platformRevenue(successful.filter(p => p.payment_date && p.payment_date.startsWith(currentMonthStr)));
       const pendingCount = payments.filter(p => p.status === 'pending').length;
       const failedCount = payments.filter(p => p.status === 'failed').length;
       const refundCount = payments.filter(p => p.status === 'refunded').length;

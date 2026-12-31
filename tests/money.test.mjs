@@ -106,3 +106,15 @@ test('returns debit: goods only for returns of delivered orders', () => {
   // without the delivered set (legacy callers) everything is charged
   assert.equal(returnsDebitTotal(rets, []), 55 + 2195);
 });
+
+test('platform revenue is one number: paid ledger rows only', () => {
+  const ledger = [
+    { amount: 1500, status: 'paid', payment_date: '2026-12-29' },
+    { amount: 899, status: 'pending', payment_date: '2026-12-30' },
+    { amount: 999, status: 'refunded', payment_date: '2026-12-30' },
+  ];
+  assert.equal(platformRevenue(ledger), 1500);
+  // an approved request that never wrote a ledger row must not invent revenue
+  const approvedRequests = [{ amount: 899, status: 'approved' }, { amount: 999, status: 'approved' }];
+  assert.equal(platformRevenue(approvedRequests), 0);
+});
