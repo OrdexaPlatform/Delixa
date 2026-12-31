@@ -135,3 +135,11 @@ test('the import summary does not show two different totals under one word', () 
   assert.ok(wizard.includes('سليمة بدون تحذير'), 'the tab counts the rows with no warning');
   assert.equal(wizard.includes('شحنات سليمة'), false);
 });
+
+test('a delivered shipment cannot have its money changed', () => {
+  const db = readFileSync('src/lib/db.ts', 'utf8');
+  const update = db.slice(db.indexOf('async updateOrder('), db.indexOf('async updateOrder(') + 1400);
+  assert.match(update, /existing\.status === 'delivered'/, 'the guard reads the current status');
+  assert.match(update, /moneyChanged/, 'the guard compares the money fields');
+  assert.match(update, /لا يمكن تعديل مبلغ التحصيل/, 'the refusal is in Arabic');
+});

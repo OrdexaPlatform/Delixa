@@ -1231,6 +1231,20 @@ const supabaseDb = {
   },
 
   async updateOrder(companyId: string, id: string, data: Partial<Order>): Promise<Order | null> {
+    // A delivered shipment has already been paid for and collected. Changing
+    // its money after the fact moves the merchant's balance and the reports
+    // while the courier still holds the cash he actually collected, so the
+    // money fields are locked once the shipment is delivered.
+    const existing = await this.getOrderById(companyId, id);
+    if (existing && existing.status === 'delivered') {
+      const moneyChanged =
+        (data.cod_amount !== undefined && Number(data.cod_amount) !== Number(existing.cod_amount)) ||
+        (data.shipping_fee !== undefined && Number(data.shipping_fee) !== Number(existing.shipping_fee));
+      if (moneyChanged) {
+        throw new Error('الشحنة مسلّمة بالفعل وتم تحصيل مبلغها. لا يمكن تعديل مبلغ التحصيل أو مصاريف الشحن بعد التسليم — سجّل مرتجعًا أو قيدًا يدويًا بدلًا من ذلك.');
+      }
+    }
+
     const { data: updated, error } = await supabase
       .from('orders')
       .update({ ...data, updated_at: new Date().toISOString() })
