@@ -108,8 +108,16 @@ test('switching systems only takes effect when its date arrives', () => {
   assert.equal(effectiveMode({}, firstShipment), 'wallet', 'the wallet is the default');
 });
 
-test('a switch lands at the start of the next month', () => {
-  const next = nextMonthStart(new Date('2026-12-18T10:00:00Z'));
-  assert.equal(next.toISOString().slice(0, 10), '2027-01-01');
+test('a switch lands on the same day next month, at midnight', () => {
+  // A package month starts the day the free period ended, so the next cycle
+  // starts on that same day of the month, not on the first of the calendar
+  // month. Read the local date parts: toISOString would shift them by the
+  // server's offset and make this test pass or fail depending on the timezone.
+  const next = nextMonthStart(new Date('2026-12-18T10:00:00'));
+  assert.equal(next.getFullYear(), 2027);
+  assert.equal(next.getMonth(), 0);
+  assert.equal(next.getDate(), 18);
+  assert.equal(next.getHours(), 0);
+  assert.equal(next.getMinutes(), 0);
   assert.equal(nextMonthStart('nonsense'), null);
 });
