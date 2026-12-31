@@ -102,3 +102,12 @@ test('the legal documents exist and are linked where people need them', () => {
   assert.ok(register.includes('agree-legal') && register.includes('agreeTerms'), 'registration must ask for consent');
   assert.ok(register.includes('يرجى الموافقة على شروط الاستخدام'), 'consent must be enforced');
 });
+
+test('creating a return never writes a column the table does not have', () => {
+  const server = readFileSync('server/app.ts', 'utf8');
+  const start = server.indexOf('const newReturnRecord');
+  const record = server.slice(start, start + 900);
+  assert.equal(record.includes('return_type'), false, 'returns has no return_type column');
+  const client = readFileSync('src/lib/db.ts', 'utf8');
+  assert.equal(client.includes("return_type: 'full_return'"), false);
+});

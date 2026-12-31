@@ -2671,7 +2671,6 @@ async function resolveCourierForAuthUser(dbClient: any, authUserId: string): Pro
         order_id: order.id,
         merchant_id: order.merchant_id,
         courier_id: courier_id || order.courier_id || null,
-        return_type: return_type || 'full_return',
         return_amount: Number(return_amount) || 0,
         return_shipping_cost: Number(return_shipping_cost) || 0,
         other_cost: Number(other_cost) || 0,
@@ -2693,7 +2692,10 @@ async function resolveCourierForAuthUser(dbClient: any, authUserId: string): Pro
 
       if (returnInsertErr) {
         console.error('API create-return insert error:', returnInsertErr);
-        return res.status(400).json({ success: false, error: returnInsertErr.message });
+        return res.status(400).json({
+          success: false,
+          error: 'تعذر إنشاء طلب الإرجاع. يرجى المحاولة مرة أخرى أو التواصل مع الدعم.',
+        });
       }
 
       // Merchant is charged the return cost ONLY when the merchant bears it.

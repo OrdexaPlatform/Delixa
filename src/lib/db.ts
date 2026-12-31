@@ -1689,7 +1689,6 @@ const supabaseDb = {
             body: JSON.stringify({
               order_id: data.order_id,
               courier_id: data.courier_id,
-              return_type: 'full_return',
               return_shipping_cost: data.return_shipping_cost,
               other_cost: data.other_cost,
               total_return_amount: data.total_return_amount,
