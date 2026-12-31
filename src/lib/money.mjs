@@ -137,11 +137,90 @@ export function platformRevenue(payments = []) {
   );
 }
 
-/** Normalise the historical transaction `type` values into credit/debit. */
+/** The stored type of a ledger row, whatever the caller calls the column. */
+export function txTypeOf(tx) {
+  return String(tx?.raw_type || tx?.type || tx?.transaction_type || '').toUpperCase();
+}
+
+/**
+ * Normalise a ledger row into credit/debit.
+ *
+ * The ledger table has no `direction` column: the meaning lives in the type.
+ * A merchant settlement is money leaving the company to the merchant, so it is
+ * a debit — reading it as a credit is what made settled balances stay due.
+ */
 export function normalizeTxType(tx) {
-  const raw = String(tx?.direction || tx?.transaction_type || tx?.type || '').toUpperCase();
+  const raw = txTypeOf(tx);
   if (raw.includes('RETURN') || raw.includes('DEBIT') || raw.includes('COST') || raw.includes('DEDUCT')) return 'debit';
+  if (raw.includes('SETTLEMENT') || raw.includes('PAYOUT') || raw.includes('WITHDRAW')) return 'debit';
+  if (raw.includes('COLLECTION') || raw.includes('DEPOSIT')) return 'credit';
   return 'credit';
+}
+
+/** A settlement written to the ledger (already counted from merchant_settlements). */
+export function isSettlementTx(tx) {
+  const raw = txTypeOf(tx);
+  return raw.includes('SETTLEMENT') || raw.includes('PAYOUT') || raw.includes('COLLECTION');
+}
+
+/** The automatic COD credit written when an order is delivered. */
+export function isAutoCodCredit(tx) {
+  return txTypeOf(tx) === 'CREDIT_TO_MERCHANT' && Boolean(tx?.reference_order_id || tx?.order_id);
+}
+
+/** Amount stored on a settlement row, whichever column this vintage uses. */
+export function settlementAmount(s) {
+  return num(s?.amount ?? s?.paid_amount ?? s?.net_paid_amount ?? s?.total_amount);
+}
+
+const PAYOUT_TYPES = new Set(['payout_to_merchant', 'payout', 'net_settlement']);
+const COLLECTION_TYPES = new Set(['collection_from_merchant', 'debt_collection', 'collection']);
+
+/** What a merchant settlement does to the balance: out to the merchant, or in from him. */
+export function settlementEffect(settlement) {
+  const kind = String(settlement?.type || settlement?.settlement_type || 'payout_to_merchant');
+  const amount = Math.abs(settlementAmount(settlement));
+  if (COLLECTION_TYPES.has(kind)) return { direction: 'credit', amount };
+  if (PAYOUT_TYPES.has(kind)) return { direction: 'debit', amount };
+  return { direction: 'debit', amount };
+}
+
+/**
+ * The merchant's balance: what the company owes him, or he owes the company.
+ *
+ *   due = delivered COD − shipping fees − returns debit
+ *         − settlements paid to the merchant + settlements collected from him
+ *         ± manual ledger entries
+ *
+ * Settlements are read from merchant_settlements only. Their mirror rows in
+ * merchant_transactions are skipped, so a settlement can never be counted
+ * twice and can never cancel itself out.
+ */
+export function merchantPosition({
+  deliveredCod = 0,
+  deliveredShipping = 0,
+  returnsDebit = 0,
+  settlements = [],
+  transactions = [],
+} = {}) {
+  let payouts = 0;
+  let collections = 0;
+  for (const s of settlements || []) {
+    const effect = settlementEffect(s);
+    if (effect.direction === 'debit') payouts += effect.amount;
+    else collections += effect.amount;
+  }
+
+  const manualDelta = (transactions || [])
+    .filter((t) => !isSettlementTx(t) && !isAutoCodCredit(t) && !txTypeOf(t).includes('RETURN_COST'))
+    .reduce((sum, t) => {
+      const amount = num(t?.amount);
+      return sum + (normalizeTxType(t) === 'debit' ? -amount : amount);
+    }, 0);
+
+  return round2(
+    num(deliveredCod) - num(deliveredShipping) - num(returnsDebit) - payouts + collections + manualDelta
+  );
 }
 
 /** Running balance for a merchant ledger, oldest first. */

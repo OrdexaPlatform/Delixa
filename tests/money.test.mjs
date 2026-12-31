@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import {
   returnTotal, returnCostSplit, merchantNet, courierOutstanding, deliverySuccessRate,
   orderOutcomeSplit, codCollectionPct, platformRevenue, normalizeTxType, ledgerWithRunningBalance, returnsTotalValue, returnsDebitTotal, courierCodTotals,
+  merchantPosition,
 } from '../src/lib/money.mjs';
 
 test('return total = goods + shipping + other (RET-670241-844)', () => {
@@ -187,4 +188,71 @@ test('realtime channels are unique per subscriber (no shared-topic teardown)', a
   const src = readFileSync(new URL('../src/lib/db.ts', import.meta.url), 'utf8');
   assert.match(src, /delixa-live-sync-\$\{\+\+liveChannelSeq\}/, 'channel name must be unique per subscriber');
   assert.doesNotMatch(src, /\.channel\('delixa-live-sync'\)/, 'shared channel name is back');
+});
+
+// ---------------------------------------------------------------- settlements --
+test('a merchant settlement reduces what is due, exactly once', () => {
+  const position = merchantPosition({
+    deliveredCod: 3220,
+    deliveredShipping: 200,
+    settlements: [{ type: 'payout_to_merchant', amount: 3020 }],
+    transactions: [{ type: 'MERCHANT_SETTLEMENT', amount: 3020 }],
+  });
+  assert.equal(position, 0, 'settling the whole balance must leave nothing due');
+});
+
+test('the settlement ledger mirror cannot cancel the settlement out', () => {
+  const withoutMirror = merchantPosition({
+    deliveredCod: 1000,
+    settlements: [{ type: 'payout_to_merchant', amount: 400 }],
+    transactions: [],
+  });
+  const withMirror = merchantPosition({
+    deliveredCod: 1000,
+    settlements: [{ type: 'payout_to_merchant', amount: 400 }],
+    transactions: [{ type: 'MERCHANT_SETTLEMENT', amount: 400 }],
+  });
+  assert.equal(withoutMirror, 600);
+  assert.equal(withMirror, 600);
+});
+
+test('a collection from the merchant adds to what he owes back', () => {
+  const position = merchantPosition({
+    deliveredCod: 0,
+    settlements: [{ type: 'collection_from_merchant', amount: 250 }],
+    transactions: [{ type: 'MERCHANT_SETTLEMENT', amount: 250 }],
+  });
+  assert.equal(position, 250);
+});
+
+test('manual debits subtract even though the table has no direction column', () => {
+  assert.equal(normalizeTxType({ type: 'DEBIT_FROM_MERCHANT' }), 'debit');
+  assert.equal(normalizeTxType({ type: 'MERCHANT_SETTLEMENT' }), 'debit');
+  assert.equal(normalizeTxType({ type: 'CREDIT_TO_MERCHANT' }), 'credit');
+  const position = merchantPosition({
+    deliveredCod: 500,
+    transactions: [
+      { type: 'CREDIT_TO_MERCHANT', amount: 100 },
+      { type: 'DEBIT_FROM_MERCHANT', amount: 40 },
+    ],
+  });
+  assert.equal(position, 560);
+});
+
+test('the ledger running balance treats a settlement as money out', () => {
+  const rows = ledgerWithRunningBalance([
+    { type: 'CREDIT_TO_MERCHANT', amount: 3000, created_at: '2026-12-31T09:00:00Z', reference_order_id: 'o1' },
+    { type: 'MERCHANT_SETTLEMENT', amount: 3020, created_at: '2026-12-31T09:32:00Z' },
+  ]);
+  const settlement = rows.find((r) => r.raw_type === 'MERCHANT_SETTLEMENT');
+  assert.equal(settlement.direction, 'debit');
+  assert.equal(rows[0].running_balance, -20);
+});
+
+test('an automatic COD credit is not double counted as a manual entry', () => {
+  const position = merchantPosition({
+    deliveredCod: 700,
+    transactions: [{ type: 'CREDIT_TO_MERCHANT', amount: 700, reference_order_id: 'o1' }],
+  });
+  assert.equal(position, 700);
 });

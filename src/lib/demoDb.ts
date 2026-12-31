@@ -23,6 +23,7 @@ import {
   MerchantImportMapping,
   BulkImportMetrics
 } from '../types';
+import { merchantPosition } from './money.mjs';
 
 export const DEMO_COMPANY_ID = 'demo-company-cairo-express-01';
 const DEMO_STORAGE_KEY = 'delixa_demo_database_v2';
@@ -1842,11 +1843,18 @@ class DemoDatabase {
     const totalReturnsDebited = completedReturns.reduce((sum, r) => sum + (Number(r.return_shipping_cost) || 30), 0);
 
     const settlements = await this.getMerchantSettlements(companyId, merchantId);
-    const totalSettledPaid = settlements.reduce((sum, s) => sum + (Number(s.paid_amount) || 0), 0);
+    const totalSettledPaid = settlements.reduce((sum, s) => sum + (Number(s.paid_amount) || Number(s.amount) || 0), 0);
 
     const txs = await this.getMerchantTransactions(companyId, merchantId);
 
-    const netPosition = totalCodEarned - totalShippingFees - totalReturnsDebited - totalSettledPaid;
+    // Same formula as the live path (src/lib/money.mjs), so demo and production agree.
+    const netPosition = merchantPosition({
+      deliveredCod: totalCodEarned,
+      deliveredShipping: totalShippingFees,
+      returnsDebit: totalReturnsDebited,
+      settlements: settlements as any[],
+      transactions: txs as any[],
+    });
 
     return {
       merchant_id: merchantId,

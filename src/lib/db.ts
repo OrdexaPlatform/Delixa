@@ -1,5 +1,5 @@
 import { createClient } from '@supabase/supabase-js';
-import { returnsTotalValue, returnsDebitTotal, ledgerWithRunningBalance } from './money.mjs';
+import { returnsTotalValue, returnsDebitTotal, ledgerWithRunningBalance, merchantPosition, settlementEffect } from './money.mjs';
 import { supabase, isSupabaseConfigured, supabaseUrl, supabaseAnonKey } from './supabase';
 import { 
   Company, 
@@ -2301,29 +2301,27 @@ const supabaseDb = {
     // Returns debit the merchant for the goods the customer got back plus the
     // return cost only when the merchant bears it (RETURN_COST ledger rows).
     const totalReturnFees = returnsDebitTotal(returns as any, txs as any, new Set(deliveredOrders.map(o => o.id)));
-    const payoutsSum = settlements
-      .filter((s: any) => (s.type || s.settlement_type) !== 'collection_from_merchant')
-      .reduce((sum, s) => sum + (Number((s as any).amount || s.paid_amount) || 0), 0);
-    const collectedFromMerchant = settlements
-      .filter((s: any) => (s.type || s.settlement_type) === 'collection_from_merchant')
-      .reduce((sum, s) => sum + (Number((s as any).amount || s.paid_amount) || 0), 0);
 
-    // Manual ledger entries (anything that is not an automatic COD credit or a
-    // return cost, both of which are already accounted for above).
-    // Automatic rows are the COD credit written per delivered order and the
-    // return-cost row; both are already reflected in the figures above.
-    // A manual entry shares the CREDIT_TO_MERCHANT type, so tell them apart by
-    // the order reference that only the automatic row carries.
-    const manualEntries = (txs as any[]).filter((t) => {
-      const raw = String(t.raw_type || t.type || t.transaction_type || '').toUpperCase();
-      if (raw.includes('RETURN_COST')) return false;
-      if (raw === 'CREDIT_TO_MERCHANT') return !(t.reference_order_id || t.order_id);
-      return true;
+    // One formula for every screen (src/lib/money.mjs): settlements are read
+    // from merchant_settlements and their ledger mirrors are skipped, so a
+    // settlement reduces the balance exactly once.
+    const netPosition = merchantPosition({
+      deliveredCod: deliveredCodSum,
+      deliveredShipping: deliveredShippingFees,
+      returnsDebit: totalReturnFees,
+      settlements: settlements as any[],
+      transactions: txs as any[],
     });
-    const manualDelta = manualEntries.reduce(
-      (sum, t) => sum + ((t.direction === 'debit') ? -(Number(t.amount) || 0) : (Number(t.amount) || 0)), 0);
 
-    const netPosition = deliveredCodSum - deliveredShippingFees - totalReturnFees - payoutsSum + collectedFromMerchant + manualDelta;
+    let settledToMerchant = 0;
+    let collectedFromMerchant = 0;
+    for (const s of settlements as any[]) {
+      const effect = settlementEffect(s);
+      if (effect.direction === 'debit') settledToMerchant += effect.amount;
+      else collectedFromMerchant += effect.amount;
+    }
+    const payoutsSum = settledToMerchant;
+
     const lastSettlement = settlements.length > 0 ? settlements[0].created_at : null;
 
     return {
