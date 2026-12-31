@@ -1,3 +1,4 @@
+import { courierCodTotals } from '../../lib/money.mjs';
 import React, { useState, useEffect, useMemo } from 'react';
 import { useAuth } from '../../contexts/AuthContext';
 import { useLanguage } from '../../contexts/LanguageContext';
@@ -184,10 +185,11 @@ export const CourierDashboardPage: React.FC<CourierDashboardPageProps> = ({ navi
     const remaining = total - delivered - failed;
     const returnsCount = dayReturns.length;
 
-    const totalCodToCollect = dayOrders.reduce((sum, o) => sum + (Number(o.cod_amount) || 0), 0);
-    const totalCodDelivered = dayOrders
-      .filter((o) => o.status === 'delivered')
-      .reduce((sum, o) => sum + (Number(o.cod_amount) || 0), 0);
+    // Only shipments that still need collecting count as "to collect":
+    // cancelled, failed and already-delivered orders stay out of it.
+    const codTotals = courierCodTotals(dayOrders);
+    const totalCodToCollect = codTotals.toCollect + codTotals.collected;
+    const totalCodDelivered = codTotals.collected;
 
     return {
       total,

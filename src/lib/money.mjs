@@ -107,6 +107,19 @@ export function orderOutcomeSplit({ totalOrders = 0, delivered = 0, failed = 0, 
   };
 }
 
+/** COD still in the courier's hands to collect vs what he already collected. */
+export function courierCodTotals(orders = []) {
+  const TO_COLLECT = new Set(['assigned', 'picked_up', 'in_transit', 'out_for_delivery']);
+  let toCollect = 0;
+  let collected = 0;
+  for (const o of orders || []) {
+    const amount = num(o?.cod_amount);
+    if (o?.status === 'delivered') collected += amount;
+    else if (TO_COLLECT.has(o?.status)) toCollect += amount;
+  }
+  return { toCollect: round2(toCollect), collected: round2(collected) };
+}
+
 /** Collected COD as a percentage of the collectable COD (delivered + in progress only). */
 export function codCollectionPct(collected, collectable) {
   const c = num(collected);

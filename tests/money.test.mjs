@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
   returnTotal, returnCostSplit, merchantNet, courierOutstanding, deliverySuccessRate,
-  orderOutcomeSplit, codCollectionPct, platformRevenue, normalizeTxType, ledgerWithRunningBalance, returnsTotalValue, returnsDebitTotal,
+  orderOutcomeSplit, codCollectionPct, platformRevenue, normalizeTxType, ledgerWithRunningBalance, returnsTotalValue, returnsDebitTotal, courierCodTotals,
 } from '../src/lib/money.mjs';
 
 test('return total = goods + shipping + other (RET-670241-844)', () => {
@@ -168,4 +168,16 @@ test('manual credit rows are told apart from automatic COD credits', () => {
   assert.equal(isManual({ type: 'CREDIT_TO_MERCHANT', reference_order_id: null }), true);   // manual credit
   assert.equal(isManual({ type: 'RETURN_COST', reference_return_id: 'r1' }), false);
   assert.equal(isManual({ type: 'MANUAL_ADJUSTMENT' }), true);
+});
+
+test('courier COD: cancelled and failed orders are not "to collect"', () => {
+  const orders = [
+    { status: 'delivered', cod_amount: 246 },
+    { status: 'assigned', cod_amount: 100 },
+    { status: 'out_for_delivery', cod_amount: 50 },
+    { status: 'failed', cod_amount: 700 },
+    { status: 'cancelled', cod_amount: 900 },
+  ];
+  assert.deepEqual(courierCodTotals(orders), { toCollect: 150, collected: 246 });
+  assert.deepEqual(courierCodTotals([]), { toCollect: 0, collected: 0 });
 });
