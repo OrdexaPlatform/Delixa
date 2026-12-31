@@ -7,6 +7,7 @@ import { db, RETURN_REASONS } from '../../lib/db';
 import { Order, Merchant, Courier, ReturnRecord } from '../../types';
 import { returnTotal, returnsTotalValue } from '../../lib/money.mjs';
 import { companyProfit } from '../../lib/profit.mjs';
+import { supabase } from '../../lib/supabase';
 import {
   BarChart3,
   Calendar,
@@ -57,6 +58,10 @@ export const ReportsPage: React.FC = () => {
   const [allReturns, setAllReturns] = useState<ReturnRecord[]>([]);
   const [merchants, setMerchants] = useState<Merchant[]>([]);
   const [couriers, setCouriers] = useState<Courier[]>([]);
+  // The session's company row is a snapshot from login, so the cost rates are
+  // read fresh: a company that just entered its costs must not see a profit
+  // card still using zero.
+  const [costRates, setCostRates] = useState<{ delivery_cost_per_order?: number | null; return_cost_per_order?: number | null } | null>(null);
 
   const loadData = async () => {
     if (!companyId) return;
@@ -71,6 +76,20 @@ export const ReportsPage: React.FC = () => {
     setMerchants(mers);
     setCouriers(crs);
   };
+
+  useEffect(() => {
+    let mounted = true;
+    (async () => {
+      if (!companyId) return;
+      const { data } = await supabase
+        .from('companies')
+        .select('delivery_cost_per_order, return_cost_per_order')
+        .eq('id', companyId)
+        .maybeSingle();
+      if (mounted && data) setCostRates(data as any);
+    })();
+    return () => { mounted = false; };
+  }, [companyId]);
 
   useEffect(() => {
     loadData();
@@ -202,9 +221,9 @@ export const ReportsPage: React.FC = () => {
       orders: filteredOrders as any[],
       returns: filteredReturns as any[],
       couriers: couriers as any[],
-      company: (session?.company as any) || {},
+      company: { ...((session?.company as any) || {}), ...(costRates || {}) },
     }),
-    [filteredOrders, filteredReturns, couriers, session?.company],
+    [filteredOrders, filteredReturns, couriers, session?.company, costRates],
   );
 
   const orderMetrics = useMemo(() => {
