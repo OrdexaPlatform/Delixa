@@ -390,12 +390,12 @@ ${returnRecord.merchant_charge_amount ? `مديونية التاجر: ${returnRe
                     </tr>
                   )}
                 </tbody>
-                <tfoot className="bg-slate-900 text-white font-bold">
+                <tfoot className="bg-slate-100 text-slate-900 font-bold border-t-2 border-slate-300">
                   <tr>
-                    <td className="py-3.5 px-4 text-sm font-black">
+                    <td className="py-3.5 px-4 text-sm font-black text-slate-900">
                       إجمالي قيمة حركة الإرجاع
                     </td>
-                    <td className="py-3.5 px-4 text-end text-base font-black font-mono text-emerald-400">
+                    <td className="py-3.5 px-4 text-end text-base font-black font-mono text-emerald-700">
                       {Number(returnRecord.total_return_amount).toLocaleString()} {t.currency}
                     </td>
                   </tr>
