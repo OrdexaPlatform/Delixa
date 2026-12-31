@@ -843,11 +843,13 @@ export const ReportsPage: React.FC = () => {
         <div className="flex items-center justify-between mb-3">
           <div>
             <h3 className="text-sm font-bold text-slate-900">الأرباح في الفترة المحددة</h3>
-            <p className="text-[11px] text-slate-500">إيراد الشحن − تكلفة التوصيل − تكلفة الشحنات الفاشلة والمرتجعات</p>
+            <p className="text-[11px] text-slate-500">
+              إيراد الشحن − تكلفة التوصيل = ربح قبل المرتجعات، وبعد خصم رحلة الرجوع للمرتجعات والشحنات الفاشلة = ربح بعد المرتجعات
+            </p>
           </div>
           <TrendingUp className="w-5 h-5 text-emerald-600" />
         </div>
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
           <div className="p-3 rounded-xl bg-slate-50 border border-slate-200">
             <span className="text-[11px] font-semibold text-slate-500">إيراد الشحن</span>
             <p className="text-lg font-black text-slate-900 mt-1 font-mono">
@@ -862,22 +864,29 @@ export const ReportsPage: React.FC = () => {
             </p>
             <span className="text-[10px] text-amber-600">{profitMetrics.deliveryCostRate.toLocaleString()} ج.م للشحنة</span>
           </div>
+          <div className={`p-3 rounded-xl border ${profitMetrics.profitBeforeReturns >= 0 ? 'bg-emerald-50 border-emerald-200' : 'bg-rose-50 border-rose-200'}`}>
+            <span className={`text-[11px] font-semibold ${profitMetrics.profitBeforeReturns >= 0 ? 'text-emerald-700' : 'text-rose-700'}`}>ربح قبل المرتجعات</span>
+            <p className={`text-lg font-black mt-1 font-mono ${profitMetrics.profitBeforeReturns >= 0 ? 'text-emerald-800' : 'text-rose-800'}`}>
+              {profitMetrics.profitBeforeReturns.toLocaleString()} <span className="text-[11px] font-normal">ج.م</span>
+            </p>
+            <span className="text-[10px] text-slate-500">الشحنات المسلّمة بس</span>
+          </div>
           <div className="p-3 rounded-xl bg-rose-50 border border-rose-200">
-            <span className="text-[11px] font-semibold text-rose-700">تكلفة الفشل والمرتجعات</span>
+            <span className="text-[11px] font-semibold text-rose-700">تكلفة المرتجعات والفشل</span>
             <p className="text-lg font-black text-rose-800 mt-1 font-mono">
               {profitMetrics.returnCost.toLocaleString()} <span className="text-[11px] font-normal">ج.م</span>
             </p>
             <span className="text-[10px] text-rose-600">
-              {profitMetrics.failedOrders} فاشلة + {profitMetrics.returns} مرتجع
+              {profitMetrics.failedOrders} فاشلة + {profitMetrics.returns} مرتجع · رايح وراجع {profitMetrics.returnLegCostRate.toLocaleString()}
             </span>
           </div>
-          <div className={`p-3 rounded-xl border ${profitMetrics.profit >= 0 ? 'bg-emerald-50 border-emerald-200' : 'bg-rose-50 border-rose-200'}`}>
-            <span className={`text-[11px] font-semibold ${profitMetrics.profit >= 0 ? 'text-emerald-700' : 'text-rose-700'}`}>صافي الربح</span>
-            <p className={`text-lg font-black mt-1 font-mono ${profitMetrics.profit >= 0 ? 'text-emerald-800' : 'text-rose-800'}`}>
-              {profitMetrics.profit.toLocaleString()} <span className="text-[11px] font-normal">ج.م</span>
+          <div className={`p-3 rounded-xl border ${profitMetrics.profitAfterReturns >= 0 ? 'bg-emerald-50 border-emerald-200' : 'bg-rose-50 border-rose-200'}`}>
+            <span className={`text-[11px] font-semibold ${profitMetrics.profitAfterReturns >= 0 ? 'text-emerald-700' : 'text-rose-700'}`}>ربح بعد المرتجعات</span>
+            <p className={`text-lg font-black mt-1 font-mono ${profitMetrics.profitAfterReturns >= 0 ? 'text-emerald-800' : 'text-rose-800'}`}>
+              {profitMetrics.profitAfterReturns.toLocaleString()} <span className="text-[11px] font-normal">ج.م</span>
             </p>
             <span className="text-[10px] text-slate-500">
-              {profitMetrics.deliveryCostRate === 0 && profitMetrics.failedOrderCostRate === 0
+              {profitMetrics.deliveryCostRate === 0 && profitMetrics.returnLegCostRate === 0
                 ? 'التكاليف مسجّلة صفر — اضبطها من الإعدادات'
                 : 'بعد كل التكاليف'}
             </span>

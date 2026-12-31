@@ -12,3 +12,8 @@ ALTER TABLE public.companies
 -- "use the company default".
 ALTER TABLE public.couriers
   ADD COLUMN IF NOT EXISTS delivery_cost_per_order NUMERIC(12, 2);
+
+-- The trip back. NULL means "same as the delivery rate", which is how
+-- Egyptian carriers bill a return.
+ALTER TABLE public.companies
+  ADD COLUMN IF NOT EXISTS return_cost_per_order NUMERIC(12, 2);

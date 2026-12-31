@@ -60,7 +60,7 @@ export const SettingsPage: React.FC = () => {
   // What the company pays per shipment. Zero means "not entered yet", and the
   // profit card then shows cost 0 instead of a made-up number.
   const [deliveryCost, setDeliveryCost] = useState(String((session?.company as any)?.delivery_cost_per_order ?? 0));
-  const [failedCost, setFailedCost] = useState(String((session?.company as any)?.failed_order_cost ?? 0));
+  const [returnCost, setReturnCost] = useState((session?.company as any)?.return_cost_per_order == null ? '' : String((session?.company as any).return_cost_per_order));
 
   // Shipping Pricing state
   const [shippingPricing, setShippingPricing] = useState<ShippingPricingSettings>(DEFAULT_SHIPPING_PRICING);
@@ -93,7 +93,7 @@ export const SettingsPage: React.FC = () => {
       setLogoUrl(session.company.logo_url || '');
       setCoverUrl((session.company as any)?.cover_url || '');
       setDeliveryCost(String((session.company as any)?.delivery_cost_per_order ?? 0));
-      setFailedCost(String((session.company as any)?.failed_order_cost ?? 0));
+      setReturnCost((session.company as any)?.return_cost_per_order == null ? '' : String((session.company as any).return_cost_per_order));
       setAdminName(session.profile.full_name || '');
       setAdminPhone(session.profile.phone || '');
 
@@ -166,7 +166,7 @@ export const SettingsPage: React.FC = () => {
       logo_url: logoUrl.trim(),
       cover_url: coverUrl.trim(),
       delivery_cost_per_order: Math.max(0, Number(deliveryCost) || 0),
-      failed_order_cost: Math.max(0, Number(failedCost) || 0),
+      return_cost_per_order: returnCost.trim() === '' ? null : Math.max(0, Number(returnCost) || 0),
     });
     setSavingCompany(false);
 
@@ -817,17 +817,20 @@ CREATE POLICY "Strict Tenant Isolation for Returns"
                   <p className="text-[10.5px] text-slate-400 mt-1">قابل للتغيير لكل مندوب من صفحة المناديب</p>
                 </div>
                 <div>
-                  <label className="block text-slate-700 font-bold mb-1">تكلفة الشحنة الفاشلة أو المرتجعة (ج.م)</label>
+                  <label className="block text-slate-700 font-bold mb-1">تكلفة رحلة الرجوع للمرتجع (ج.م)</label>
                   <input
                     type="number"
                     min={0}
                     step="0.01"
-                    id="company-failed-cost"
-                    value={failedCost}
-                    onChange={e => setFailedCost(e.target.value)}
+                    id="company-return-cost"
+                    value={returnCost}
+                    onChange={e => setReturnCost(e.target.value)}
+                    placeholder="فاضي = نفس تكلفة التوصيل"
                     className="w-full px-3 py-2.5 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500 font-mono text-xs"
                   />
-                  <p className="text-[10.5px] text-slate-400 mt-1">تتحسب على كل شحنة فاشلة وكل مرتجع</p>
+                  <p className="text-[10.5px] text-slate-400 mt-1">
+                    المرتجع بيتحسب رحلتين: رايح + راجع. سيبها فاضية لو شركتك بتحاسب على نفس سعر التوصيل.
+                  </p>
                 </div>
               </div>
             </div>
