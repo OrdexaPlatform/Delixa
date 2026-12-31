@@ -47,6 +47,26 @@ export function effectiveLimit(company = {}, plan = {}) {
   return null;
 }
 
+/**
+ * The cap for couriers or merchants. These are head-count limits, not per
+ * cycle: the company's own max_* wins over the plan's *_limit.
+ */
+export function effectiveHeadcountLimit(company = {}, plan = {}, kind = 'couriers') {
+  const ownKey = kind === 'couriers' ? 'max_couriers' : 'max_merchants';
+  const planKey = kind === 'couriers' ? 'courier_limit' : 'merchant_limit';
+  const own = Number(company?.[ownKey]);
+  if (Number.isFinite(own) && own > 0) return own;
+  const fromPlan = Number(plan?.[planKey]);
+  if (Number.isFinite(fromPlan) && fromPlan > 0) return fromPlan;
+  return null;
+}
+
+/** Arabic message for a blocked courier/merchant create. */
+export function headcountMessageAr(kind, state) {
+  const label = kind === 'couriers' ? 'المناديب' : 'المتاجر';
+  return `وصلت لحد ${label} في باقتك (${state?.used ?? 0} من ${state?.limit ?? 0}). رقّي الباقة من صفحة الاشتراك عشان تضيف ${kind === 'couriers' ? 'مندوب' : 'متجر'} جديد.`;
+}
+
 export function limitState({ used = 0, limit = null } = {}) {
   const u = Math.max(0, Number(used) || 0);
   const l = Number(limit);

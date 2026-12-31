@@ -1,6 +1,6 @@
 import express from 'express';
 import { importOutcome } from '../src/lib/importOutcome.mjs';
-import { cycleStart, effectiveLimit, limitState, limitMessageAr } from '../src/lib/planLimits.mjs';
+import { cycleStart, effectiveLimit, limitState, limitMessageAr, effectiveHeadcountLimit, headcountMessageAr } from '../src/lib/planLimits.mjs';
 import crypto from 'crypto';
 import { createClient, SupabaseClient } from '@supabase/supabase-js';
 import dotenv from 'dotenv';
@@ -1656,6 +1656,37 @@ async function resolveCourierForAuthUser(dbClient: any, authUserId: string): Pro
     };
   }
 
+  /**
+   * Head-count caps for couriers and merchants: the company's own max_* wins
+   * over the plan's *_limit, 0/empty means unlimited.
+   */
+  async function getHeadcountLimitState(dbClient: any, companyId: string, kind: 'couriers' | 'merchants') {
+    const { data: company } = await dbClient
+      .from('companies')
+      .select('id, max_couriers, max_merchants, plan_code')
+      .eq('id', companyId)
+      .maybeSingle();
+
+    let plan: any = null;
+    if (company?.plan_code) {
+      const { data: planRow } = await dbClient
+        .from('platform_subscription_plans')
+        .select('courier_limit, merchant_limit')
+        .eq('code', company.plan_code)
+        .maybeSingle();
+      plan = planRow;
+    }
+
+    const table = kind === 'couriers' ? 'couriers' : 'merchants';
+    const { count } = await dbClient
+      .from(table)
+      .select('id', { count: 'exact', head: true })
+      .eq('company_id', companyId);
+
+    const limit = effectiveHeadcountLimit(company || {}, plan || {}, kind);
+    return limitState({ used: count ?? 0, limit });
+  }
+
   // 2. Admin Create Courier Endpoint
   app.post('/api/admin/create-courier', async (req, res) => {
     try {
@@ -1713,6 +1744,16 @@ async function resolveCourierForAuthUser(dbClient: any, authUserId: string): Pro
         return res.status(403).json({
           success: false,
           error: accessCheck.error,
+        });
+      }
+
+      const courierCap = await getHeadcountLimitState(dbClient, companyId, 'couriers');
+      if (courierCap.blocked) {
+        return res.status(403).json({
+          success: false,
+          code: 'PLAN_LIMIT_REACHED',
+          error: headcountMessageAr('couriers', courierCap),
+          usage: courierCap,
         });
       }
 
@@ -1942,6 +1983,16 @@ async function resolveCourierForAuthUser(dbClient: any, authUserId: string): Pro
         return res.status(403).json({
           success: false,
           error: accessCheck.error,
+        });
+      }
+
+      const merchantCap = await getHeadcountLimitState(dbClient, companyId, 'merchants');
+      if (merchantCap.blocked) {
+        return res.status(403).json({
+          success: false,
+          code: 'PLAN_LIMIT_REACHED',
+          error: headcountMessageAr('merchants', merchantCap),
+          usage: merchantCap,
         });
       }
 
