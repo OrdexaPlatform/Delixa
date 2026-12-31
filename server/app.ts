@@ -1658,37 +1658,6 @@ async function resolveCourierForAuthUser(dbClient: any, authUserId: string): Pro
     };
   }
 
-  /**
-   * Head-count caps for couriers and merchants: the company's own max_* wins
-   * over the plan's *_limit, 0/empty means unlimited.
-   */
-  async function getHeadcountLimitState(dbClient: any, companyId: string, kind: 'couriers' | 'merchants') {
-    const { data: company } = await dbClient
-      .from('companies')
-      .select('id, max_couriers, max_merchants, plan_code')
-      .eq('id', companyId)
-      .maybeSingle();
-
-    let plan: any = null;
-    if (company?.plan_code) {
-      const { data: planRow } = await dbClient
-        .from('platform_subscription_plans')
-        .select('courier_limit, merchant_limit')
-        .eq('code', company.plan_code)
-        .maybeSingle();
-      plan = planRow;
-    }
-
-    const table = kind === 'couriers' ? 'couriers' : 'merchants';
-    const { count } = await dbClient
-      .from(table)
-      .select('id', { count: 'exact', head: true })
-      .eq('company_id', companyId);
-
-    const limit = effectiveHeadcountLimit(company || {}, plan || {}, kind);
-    return limitState({ used: count ?? 0, limit });
-  }
-
   // 2. Admin Create Courier Endpoint
   app.post('/api/admin/create-courier', async (req, res) => {
     try {
@@ -1746,16 +1715,6 @@ async function resolveCourierForAuthUser(dbClient: any, authUserId: string): Pro
         return res.status(403).json({
           success: false,
           error: accessCheck.error,
-        });
-      }
-
-      const courierCap = await getHeadcountLimitState(dbClient, companyId, 'couriers');
-      if (courierCap.blocked) {
-        return res.status(403).json({
-          success: false,
-          code: 'PLAN_LIMIT_REACHED',
-          error: headcountMessageAr('couriers', courierCap),
-          usage: courierCap,
         });
       }
 
@@ -1988,16 +1947,6 @@ async function resolveCourierForAuthUser(dbClient: any, authUserId: string): Pro
         });
       }
 
-      const merchantCap = await getHeadcountLimitState(dbClient, companyId, 'merchants');
-      if (merchantCap.blocked) {
-        return res.status(403).json({
-          success: false,
-          code: 'PLAN_LIMIT_REACHED',
-          error: headcountMessageAr('merchants', merchantCap),
-          usage: merchantCap,
-        });
-      }
-
       const { store_name, owner_name, brand_name, phone, whatsapp, email, address, logo_url, notes, status } = req.body;
 
       if (!store_name || !owner_name || !phone || !address) {
@@ -2202,16 +2151,6 @@ async function resolveCourierForAuthUser(dbClient: any, authUserId: string): Pro
         return res.status(403).json({
           success: false,
           error: accessCheck.error,
-        });
-      }
-
-      const planUsage = await getOrderLimitState(dbClient, companyId);
-      if (planUsage.blocked) {
-        return res.status(403).json({
-          success: false,
-          code: 'PLAN_LIMIT_REACHED',
-          error: limitMessageAr(planUsage),
-          usage: planUsage,
         });
       }
 
@@ -2679,7 +2618,10 @@ async function resolveCourierForAuthUser(dbClient: any, authUserId: string): Pro
         return res.status(404).json({ success: false, error: 'لا توجد شركة مرتبطة بالحساب' });
       }
 
-      const usage = await getOrderLimitState(dbClient, profile.company_id);
+      // The wallet replaced plan caps: there is no shipment ceiling any more,
+      // only a balance. The screen still shows how many shipments were made.
+      const counted = await getOrderLimitState(dbClient, profile.company_id);
+      const usage = { ...counted, limit: null, blocked: false, remaining: null, percent: 0 };
       return res.json({ success: true, usage });
     } catch (err: any) {
       return res.status(500).json({ success: false, error: err.message });
@@ -2989,17 +2931,6 @@ async function resolveCourierForAuthUser(dbClient: any, authUserId: string): Pro
 
       if (validRows.length === 0) {
         return res.status(400).json({ success: false, error: 'لا توجد شحنات صالحة للاستيراد في هذه الدفعة' });
-      }
-
-      const planUsage = await getOrderLimitState(dbClient, companyId);
-      if (planUsage.limit !== null && planUsage.used + validRows.length > planUsage.limit) {
-        return res.status(403).json({
-          success: false,
-          code: 'PLAN_LIMIT_REACHED',
-          error: limitMessageAr(planUsage, validRows.length),
-          usage: planUsage,
-          batchSize: validRows.length,
-        });
       }
 
       // Fetch active couriers for auto-assignment if requested
