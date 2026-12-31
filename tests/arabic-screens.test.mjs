@@ -111,3 +111,12 @@ test('creating a return never writes a column the table does not have', () => {
   const client = readFileSync('src/lib/db.ts', 'utf8');
   assert.equal(client.includes("return_type: 'full_return'"), false);
 });
+
+test('a return record carries the customer fields the table requires', () => {
+  const server = readFileSync('server/app.ts', 'utf8');
+  const start = server.indexOf('const newReturnRecord');
+  const record = server.slice(start, start + 1200);
+  for (const field of ['customer_name', 'customer_phone', 'return_address']) {
+    assert.ok(record.includes(field + ':'), `${field} is required by the table`);
+  }
+});
