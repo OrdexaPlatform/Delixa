@@ -24,7 +24,7 @@ export const HeroVisual = () => {
         </div>
         <div>
           <div className="text-white font-bold text-sm">+18%</div>
-          <div className="text-white/60 text-[10px] uppercase font-semibold">Success Rate</div>
+          <div className="text-white/60 text-[10px] uppercase font-semibold">نسبة النجاح</div>
         </div>
       </motion.div>
 
@@ -38,7 +38,7 @@ export const HeroVisual = () => {
         </div>
         <div>
           <div className="text-white font-bold text-sm">1,248</div>
-          <div className="text-white/60 text-[10px] uppercase font-semibold">Orders Today</div>
+          <div className="text-white/60 text-[10px] uppercase font-semibold">شحنات اليوم</div>
         </div>
       </motion.div>
 
@@ -52,7 +52,7 @@ export const HeroVisual = () => {
         </div>
         <div>
           <div className="text-white font-bold text-sm">87</div>
-          <div className="text-white/60 text-[10px] uppercase font-semibold">Active Couriers</div>
+          <div className="text-white/60 text-[10px] uppercase font-semibold">مناديب نشطون</div>
         </div>
       </motion.div>
 
@@ -66,7 +66,7 @@ export const HeroVisual = () => {
         </div>
         <div>
           <div className="text-white font-bold text-sm">94.8%</div>
-          <div className="text-white/60 text-[10px] uppercase font-semibold">Delivery Success</div>
+          <div className="text-white/60 text-[10px] uppercase font-semibold">نجاح التسليم</div>
         </div>
       </motion.div>
 

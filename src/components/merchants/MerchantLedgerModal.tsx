@@ -722,7 +722,7 @@ export const MerchantLedgerModal: React.FC<MerchantLedgerModalProps> = ({
                   )}
                   <div>
                     <h2 className="text-lg font-black text-slate-900 leading-none">
-                      {companyName || 'Delixa Shipping'}
+                      {companyName || 'شركة الشحن'}
                     </h2>
                     <p className="text-[11px] text-slate-500 font-medium mt-1">
                       {companyAddress ? `${companyAddress} • ` : ''}{companyPhone || ''}

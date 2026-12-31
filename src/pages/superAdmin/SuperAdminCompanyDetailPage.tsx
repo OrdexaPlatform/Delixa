@@ -87,7 +87,7 @@ export const SuperAdminCompanyDetailPage: React.FC<SuperAdminCompanyDetailPagePr
         },
         body: JSON.stringify({
           status: targetStatus,
-          reason: targetStatus === 'suspended' ? 'إيقاف يدوي من قبل Super Admin' : 'إعادة تفعيل من قبل Super Admin',
+          reason: targetStatus === 'suspended' ? 'إيقاف يدوي من الإدارة العامة' : 'إعادة تفعيل من الإدارة العامة',
         }),
       });
 

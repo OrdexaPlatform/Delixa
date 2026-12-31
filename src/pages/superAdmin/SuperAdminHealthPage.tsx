@@ -100,7 +100,7 @@ export const SuperAdminHealthPage: React.FC<SuperAdminHealthPageProps> = ({ onNa
                 </div>
                 <div>
                   <h3 className="text-sm font-bold text-slate-900">قاعدة البيانات</h3>
-                  <span className="text-[10px] text-slate-500 font-mono">PostgreSQL Database</span>
+                  <span className="text-[10px] text-slate-500 font-mono">PostgreSQL</span>
                 </div>
               </div>
               {getStatusIcon(health?.database?.status)}
@@ -127,7 +127,7 @@ export const SuperAdminHealthPage: React.FC<SuperAdminHealthPageProps> = ({ onNa
                 </div>
                 <div>
                   <h3 className="text-sm font-bold text-slate-900">خادم التطبيق</h3>
-                  <span className="text-[10px] text-slate-500 font-mono">Express Backend</span>
+                  <span className="text-[10px] text-slate-500 font-mono">Express</span>
                 </div>
               </div>
               {getStatusIcon(health?.server?.status)}
@@ -156,7 +156,7 @@ export const SuperAdminHealthPage: React.FC<SuperAdminHealthPageProps> = ({ onNa
                 </div>
                 <div>
                   <h3 className="text-sm font-bold text-slate-900">بوابات الدفع الإلكتروني</h3>
-                  <span className="text-[10px] text-slate-500 font-mono">Paymob & Stripe</span>
+                  <span className="text-[10px] text-slate-500 font-mono">Paymob · Stripe</span>
                 </div>
               </div>
               {getStatusIcon(health?.integrations?.paymob ? 'configured' : 'not_configured')}
@@ -183,7 +183,7 @@ export const SuperAdminHealthPage: React.FC<SuperAdminHealthPageProps> = ({ onNa
                 </div>
                 <div>
                   <h3 className="text-sm font-bold text-slate-900">خدمة البريد</h3>
-                  <span className="text-[10px] text-slate-500 font-mono">Transactional Emails</span>
+                  <span className="text-[10px] text-slate-500 font-mono">البريد المعاملاتي</span>
                 </div>
               </div>
               {getStatusIcon(health?.integrations?.resend ? 'configured' : 'not_configured')}
@@ -206,7 +206,7 @@ export const SuperAdminHealthPage: React.FC<SuperAdminHealthPageProps> = ({ onNa
                 </div>
                 <div>
                   <h3 className="text-sm font-bold text-slate-900">إشعارات الواتساب والرسائل</h3>
-                  <span className="text-[10px] text-slate-500 font-mono">WhatsApp Webhook & SMS</span>
+                  <span className="text-[10px] text-slate-500 font-mono">واتساب والرسائل القصيرة</span>
                 </div>
               </div>
               {getStatusIcon('operational')}

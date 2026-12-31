@@ -49,7 +49,7 @@ export const AnimatedLogisticsScene = () => {
           <div className="w-3 h-3 rounded-full bg-amber-500" />
           <div className="w-3 h-3 rounded-full bg-emerald-500" />
         </div>
-        <div className="font-mono text-xs text-white/50 tracking-wider">DELIXA CONTROL CENTER</div>
+        <div className="font-mono text-xs text-white/50 tracking-wider">مركز تحكم ديليكسا</div>
         <div className="w-6 h-6 rounded-full bg-blue-500/20 flex items-center justify-center border border-blue-500/30">
           <ShieldCheck className="w-3 h-3 text-blue-400" />
         </div>
@@ -76,7 +76,7 @@ export const AnimatedLogisticsScene = () => {
                 <div className="absolute inset-0 bg-gradient-to-tr from-blue-500/20 to-transparent" />
               </div>
               <div className="bg-white/10 backdrop-blur-md px-4 py-2 rounded-xl border border-white/10">
-                <span className="text-white font-bold text-sm tracking-wide">NEW SHIPMENT</span>
+                <span className="text-white font-bold text-sm tracking-wide">شحنة جديدة</span>
               </div>
             </motion.div>
           )}
@@ -90,7 +90,7 @@ export const AnimatedLogisticsScene = () => {
               exit={{ opacity: 0, scale: 0.9 }}
               className="flex flex-col items-center w-full"
             >
-              <div className="text-white/70 text-xs font-bold mb-6 tracking-widest uppercase">Assigning Courier...</div>
+              <div className="text-white/70 text-xs font-bold mb-6 tracking-widest uppercase">جاري إسناد المندوب...</div>
               <div className="flex gap-4 mb-8">
                 {[1, 2, 3].map((i) => (
                   <motion.div
@@ -110,7 +110,7 @@ export const AnimatedLogisticsScene = () => {
                 className="bg-emerald-500/20 backdrop-blur-md px-4 py-2 rounded-xl border border-emerald-500/50 flex items-center gap-2"
               >
                 <CheckCircle2 className="w-4 h-4 text-emerald-400" />
-                <span className="text-emerald-100 font-bold text-sm tracking-wide">COURIER ASSIGNED</span>
+                <span className="text-emerald-100 font-bold text-sm tracking-wide">تم إسناد المندوب</span>
               </motion.div>
             </motion.div>
           )}
@@ -175,7 +175,7 @@ export const AnimatedLogisticsScene = () => {
               </motion.div>
               
               <div className="absolute bottom-10 bg-blue-500/20 backdrop-blur-md px-4 py-2 rounded-xl border border-blue-500/50">
-                <span className="text-blue-100 font-bold text-sm tracking-wide">OUT FOR DELIVERY</span>
+                <span className="text-blue-100 font-bold text-sm tracking-wide">خرجت للتوصيل</span>
               </div>
             </motion.div>
           )}
@@ -256,7 +256,7 @@ export const AnimatedLogisticsScene = () => {
               </div>
               <div className="bg-rose-500/10 backdrop-blur-md px-4 py-2 rounded-xl border border-rose-500/30">
                 <span className="text-rose-400 font-bold text-sm tracking-wide">
-                  {currentStep === 'unavailable' ? 'CUSTOMER UNAVAILABLE' : 'DELIVERY FAILED'}
+                  {currentStep === 'unavailable' ? 'العميل غير متوفر' : 'تعذر التسليم'}
                 </span>
               </div>
             </motion.div>
@@ -299,7 +299,7 @@ export const AnimatedLogisticsScene = () => {
                 </motion.div>
               </div>
               <div className="bg-purple-500/10 backdrop-blur-md px-4 py-2 rounded-xl border border-purple-500/30">
-                <span className="text-purple-400 font-bold text-sm tracking-wide">RETURN MANAGED</span>
+                <span className="text-purple-400 font-bold text-sm tracking-wide">تمت إدارة المرتجع</span>
               </div>
             </motion.div>
           )}

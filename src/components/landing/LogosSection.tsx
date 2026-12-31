@@ -15,7 +15,7 @@ export const LogosSection = () => {
       <div className="absolute inset-0 bg-gradient-to-r from-[#0B0F19] via-transparent to-[#0B0F19] z-10 pointer-events-none" />
       <div className="max-w-7xl mx-auto px-4 text-center mb-6 z-20 relative">
         <p className="text-sm font-semibold text-white/40 uppercase tracking-widest">
-          Illustrative platform metrics & demo companies
+          أرقام توضيحية وشركات تجريبية
         </p>
       </div>
       

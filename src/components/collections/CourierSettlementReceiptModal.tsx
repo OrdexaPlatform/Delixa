@@ -311,7 +311,7 @@ ${settlement.notes ? `ملاحظات: ${settlement.notes}\n` : ''}
               <ShieldCheck className="w-3.5 h-3.5 text-emerald-600" />
               <span>مستند رسمي صادر عبر نظام DELIXA لإدارة الشحن</span>
             </div>
-            <span className="font-mono">VERIFIED SYSTEM DOCUMENT</span>
+            <span className="font-mono">مستند موثّق من النظام</span>
           </div>
         </div>
 

@@ -71,7 +71,7 @@ const CourierNotesSection = ({ orderId, courierSession }: { orderId: string, cou
         company_id: courierSession.company?.id,
         author_id: courierSession.courier?.id || courierSession.user?.id,
         author_type: 'courier',
-        author_name: courierSession.profile?.full_name || 'Courier',
+        author_name: courierSession.profile?.full_name || 'المندوب',
         text: newNote
       }]).select().single();
 

@@ -14,9 +14,9 @@ export const StatsSection = () => {
             className="p-8 rounded-3xl bg-white/5 border border-white/10 backdrop-blur-sm"
           >
             <div className="text-4xl md:text-5xl font-black text-white mb-2">25+</div>
-            <div className="text-blue-400 font-semibold mb-4">Shipping Companies</div>
+            <div className="text-blue-400 font-semibold mb-4">شركات شحن</div>
             <p className="text-slate-400 text-sm leading-relaxed">
-              Managing their daily operations through our isolated multi-tenant architecture.
+              تدير عملياتها اليومية داخل مساحة عمل معزولة خاصة بها.
             </p>
           </motion.div>
 
@@ -28,9 +28,9 @@ export const StatsSection = () => {
             className="p-8 rounded-3xl bg-white/5 border border-white/10 backdrop-blur-sm"
           >
             <div className="text-4xl md:text-5xl font-black text-white mb-2">10K+</div>
-            <div className="text-emerald-400 font-semibold mb-4">Shipments Managed</div>
+            <div className="text-emerald-400 font-semibold mb-4">شحنات تحت الإدارة</div>
             <p className="text-slate-400 text-sm leading-relaxed">
-              Processed seamlessly from creation to delivery with real-time tracking.
+              من الإنشاء حتى التسليم، مع تتبع لحظي لكل شحنة.
             </p>
           </motion.div>
 
@@ -42,9 +42,9 @@ export const StatsSection = () => {
             className="p-8 rounded-3xl bg-white/5 border border-white/10 backdrop-blur-sm"
           >
             <div className="text-4xl md:text-5xl font-black text-white mb-2">95%</div>
-            <div className="text-amber-400 font-semibold mb-4">Delivery Success</div>
+            <div className="text-amber-400 font-semibold mb-4">نجاح التسليم</div>
             <p className="text-slate-400 text-sm leading-relaxed">
-              Optimized routes and automated notifications ensure higher success rates.
+              مسارات محسّنة وإشعارات تلقائية ترفع نسبة نجاح التسليم.
             </p>
           </motion.div>
 

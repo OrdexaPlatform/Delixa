@@ -237,7 +237,7 @@ export const OrdersFoundationPage: React.FC<OrdersFoundationPageProps> = ({ init
     });
 
     openWhatsAppChat(order.customer_phone, msg);
-    await db.recordWhatsAppSent(session.company.id, order.id, 'admin', session.profile?.full_name || 'Admin');
+    await db.recordWhatsAppSent(session.company.id, order.id, 'admin', session.profile?.full_name || 'الإدارة');
     showToast('success', isRTL ? 'تم فتح محادثة الواتساب وتسجيل الإرسال' : 'WhatsApp chat opened and logged');
     loadData();
     if (currentOrder && currentOrder.id === order.id) {
@@ -2130,7 +2130,7 @@ export const OrdersFoundationPage: React.FC<OrdersFoundationPageProps> = ({ init
           order={currentOrder}
           merchant={merchants.find(m => m.id === currentOrder?.merchant_id) || null}
           courier={couriers.find(c => c.id === currentOrderReturn.courier_id) || null}
-          companyName={session?.company?.name || 'Delixa Logistics'}
+          companyName={session?.company?.name || 'شركة الشحن'}
           companyPhone={session?.company?.phone}
           companyAddress={session?.company?.address}
         />

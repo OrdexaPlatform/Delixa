@@ -1,0 +1,67 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+
+// No English on any screen. Data is exempt (order numbers, company names,
+// brand names like DELIXA and product names like PostgreSQL), but a label a
+// person reads is Arabic. These are the strings the sweep found on the live
+// site; the test keeps them from coming back.
+const ARABIC = /[\u0600-\u06FF]/;
+const files = {
+  landing: 'src/pages/LandingPage.tsx',
+  scene: 'src/components/landing/AnimatedLogisticsScene.tsx',
+  stats: 'src/components/landing/StatsSection.tsx',
+  hero: 'src/components/landing/HeroVisual.tsx',
+  features: 'src/components/landing/FeaturesSection.tsx',
+  logos: 'src/components/landing/LogosSection.tsx',
+  couriers: 'src/pages/admin/CouriersPage.tsx',
+  receipt: 'src/components/collections/CourierSettlementReceiptModal.tsx',
+  health: 'src/pages/superAdmin/SuperAdminHealthPage.tsx',
+};
+
+const banned = [
+  ['landing', 'SaaS Logistics Platform'],
+  ['scene', 'DELIXA CONTROL CENTER'],
+  ['scene', 'NEW SHIPMENT'],
+  ['scene', 'Assigning Courier'],
+  ['scene', 'COURIER ASSIGNED'],
+  ['scene', 'OUT FOR DELIVERY'],
+  ['scene', 'RETURN MANAGED'],
+  ['scene', 'CUSTOMER UNAVAILABLE'],
+  ['stats', 'Shipping Companies'],
+  ['stats', 'Shipments Managed'],
+  ['stats', 'Delivery Success'],
+  ['hero', 'Success Rate'],
+  ['hero', 'Orders Today'],
+  ['hero', 'Active Couriers'],
+  ['features', 'ACTIVE FLEET'],
+  ['features', 'Out for Delivery'],
+  ['logos', 'Illustrative platform metrics'],
+  ['couriers', 'Delixa Courier'],
+  ['receipt', 'VERIFIED SYSTEM DOCUMENT'],
+  ['health', 'PostgreSQL Database'],
+  ['health', 'Express Backend'],
+  ['health', 'Transactional Emails'],
+];
+
+const withoutComments = (src) =>
+  src
+    .replace(/\{\/\*[\s\S]*?\*\/\}/g, '')
+    .replace(/\/\*[\s\S]*?\*\//g, '')
+    .replace(/^\s*\/\/.*$/gm, '');
+
+test('the English strings the sweep found are gone', () => {
+  for (const [key, text] of banned) {
+    const src = withoutComments(readFileSync(files[key], 'utf8'));
+    assert.equal(src.includes(text), false, `${files[key]} still shows "${text}"`);
+  }
+});
+
+test('the replaced landing copy is Arabic', () => {
+  const scene = readFileSync(files.scene, 'utf8');
+  for (const label of ['شحنة جديدة', 'تم إسناد المندوب', 'خرجت للتوصيل', 'تمت إدارة المرتجع']) {
+    assert.ok(ARABIC.test(label) && scene.includes(label), `missing ${label}`);
+  }
+  const stats = readFileSync(files.stats, 'utf8');
+  assert.ok(stats.includes('شركات شحن') && stats.includes('شحنات تحت الإدارة'));
+});

@@ -1021,7 +1021,7 @@ export const CouriersPage: React.FC = () => {
             <div className="p-4 bg-slate-900 text-white rounded-2xl border border-slate-800 space-y-3 font-mono text-xs">
               <div className="flex justify-between items-center text-slate-400 border-b border-slate-800 pb-2">
                 <span>شركة: {session?.company.name}</span>
-                <span className="text-emerald-400">Delixa Courier</span>
+                <span className="text-emerald-400">مندوب ديليكسا</span>
               </div>
               <div className="flex justify-between">
                 <span className="text-slate-400">اسم المندوب:</span>

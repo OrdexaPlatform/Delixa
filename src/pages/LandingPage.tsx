@@ -82,7 +82,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({ navigate }) => {
                 className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-blue-500/10 border border-blue-500/20 text-blue-400 text-sm font-bold w-fit mb-8"
               >
                 <span className="w-2 h-2 rounded-full bg-blue-400 animate-pulse" />
-                SaaS Logistics Platform
+                منصة لوجستية متكاملة
               </motion.div>
 
               {/* 30-day free trial highlight */}

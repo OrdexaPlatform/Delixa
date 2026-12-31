@@ -52,7 +52,7 @@ export const FeaturesSection = () => {
                   </div>
                   <div>
                     <div className="text-white font-mono text-sm">AWB-{9284 + i}</div>
-                    <div className="text-slate-400 text-xs">{i === 1 ? 'Delivered' : i === 2 ? 'Out for Delivery' : 'New Order'}</div>
+                    <div className="text-slate-400 text-xs">{i === 1 ? 'تم التسليم' : i === 2 ? 'في الطريق' : 'شحنة جديدة'}</div>
                   </div>
                 </div>
                 <div className="text-right">
@@ -72,7 +72,7 @@ export const FeaturesSection = () => {
         >
           <div className="w-full h-full p-8 flex items-center justify-center relative">
              <div className="relative w-full max-w-sm h-64 border border-white/10 rounded-3xl bg-slate-800/50 p-6 flex flex-col">
-               <div className="text-white/50 text-xs font-bold mb-4">ACTIVE FLEET</div>
+               <div className="text-white/50 text-xs font-bold mb-4">الأسطول النشط</div>
                
                <div className="flex-1 relative">
                  <motion.div 
