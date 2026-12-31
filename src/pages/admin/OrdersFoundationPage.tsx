@@ -195,7 +195,10 @@ export const OrdersFoundationPage: React.FC<OrdersFoundationPageProps> = ({ init
     });
 
     return () => unsubscribe();
-  }, [session, currentOrder?.id]);
+    // Only the company changes the subscription; opening a modal must not
+    // tear the live channel down and rebuild it.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [session?.company?.id]);
 
   const handleSendWhatsApp = async (order: Order, e?: React.MouseEvent) => {
     e?.stopPropagation();

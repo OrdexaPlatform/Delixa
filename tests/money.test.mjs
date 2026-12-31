@@ -181,3 +181,10 @@ test('courier COD: cancelled and failed orders are not "to collect"', () => {
   assert.deepEqual(courierCodTotals(orders), { toCollect: 150, collected: 246 });
   assert.deepEqual(courierCodTotals([]), { toCollect: 0, collected: 0 });
 });
+
+test('realtime channels are unique per subscriber (no shared-topic teardown)', async () => {
+  const { readFileSync } = await import('node:fs');
+  const src = readFileSync(new URL('../src/lib/db.ts', import.meta.url), 'utf8');
+  assert.match(src, /delixa-live-sync-\$\{\+\+liveChannelSeq\}/, 'channel name must be unique per subscriber');
+  assert.doesNotMatch(src, /\.channel\('delixa-live-sync'\)/, 'shared channel name is back');
+});

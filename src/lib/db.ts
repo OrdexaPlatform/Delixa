@@ -288,6 +288,7 @@ export function generateToken(length: number = 24): string {
 
 // REALTIME SUBSCRIPTIONS
 const BROADCAST_EVENT = 'delixa-realtime-order-sync';
+let liveChannelSeq = 0;
 
 export function notifyOrderUpdated(orderId?: string) {
   if (typeof window !== 'undefined') {
@@ -304,12 +305,16 @@ export function subscribeOrderUpdates(callback: (orderId?: string) => void): () 
     window.addEventListener(BROADCAST_EVENT, handleCustomEvent);
   }
 
-  // Supabase Realtime Channel
+  // Supabase Realtime Channel.
+  // Every subscriber gets its own topic: a shared name made supabase-js hand
+  // back the same channel to several components, and the first component that
+  // unmounted removed the channel for everybody (the page then stopped
+  // updating until a manual refresh).
   let channel: any = null;
   if (isSupabaseConfigured) {
     try {
       channel = supabase
-        .channel('delixa-live-sync')
+        .channel(`delixa-live-sync-${++liveChannelSeq}`)
         .on('postgres_changes', { event: '*', schema: 'public', table: 'orders' }, (payload) => {
           callback((payload.new as any)?.id || (payload.old as any)?.id);
         })
