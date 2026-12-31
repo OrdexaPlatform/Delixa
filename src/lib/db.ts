@@ -1288,7 +1288,7 @@ const supabaseDb = {
     } catch (err) {
       console.warn('Delivered-order ledger warning:', err);
     }
-  }
+  },
 
   async updateOrderStatus(
     companyId: string, 
