@@ -56,7 +56,7 @@ export const FeaturesSection = () => {
                   </div>
                 </div>
                 <div className="text-right">
-                  <div className="text-white font-bold text-sm">350 EGP</div>
+                  <div className="text-white font-bold text-sm">350 ج.م</div>
                 </div>
               </motion.div>
             ))}

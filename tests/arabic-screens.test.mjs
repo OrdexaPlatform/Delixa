@@ -41,6 +41,7 @@ const banned = [
   ['scene', '>Delivered<'],
   ['features', '>Reschedule<'],
   ['features', '>Failed<'],
+  ['features', '350 EGP'],
   ['couriers', 'Delixa Courier'],
   ['receipt', 'VERIFIED SYSTEM DOCUMENT'],
   ['health', 'PostgreSQL Database'],
