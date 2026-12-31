@@ -3,6 +3,7 @@ import { useLanguage } from '../../contexts/LanguageContext';
 import { useToast } from '../../contexts/ToastContext';
 import { useAuth } from '../../contexts/AuthContext';
 import { db, RETURN_REASONS } from '../../lib/db';
+import { returnTotal } from '../../lib/money.mjs';
 import { ReturnRecord, ReturnStatus, Order, Merchant, Courier } from '../../types';
 import { ReturnInvoiceModal } from '../../components/returns/ReturnInvoiceModal';
 import { CreateReturnModal } from '../../components/returns/CreateReturnModal';
@@ -492,7 +493,7 @@ export const ReturnsPage: React.FC = () => {
                       {/* Financial Total */}
                       <td className="py-3.5 px-4 text-end">
                         <div className="font-mono font-bold text-slate-900 text-xs">
-                          {Number(ret.total_return_amount).toLocaleString()} {t.currency}
+                          {returnTotal(ret).toLocaleString()} {t.currency}
                         </div>
                         <div className="text-[10px] text-slate-400">
                           بضاعة: {Number(ret.return_amount).toLocaleString()} + شحن: {Number(ret.return_shipping_cost).toLocaleString()}

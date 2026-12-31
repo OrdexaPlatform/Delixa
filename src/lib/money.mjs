@@ -16,6 +16,11 @@ export function returnTotal(ret) {
   return round2(num(ret?.return_amount) + num(ret?.return_shipping_cost) + num(ret?.other_cost));
 }
 
+/** Sum of the full value of a list of returns (goods + shipping + other). */
+export function returnsTotalValue(list = []) {
+  return round2((list || []).reduce((sum, r) => sum + returnTotal(r), 0));
+}
+
 /** Who pays the return cost, and how much lands on the merchant. */
 export function returnCostSplit({ payer, cost, refundable }) {
   const c = Math.max(0, num(cost));

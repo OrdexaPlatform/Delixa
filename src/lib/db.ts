@@ -1,4 +1,5 @@
 import { createClient } from '@supabase/supabase-js';
+import { returnsTotalValue } from './money.mjs';
 import { supabase, isSupabaseConfigured, supabaseUrl, supabaseAnonKey } from './supabase';
 import { 
   Company, 
@@ -1732,7 +1733,7 @@ const supabaseDb = {
       withCourierCount: list.filter(r => r.status === 'with_courier').length,
       returnedCount: list.filter(r => r.status === 'returned').length,
       cancelledCount: list.filter(r => r.status === 'cancelled').length,
-      totalReturnValue: list.reduce((sum, r) => sum + (Number(r.total_return_amount) || 0), 0),
+      totalReturnValue: returnsTotalValue(list),
     };
   },
 

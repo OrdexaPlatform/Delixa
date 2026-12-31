@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
   returnTotal, returnCostSplit, merchantNet, courierOutstanding, deliverySuccessRate,
-  orderOutcomeSplit, codCollectionPct, platformRevenue, normalizeTxType, ledgerWithRunningBalance,
+  orderOutcomeSplit, codCollectionPct, platformRevenue, normalizeTxType, ledgerWithRunningBalance, returnsTotalValue,
 } from '../src/lib/money.mjs';
 
 test('return total = goods + shipping + other (RET-670241-844)', () => {
@@ -76,4 +76,15 @@ test('transaction types normalise and running balance adds up', () => {
   assert.equal(rows[1].running_balance, 2150);
   assert.equal(rows[0].type, 'debit');
   assert.equal(rows[1].type, 'credit');
+});
+
+test('returns total value aggregates the full return, not the stored cost column', () => {
+  const rows = [
+    { return_amount: 2150, return_shipping_cost: 45, other_cost: 0, total_return_amount: 45 },
+    { return_amount: 990, return_shipping_cost: 45, other_cost: 0, total_return_amount: 40 },
+  ];
+  assert.equal(returnsTotalValue(rows), 3230);
+  // the old behaviour (summing the stored cost column) under-reported by 3,190
+  assert.equal(rows.reduce((s, r) => s + Number(r.total_return_amount || 0), 0), 85);
+  assert.equal(returnsTotalValue([]), 0);
 });

@@ -5,6 +5,7 @@ import { useToast } from '../../contexts/ToastContext';
 import { orderStatusLabelAr, returnStatusLabelAr } from '../../lib/statusLabels';
 import { db, RETURN_REASONS } from '../../lib/db';
 import { Order, Merchant, Courier, ReturnRecord } from '../../types';
+import { returnTotal, returnsTotalValue } from '../../lib/money.mjs';
 import {
   BarChart3,
   Calendar,
@@ -297,7 +298,7 @@ export const ReportsPage: React.FC = () => {
 
       const merchantReturns = filteredReturns.filter(r => r.merchant_id === m.id);
       const returnCount = merchantReturns.length;
-      const returnAmount = merchantReturns.reduce((sum, r) => sum + (Number(r.total_return_amount) || 0), 0);
+      const returnAmount = returnsTotalValue(merchantReturns);
 
       return {
         id: m.id,
@@ -325,10 +326,8 @@ export const ReportsPage: React.FC = () => {
     const returned = filteredReturns.filter(r => r.status === 'returned').length;
     const cancelled = filteredReturns.filter(r => r.status === 'cancelled').length;
 
-    const totalAmount = filteredReturns.reduce((sum, r) => sum + (Number(r.total_return_amount) || 0), 0);
-    const completedAmount = filteredReturns
-      .filter(r => r.status === 'returned')
-      .reduce((sum, r) => sum + (Number(r.total_return_amount) || 0), 0);
+    const totalAmount = returnsTotalValue(filteredReturns);
+    const completedAmount = returnsTotalValue(filteredReturns.filter(r => r.status === 'returned'));
 
     return {
       total,
