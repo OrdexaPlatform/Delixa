@@ -1,6 +1,7 @@
 import express from 'express';
 import { importOutcome } from '../src/lib/importOutcome.mjs';
 import { cycleStart, effectiveLimit, limitState, limitMessageAr, effectiveHeadcountLimit, headcountMessageAr } from '../src/lib/planLimits.mjs';
+import { subscriptionWarning } from '../src/lib/subscriptionWarning.mjs';
 import crypto from 'crypto';
 import { createClient, SupabaseClient } from '@supabase/supabase-js';
 import dotenv from 'dotenv';
@@ -2607,10 +2608,40 @@ async function resolveCourierForAuthUser(dbClient: any, authUserId: string): Pro
 
       const isSuspended = company ? (company.status === 'suspended' || company.status === 'disabled') : false;
 
+      // Warn a week before the subscription ends and again on the last day.
+      // The banner reads this from the response; the bell gets one row a day,
+      // so a company that leaves the dashboard open is not spammed.
+      const warning = subscriptionWarning(company || {});
+      if (company?.id && (warning.level === 'week' || warning.level === 'last_day')) {
+        try {
+          const startOfDay = new Date();
+          startOfDay.setHours(0, 0, 0, 0);
+          const { data: existing } = await dbClient
+            .from('notifications')
+            .select('id')
+            .eq('company_id', company.id)
+            .eq('type', 'subscription_warning')
+            .gte('created_at', startOfDay.toISOString())
+            .limit(1);
+          if (!existing || existing.length === 0) {
+            await dbClient.from('notifications').insert([{
+              company_id: company.id,
+              recipient_role: 'admin',
+              type: 'subscription_warning',
+              title: warning.titleAr,
+              message: warning.messageAr,
+            }]);
+          }
+        } catch (notifyErr) {
+          console.warn('Subscription warning notification failed:', notifyErr);
+        }
+      }
+
       return res.json({
         success: true,
         company: company || null,
         isSuspended,
+        warning,
       });
     } catch (err: any) {
       return res.status(500).json({ success: false, error: err.message });

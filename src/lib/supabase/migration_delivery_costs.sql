@@ -17,3 +17,6 @@ ALTER TABLE public.couriers
 -- Egyptian carriers bill a return.
 ALTER TABLE public.companies
   ADD COLUMN IF NOT EXISTS return_cost_per_order NUMERIC(12, 2);
+
+-- The bell entry that goes with the expiry banner.
+ALTER TYPE public.notification_type ADD VALUE IF NOT EXISTS 'subscription_warning';

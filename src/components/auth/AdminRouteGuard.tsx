@@ -5,6 +5,7 @@ import { safeFetchJson } from '../../utils/apiClient';
 import { supabase } from '../../lib/supabase';
 import { isCompanySubscriptionActive } from '../../lib/db';
 import { ReadOnlyLock } from '../subscription/ReadOnlyLock';
+import { subscriptionWarning } from '../../lib/subscriptionWarning.mjs';
 
 interface AdminRouteGuardProps {
   children: React.ReactNode;
@@ -27,6 +28,8 @@ export const AdminRouteGuard: React.FC<AdminRouteGuardProps> = ({ children, navi
   // A filed payment request turns the lock into read-only access instead of a
   // full stop (Rabeea, 2026-12-30): the company can read and export its data.
   const [paymentPending, setPaymentPending] = useState<boolean | null>(null);
+  // A week before the subscription ends, and again on the last day.
+  const [expiryWarning, setExpiryWarning] = useState<any>(() => subscriptionWarning(companyRow || {}));
 
   // Verify real-time status from backend if session exists
   useEffect(() => {
@@ -58,6 +61,7 @@ export const AdminRouteGuard: React.FC<AdminRouteGuardProps> = ({ children, navi
               const end = serverCompany.subscription_end_date ? new Date(serverCompany.subscription_end_date) : null;
               if (end) end.setHours(23, 59, 59, 999);
               setSubscriptionExpired(status === 'expired' || Boolean(end && end.getTime() < Date.now()));
+              if (data?.warning) setExpiryWarning(data.warning);
             }
           }
         })
@@ -188,6 +192,36 @@ export const AdminRouteGuard: React.FC<AdminRouteGuardProps> = ({ children, navi
     );
   }
 
-  return <>{children}</>;
+  const showExpiryBanner =
+    !subscriptionExpired && (expiryWarning?.level === 'week' || expiryWarning?.level === 'last_day');
+  const expiryIsToday = expiryWarning?.level === 'last_day';
+
+  return (
+    <>
+      {showExpiryBanner && (
+        <div
+          id="subscription-expiry-banner"
+          dir="rtl"
+          className={`sticky top-0 z-[60] border-b px-4 py-2.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2 ${
+            expiryIsToday ? 'bg-rose-50 border-rose-200' : 'bg-amber-50 border-amber-200'
+          }`}
+        >
+          <div className={`flex items-center gap-2 text-xs ${expiryIsToday ? 'text-rose-900' : 'text-amber-900'}`}>
+            <Clock className="w-4 h-4 shrink-0" />
+            <span>{expiryWarning.messageAr}</span>
+          </div>
+          <button
+            onClick={() => navigate('/subscription')}
+            className={`px-3 py-1.5 rounded-lg text-xs font-bold shrink-0 ${
+              expiryIsToday ? 'bg-rose-500 hover:bg-rose-400 text-white' : 'bg-amber-500 hover:bg-amber-400 text-slate-950'
+            }`}
+          >
+            تجديد الاشتراك
+          </button>
+        </div>
+      )}
+      {children}
+    </>
+  );
 };
 
