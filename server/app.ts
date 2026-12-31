@@ -2365,6 +2365,7 @@ async function resolveCourierForAuthUser(dbClient: any, authUserId: string): Pro
         order_id,
         courier_id,
         return_type,
+        return_amount,
         return_shipping_cost,
         other_cost,
         total_return_amount,
@@ -2408,6 +2409,7 @@ async function resolveCourierForAuthUser(dbClient: any, authUserId: string): Pro
         merchant_id: order.merchant_id,
         courier_id: courier_id || order.courier_id || null,
         return_type: return_type || 'full_return',
+        return_amount: Number(return_amount) || 0,
         return_shipping_cost: Number(return_shipping_cost) || 0,
         other_cost: Number(other_cost) || 0,
         total_return_amount: Number(total_return_amount) || 0,
@@ -2460,6 +2462,30 @@ async function resolveCourierForAuthUser(dbClient: any, authUserId: string): Pro
           }]);
         } catch (mErr: any) {
           console.warn('Merchant transaction debit warning:', mErr?.message || mErr);
+        }
+      }
+
+      // The goods value only leaves the merchant's account when the order had
+      // actually been delivered and collected.
+      const goodsValue = Math.max(0, (Number(return_amount) || 0) + (Number(other_cost) || 0));
+      if (order.merchant_id && order.status === 'delivered' && goodsValue > 0) {
+        try {
+          await dbClient.from('merchant_transactions').insert([{
+            company_id: companyId,
+            merchant_id: order.merchant_id,
+            transaction_type: 'RETURN_GOODS',
+            direction: 'debit',
+            amount: goodsValue,
+            reference_type: 'return',
+            reference_id: createdReturn.id,
+            return_id: createdReturn.id,
+            return_number: createdReturn.return_number,
+            description: `قيمة بضاعة مرتجعة رقم ${createdReturn.return_number}`,
+            created_by: profile.full_name || 'مدير النظام',
+            created_at: new Date().toISOString(),
+          }]);
+        } catch (mErr: any) {
+          console.warn('Merchant return-goods debit warning:', mErr?.message || mErr);
         }
       }
 

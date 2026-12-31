@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {
   returnTotal, returnCostSplit, merchantNet, courierOutstanding, deliverySuccessRate,
   orderOutcomeSplit, codCollectionPct, platformRevenue, normalizeTxType, ledgerWithRunningBalance, returnsTotalValue, returnsDebitTotal, courierCodTotals,
-  merchantPosition,
+  merchantPosition, merchantLedgerPosition,
 } from '../src/lib/money.mjs';
 
 test('return total = goods + shipping + other (RET-670241-844)', () => {
@@ -255,4 +255,20 @@ test('an automatic COD credit is not double counted as a manual entry', () => {
     transactions: [{ type: 'CREDIT_TO_MERCHANT', amount: 700, reference_order_id: 'o1' }],
   });
   assert.equal(position, 700);
+});
+
+// ------------------------------------------------------------- full ledger ----
+test('the balance comes straight from a complete ledger', () => {
+  const position = merchantLedgerPosition([
+    { type: 'CREDIT_TO_MERCHANT', amount: 1250 },
+    { type: 'SHIPPING_FEE', amount: 50 },
+    { type: 'RETURN_GOODS', amount: 200 },
+    { type: 'RETURN_COST', amount: 45 },
+    { type: 'MERCHANT_SETTLEMENT', amount: 900 },
+    { type: 'DEBIT_FROM_MERCHANT', amount: 5 },
+  ]);
+  assert.equal(position, 50);
+  assert.equal(normalizeTxType({ type: 'SHIPPING_FEE' }), 'debit');
+  assert.equal(normalizeTxType({ type: 'RETURN_GOODS' }), 'debit');
+  assert.equal(merchantLedgerPosition([]), 0);
 });

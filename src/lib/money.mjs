@@ -153,6 +153,7 @@ export function normalizeTxType(tx) {
   const raw = txTypeOf(tx);
   if (raw.includes('RETURN') || raw.includes('DEBIT') || raw.includes('COST') || raw.includes('DEDUCT')) return 'debit';
   if (raw.includes('SETTLEMENT') || raw.includes('PAYOUT') || raw.includes('WITHDRAW')) return 'debit';
+  if (raw.includes('SHIPPING') || raw.includes('FEE')) return 'debit';
   if (raw.includes('COLLECTION') || raw.includes('DEPOSIT')) return 'credit';
   return 'credit';
 }
@@ -183,6 +184,23 @@ export function settlementEffect(settlement) {
   if (COLLECTION_TYPES.has(kind)) return { direction: 'credit', amount };
   if (PAYOUT_TYPES.has(kind)) return { direction: 'debit', amount };
   return { direction: 'debit', amount };
+}
+
+/**
+ * The merchant's balance straight from the ledger.
+ *
+ * The ledger is complete: COD credit per delivered order, shipping fee debit
+ * per delivered order, return goods and return cost debits, settlement rows
+ * and manual entries. Every screen reads this, so the statement and the
+ * balance can never disagree.
+ */
+export function merchantLedgerPosition(transactions = []) {
+  return round2(
+    (transactions || []).reduce(
+      (sum, t) => sum + (normalizeTxType(t) === 'debit' ? -num(t?.amount) : num(t?.amount)),
+      0
+    )
+  );
 }
 
 /**

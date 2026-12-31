@@ -1,5 +1,5 @@
 import { createClient } from '@supabase/supabase-js';
-import { returnsTotalValue, returnsDebitTotal, ledgerWithRunningBalance, merchantPosition, settlementEffect } from './money.mjs';
+import { returnsTotalValue, returnsDebitTotal, ledgerWithRunningBalance, merchantLedgerPosition, settlementEffect } from './money.mjs';
 import { supabase, isSupabaseConfigured, supabaseUrl, supabaseAnonKey } from './supabase';
 import { 
   Company, 
@@ -1243,6 +1243,53 @@ const supabaseDb = {
     return updated as Order;
   },
 
+  /**
+   * Write the ledger rows a delivered order owes the merchant: the COD credit
+   * and the shipping-fee debit. Safe to call twice — existing rows are kept.
+   */
+  async ensureDeliveredOrderLedger(companyId: string, order: any, actorName = 'نظام التوصيل') {
+    if (!order?.merchant_id) return;
+    try {
+      const { data: rows } = await supabase
+        .from('merchant_transactions')
+        .select('type')
+        .eq('merchant_id', order.merchant_id)
+        .eq('reference_order_id', order.id);
+      const have = new Set((rows || []).map((r: any) => String(r.type || '').toUpperCase()));
+      const entries: Array<{ type: string; amount: number; description: string }> = [];
+      if (!have.has('CREDIT_TO_MERCHANT') && Number(order.cod_amount) > 0) {
+        entries.push({
+          type: 'CREDIT_TO_MERCHANT',
+          amount: Number(order.cod_amount),
+          description: `تحصيل مبلغ COD للشحنة المسلمة رقم ${order.order_number}`,
+        });
+      }
+      if (!have.has('SHIPPING_FEE') && Number(order.shipping_fee) > 0) {
+        entries.push({
+          type: 'SHIPPING_FEE',
+          amount: Number(order.shipping_fee),
+          description: `مصاريف شحن الشحنة المسلمة رقم ${order.order_number}`,
+        });
+      }
+      for (const entry of entries) {
+        await this.addMerchantTransaction(companyId, {
+          merchant_id: order.merchant_id,
+          transaction_type: entry.type,
+          direction: entry.type === 'SHIPPING_FEE' ? 'debit' : 'credit',
+          amount: entry.amount,
+          reference_type: 'order',
+          reference_id: order.id,
+          order_id: order.id,
+          order_number: order.order_number,
+          description: entry.description,
+          created_by: actorName,
+        });
+      }
+    } catch (err) {
+      console.warn('Delivered-order ledger warning:', err);
+    }
+  }
+
   async updateOrderStatus(
     companyId: string, 
     orderId: string, 
@@ -1279,19 +1326,9 @@ const supabaseDb = {
       updates.delivered_by = options?.actorName || 'مندوب التوصيل';
       updates.delivered_by_courier_id = options?.courierId || order.courier_id;
 
-      // Automatically add merchant COD credit transaction
-      await this.addMerchantTransaction(companyId, {
-        merchant_id: order.merchant_id,
-        transaction_type: 'CREDIT_TO_MERCHANT',
-        direction: 'credit',
-        amount: order.cod_amount,
-        reference_type: 'order',
-        reference_id: order.id,
-        order_id: order.id,
-        order_number: order.order_number,
-        description: `تحصيل مبلغ COD للشحنة المسلمة رقم ${order.order_number}`,
-        created_by: options?.actorName || 'نظام التوصيل',
-      }).catch(err => console.warn('Transaction record warning:', err));
+      // Keep the merchant ledger complete and idempotent: one COD credit and
+      // one shipping-fee debit per delivered order, never two.
+      await this.ensureDeliveredOrderLedger(companyId, order, options?.actorName || 'نظام التوصيل');
     } else if (newStatus === 'failed') {
       const failureNoteText = options?.failureNotes || options?.notes || null;
       updates.failed_at = new Date().toISOString();
@@ -1702,6 +1739,29 @@ const supabaseDb = {
 
     const { data: created, error } = await supabase.from('returns').insert([newReturn]).select().single();
     if (error) throw new Error(error.message || 'فشل إنشاء طلب الإرجاع');
+
+    // The goods value only leaves the merchant's account when the order had
+    // actually been delivered and collected.
+    try {
+      const orderForReturn = await this.getOrderById(companyId, data.order_id);
+      const goodsValue = Number(data.return_amount || 0) + Number(data.other_cost || 0);
+      if (merchantId && orderForReturn?.status === 'delivered' && goodsValue > 0) {
+        await this.addMerchantTransaction(companyId, {
+          merchant_id: merchantId,
+          transaction_type: 'RETURN_GOODS',
+          direction: 'debit',
+          amount: goodsValue,
+          reference_type: 'return',
+          reference_id: created.id,
+          return_id: created.id,
+          return_number: created.return_number,
+          description: `قيمة بضاعة مرتجعة رقم ${created.return_number}`,
+          created_by: data.created_by,
+        });
+      }
+    } catch (err) {
+      console.warn('Return goods transaction error:', err);
+    }
 
     // Add debit transaction to merchant for return costs if applicable
     if (merchantId && Number(data.return_shipping_cost) > 0) {
@@ -2302,16 +2362,10 @@ const supabaseDb = {
     // return cost only when the merchant bears it (RETURN_COST ledger rows).
     const totalReturnFees = returnsDebitTotal(returns as any, txs as any, new Set(deliveredOrders.map(o => o.id)));
 
-    // One formula for every screen (src/lib/money.mjs): settlements are read
-    // from merchant_settlements and their ledger mirrors are skipped, so a
-    // settlement reduces the balance exactly once.
-    const netPosition = merchantPosition({
-      deliveredCod: deliveredCodSum,
-      deliveredShipping: deliveredShippingFees,
-      returnsDebit: totalReturnFees,
-      settlements: settlements as any[],
-      transactions: txs as any[],
-    });
+    // The ledger is the single source of the balance: it carries the COD
+    // credit and the shipping-fee debit of every delivered order, the return
+    // debits, the settlement rows and the manual entries.
+    const netPosition = merchantLedgerPosition(txs as any[]);
 
     let settledToMerchant = 0;
     let collectedFromMerchant = 0;
