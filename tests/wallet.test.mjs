@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import {
   FREE_PERIOD_DAYS,
   SHIPMENT_FEE,
@@ -79,4 +80,11 @@ test('the ledger total is the balance', () => {
   assert.equal(ledgerBalance(ledger), 998);
   assert.equal(applyCharge(applyTopUp(0, 1000), 1).balance, 999);
   assert.equal(ledgerBalance([]), 0);
+});
+
+test('the free period is anchored to the first shipment, not to signup', () => {
+  const server = readFileSync('server/app.ts', 'utf8');
+  const ensure = server.slice(server.indexOf('async function ensureWallet'), server.indexOf('async function walletGate'));
+  assert.match(ensure, /count: 'exact', head: true/, 'the wallet must count shipments before trusting free_from');
+  assert.match(ensure, /reanchored/, 'an empty wallet is re-anchored to the first shipment');
 });

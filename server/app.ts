@@ -1801,7 +1801,27 @@ async function resolveCourierForAuthUser(dbClient: any, authUserId: string): Pro
       .select('*')
       .eq('company_id', companyId)
       .maybeSingle();
-    if (existing) return existing;
+    if (existing) {
+      // The free period is counted from the first shipment, not from signup.
+      // The wallet row is created at registration, so re-anchor it while the
+      // company still has no shipments.
+      const { count: orderCount } = await dbClient
+        .from('orders')
+        .select('id', { count: 'exact', head: true })
+        .eq('company_id', companyId);
+      if (!orderCount && existing.free_from) {
+        const from = new Date();
+        const until = freeUntil(from);
+        const { data: reanchored } = await dbClient
+          .from('company_wallets')
+          .update({ free_from: from.toISOString(), free_until: until ? until.toISOString() : null })
+          .eq('company_id', companyId)
+          .select()
+          .maybeSingle();
+        return reanchored || existing;
+      }
+      return existing;
+    }
 
     // The free period starts at the company's first shipment, even one created
     // before the wallet existed.
