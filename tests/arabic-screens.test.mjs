@@ -80,3 +80,20 @@ test('the logo image is ours, and has no English baked into the pixels', () => {
     assert.ok(readFileSync(file).length > 1000, `${file} is missing`);
   }
 });
+
+test('the legal documents exist and are linked where people need them', () => {
+  const legal = readFileSync('src/pages/public/LegalPage.tsx', 'utf8');
+  for (const heading of ['شروط الاستخدام', 'سياسة الخصوصية', 'سياسة الاسترجاع والإلغاء']) {
+    assert.ok(legal.includes(heading), `missing ${heading}`);
+  }
+  assert.ok(legal.includes('١٥ يومًا'), 'the free period must read 15 days');
+  const app = readFileSync('src/App.tsx', 'utf8');
+  for (const path of ["'/terms'", "'/privacy'", "'/refund-policy'"]) {
+    assert.ok(app.includes(path), `route ${path} is missing`);
+  }
+  const landing = readFileSync('src/pages/LandingPage.tsx', 'utf8');
+  assert.ok(landing.includes("navigate('/terms')") && landing.includes("navigate('/privacy')") && landing.includes("navigate('/refund-policy')"));
+  const register = readFileSync('src/pages/auth/RegisterCompanyPage.tsx', 'utf8');
+  assert.ok(register.includes('agree-legal') && register.includes('agreeTerms'), 'registration must ask for consent');
+  assert.ok(register.includes('يرجى الموافقة على شروط الاستخدام'), 'consent must be enforced');
+});

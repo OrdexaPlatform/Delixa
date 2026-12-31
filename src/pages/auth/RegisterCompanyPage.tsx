@@ -35,6 +35,7 @@ export const RegisterCompanyPage: React.FC<RegisterCompanyPageProps> = ({ naviga
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
   const [loading, setLoading] = useState(false);
+  const [agreeTerms, setAgreeTerms] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   const ArrowIcon = isRTL ? ArrowLeft : ArrowRight;
@@ -58,6 +59,11 @@ export const RegisterCompanyPage: React.FC<RegisterCompanyPageProps> = ({ naviga
     setError(null);
 
     // Form Validations
+    if (!agreeTerms) {
+      setError(isRTL ? 'يرجى الموافقة على شروط الاستخدام وسياسة الخصوصية وسياسة الاسترجاع قبل التسجيل' : 'Please accept the terms, privacy and refund policies');
+      return;
+    }
+
     if (!companyName.trim()) {
       setError(isRTL ? 'يرجى إدخال اسم شركة الشحن' : 'Company name is required');
       return;
@@ -390,6 +396,26 @@ export const RegisterCompanyPage: React.FC<RegisterCompanyPageProps> = ({ naviga
             <div className="p-3 bg-blue-50/70 rounded-xl border border-blue-100 text-[11px] text-blue-800">
               <strong>ملاحظة هامة:</strong> التسجيل يمنحك صلاحية <strong>مدير شركة</strong> كاملة، ويتيح لك إضافة المتاجر وتعيين المناديب وإنشاء الشحنات برقم شركة مستقل ومحمي.
             </div>
+
+            {/* Legal consent */}
+            <label className="flex items-start gap-2 p-3 bg-slate-50 border border-slate-200 rounded-xl text-[11px] text-slate-700 font-medium cursor-pointer">
+              <input
+                id="agree-legal"
+                type="checkbox"
+                checked={agreeTerms}
+                onChange={e => setAgreeTerms(e.target.checked)}
+                className="mt-0.5 w-4 h-4 accent-blue-600 cursor-pointer"
+              />
+              <span>
+                أوافق على{' '}
+                <button type="button" onClick={() => navigate('/terms')} className="text-blue-700 underline font-bold cursor-pointer">شروط الاستخدام</button>
+                {' '}و{' '}
+                <button type="button" onClick={() => navigate('/privacy')} className="text-blue-700 underline font-bold cursor-pointer">سياسة الخصوصية</button>
+                {' '}و{' '}
+                <button type="button" onClick={() => navigate('/refund-policy')} className="text-blue-700 underline font-bold cursor-pointer">سياسة الاسترجاع والإلغاء</button>
+                {' '}الخاصة بمنصة ديليكسا.
+              </span>
+            </label>
 
             {/* Submit */}
             <button

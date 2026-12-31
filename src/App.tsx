@@ -44,6 +44,7 @@ import { AdminLoginPage } from './pages/auth/AdminLoginPage';
 import { CourierLoginPage } from './pages/auth/CourierLoginPage';
 import { ForgotPasswordPage } from './pages/auth/ForgotPasswordPage';
 import { CustomerShipmentPage } from './pages/public/CustomerShipmentPage';
+import { LegalPage } from './pages/public/LegalPage';
 import { AdminDashboardPage } from './pages/admin/AdminDashboardPage';
 import { MerchantsPage } from './pages/admin/MerchantsPage';
 import { CouriersPage } from './pages/admin/CouriersPage';
@@ -230,6 +231,15 @@ const AppRouter: React.FC = () => {
   }
   if (currentPath === '/pricing') {
     return <PricingPage navigate={navigate} />;
+  }
+  if (currentPath === '/terms') {
+    return <LegalPage doc="terms" navigate={navigate} />;
+  }
+  if (currentPath === '/privacy') {
+    return <LegalPage doc="privacy" navigate={navigate} />;
+  }
+  if (currentPath === '/refund-policy') {
+    return <LegalPage doc="refund" navigate={navigate} />;
   }
   if (currentPath === '/videos' || currentPath === '/help/videos') {
     return <TutorialVideosPage navigate={navigate} publicView />;
