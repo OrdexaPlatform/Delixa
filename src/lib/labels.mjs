@@ -65,6 +65,24 @@ export const COURIER_LABELS = {
   pending: 'بانتظار التفعيل',
 };
 
+export const EVENT_TYPE_LABELS = {
+  created: 'إنشاء شحنة',
+  assigned: 'إسناد لمندوب',
+  picked_up: 'تم الاستلام',
+  out_for_delivery: 'خرجت للتوصيل',
+  delivered: 'تسليم ناجح',
+  failed: 'تعثر التسليم',
+  cancelled: 'إلغاء الشحنة',
+  status_changed: 'تغيير حالة',
+  customer_confirmed: 'تأكيد من العميل',
+  customer_rescheduled: 'تأجيل من العميل',
+  customer_cancelled: 'إلغاء من العميل',
+  return_created: 'إنشاء إرجاع',
+  return_started: 'بدء نقل المرتجع',
+  return_completed: 'اكتمال الإرجاع',
+  return_cancelled: 'إلغاء الإرجاع',
+};
+
 export const pickLabel = (map, status) => {
   if (!status) return '—';
   return map[status] || status || '—';
@@ -83,3 +101,6 @@ export const stripLatinParen = (text) =>
 
 /** Governorates are stored with their English name in parentheses; show Arabic only. */
 export const governorateLabelAr = (value) => stripLatinParen(value) || '—';
+
+/** An activity row never shows the stored code; an unknown one reads «تحديث». */
+export const eventTypeLabelAr = (type) => EVENT_TYPE_LABELS[type] || 'تحديث';

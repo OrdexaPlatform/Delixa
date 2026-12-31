@@ -18,7 +18,7 @@ export const DelixaLogo: React.FC<DelixaLogoProps> = ({
   variant = 'full',
   theme = 'light',
   showTagline = false,
-  taglineText = 'Shipping Operations & Last-Mile Delivery',
+  taglineText = 'إدارة عمليات الشحن والتوصيل للميل الأخير',
   badgeText,
   className = '',
   onClick,

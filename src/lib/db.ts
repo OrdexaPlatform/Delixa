@@ -1,5 +1,6 @@
 import { createClient } from '@supabase/supabase-js';
 import { returnsTotalValue, returnsDebitTotal, ledgerWithRunningBalance, merchantLedgerPosition, settlementEffect } from './money.mjs';
+import { orderStatusLabelAr } from './labels.mjs';
 import { supabase, isSupabaseConfigured, supabaseUrl, supabaseAnonKey } from './supabase';
 import { 
   Company, 
@@ -1402,7 +1403,7 @@ const supabaseDb = {
 
     // 2. Audit Event
     let eventType: any = 'status_changed';
-    let detailMsg = `تم تغيير حالة الشحنة إلى ${newStatus}`;
+    let detailMsg = `تم تغيير حالة الشحنة إلى ${orderStatusLabelAr(newStatus)}`;
     if (newStatus === 'out_for_delivery') {
       eventType = 'out_for_delivery';
       detailMsg = 'المندوب خرج لتسليم الشحنة للعميل';

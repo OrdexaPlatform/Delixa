@@ -769,7 +769,7 @@ export const CourierOrderDetailPage: React.FC<CourierOrderDetailPageProps> = ({ 
               هل تريد بدء توصيل هذه الشحنة الآن؟
             </h3>
             <p className="text-xs text-slate-500 font-medium">
-              سيتم تغيير حالة الشحنة إلى (خرج للتوصيل - Out for Delivery) وتحديث لوحة الإدارة فوراً.
+              سيتم تغيير حالة الشحنة إلى (خرج للتوصيل) وتحديث لوحة الإدارة فوراً.
             </p>
           </div>
 

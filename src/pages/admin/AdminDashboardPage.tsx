@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { useAuth } from '../../contexts/AuthContext';
 import { orderOutcomeSplit, codCollectionPct } from '../../lib/money.mjs';
+import { eventTypeLabelAr } from '../../lib/labels.mjs';
 import { useLanguage } from '../../contexts/LanguageContext';
 import { db } from '../../lib/db';
 import { supabase } from '../../lib/supabase';
@@ -688,7 +689,7 @@ export const AdminDashboardPage: React.FC<AdminDashboardPageProps> = ({ navigate
 
                   <div className="flex items-center gap-1.5 pt-1 text-[10px]">
                     <span className="px-1.5 py-0.2 rounded bg-slate-200 text-slate-700 font-mono">
-                      {event.event_type}
+                      {eventTypeLabelAr(event.event_type)}
                     </span>
                     {event.actor === 'customer' && (
                       <span className="px-1.5 py-0.2 rounded bg-teal-100 text-teal-800 font-semibold">

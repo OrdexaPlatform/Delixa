@@ -121,7 +121,7 @@ export const CompanyLayout: React.FC<CompanyLayoutProps> = ({ children, activePa
             </div>
             <div>
               <div className="brand-name">ديليكسا</div>
-              <div className="brand-sub">DELYXA CLOUD</div>
+              <div className="brand-sub">منصة إدارة الشحن</div>
             </div>
           </div>
 

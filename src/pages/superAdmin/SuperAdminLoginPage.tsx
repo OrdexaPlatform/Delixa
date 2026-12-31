@@ -49,7 +49,7 @@ export const SuperAdminLoginPage: React.FC<SuperAdminLoginPageProps> = ({ onNavi
       <div className="w-full max-w-md bg-white border border-slate-200 rounded-3xl p-6 sm:p-8 shadow-2xl relative z-10">
         <div className="text-center mb-8">
           <div className="flex justify-center mb-4">
-            <DelixaLogo theme="dark" size="lg" variant="full" badgeText="SUPER ADMIN" showTagline={true} />
+            <DelixaLogo theme="dark" size="lg" variant="full" badgeText="الإدارة العامة" showTagline={true} />
           </div>
           <h1 className="text-2xl font-black text-slate-900 tracking-tight">لوحة الإدارة والتحكم المركزية</h1>
           <p className="text-xs text-slate-500 mt-1.5 font-medium">تسجيل دخول مالك المنصة وإدارة الاشتراكات والشركات</p>

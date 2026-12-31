@@ -80,7 +80,7 @@ export const AdminLoginPage: React.FC<AdminLoginPageProps> = ({ navigate }) => {
       <div className="sm:mx-auto sm:w-full sm:max-w-md text-center">
         {/* Official DELIXA Logo */}
         <div className="flex justify-center mb-4">
-          <DelixaLogo size="lg" variant="full" badgeText="ENTERPRISE" showTagline={true} />
+          <DelixaLogo size="lg" variant="full" badgeText="للمؤسسات" showTagline={true} />
         </div>
 
         <h1 className="text-2xl font-black text-slate-900 tracking-tight">

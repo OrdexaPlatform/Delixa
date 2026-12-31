@@ -3,6 +3,7 @@ import { useAuth } from '../../contexts/AuthContext';
 import { useLanguage } from '../../contexts/LanguageContext';
 import { db } from '../../lib/db';
 import { OrderEvent } from '../../types';
+import { eventTypeLabelAr } from '../../lib/labels.mjs';
 import {
   History,
   Search,
@@ -128,8 +129,10 @@ export const ActivityLogPage: React.FC<ActivityLogPageProps> = ({ navigate }) =>
         return { label: 'اكتمال الإرجاع', bg: 'bg-emerald-100 text-emerald-800' };
       case 'return_cancelled':
         return { label: 'إلغاء الإرجاع', bg: 'bg-rose-100 text-rose-800' };
+      case 'status_changed':
+        return { label: 'تغيير حالة', bg: 'bg-slate-100 text-slate-800' };
       default:
-        return { label: type, bg: 'bg-slate-100 text-slate-700' };
+        return { label: eventTypeLabelAr(type), bg: 'bg-slate-100 text-slate-700' };
     }
   };
 
@@ -177,7 +180,7 @@ export const ActivityLogPage: React.FC<ActivityLogPageProps> = ({ navigate }) =>
               <span>سجل النشاطات وتدقيق العمليات</span>
             </h1>
             <span className="px-2.5 py-0.5 text-xs font-bold bg-indigo-50 text-indigo-700 border border-indigo-200 rounded-lg">
-              Live Event Stream
+              سجل مباشر للأحداث
             </span>
           </div>
           <p className="text-xs sm:text-sm text-slate-500 font-medium mt-1">
