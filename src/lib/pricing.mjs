@@ -62,6 +62,15 @@ export function packageCycleStart(freeUntil, now = new Date()) {
   return cursor;
 }
 
+/** The first day of the month after `date`. */
+export function nextMonthStart(date) {
+  const start = new Date(date);
+  if (Number.isNaN(start.getTime())) return null;
+  const next = addMonths(start, 1);
+  next.setHours(0, 0, 0, 0);
+  return next;
+}
+
 /** A pending switch only takes effect once its date arrives. */
 export function effectiveMode(company = {}, now = new Date()) {
   const pendingFrom = company?.pending_pricing_from ? new Date(company.pending_pricing_from) : null;

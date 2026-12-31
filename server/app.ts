@@ -3,7 +3,7 @@ import { importOutcome } from '../src/lib/importOutcome.mjs';
 import { cycleStart, effectiveLimit, limitState, limitMessageAr, effectiveHeadcountLimit, headcountMessageAr } from '../src/lib/planLimits.mjs';
 import { subscriptionWarning } from '../src/lib/subscriptionWarning.mjs';
 import { freeUntil, walletState, applyCharge, applyTopUp, ledgerBalance, MIN_TOPUP } from '../src/lib/wallet.mjs';
-import { pricingState, packageCycleStart, effectiveMode, pricingBlockMessageAr, PACKAGES, packageByCode } from '../src/lib/pricing.mjs';
+import { pricingState, packageCycleStart, effectiveMode, pricingBlockMessageAr, nextMonthStart, PACKAGES, packageByCode } from '../src/lib/pricing.mjs';
 import { buildCompanyExport, companyExportFilename } from '../src/lib/companyExport.mjs';
 import crypto from 'crypto';
 import { createClient, SupabaseClient } from '@supabase/supabase-js';
@@ -2764,6 +2764,76 @@ async function resolveCourierForAuthUser(dbClient: any, authUserId: string): Pro
       const counted = await getOrderLimitState(dbClient, profile.company_id);
       const usage = { ...counted, limit: null, blocked: false, remaining: null, percent: 0 };
       return res.json({ success: true, usage });
+    } catch (err: any) {
+      return res.status(500).json({ success: false, error: err.message });
+    }
+  });
+
+  // Switching systems: a package always runs its month, so a switch lands on
+  // the first day of the next one. Moving to the wallet during the free period
+  // simply means the wallet starts when the free period ends.
+  app.post('/api/company/pricing/switch', async (req, res) => {
+    try {
+      const authHeader = req.headers.authorization;
+      const token = authHeader?.startsWith('Bearer ') ? authHeader.substring(7) : null;
+      if (!token || !supabaseUrl || !supabaseAnonKey) {
+        return res.status(401).json({ success: false, error: 'غير مصرح' });
+      }
+      const callerClient = createClient(supabaseUrl, supabaseAnonKey, {
+        auth: { persistSession: false, autoRefreshToken: false },
+      });
+      const { data: userData } = await callerClient.auth.getUser(token);
+      if (!userData?.user) return res.status(401).json({ success: false, error: 'جلسة منتهية' });
+
+      const dbClient = createClient(supabaseUrl, supabaseServiceKey || supabaseAnonKey, {
+        auth: { persistSession: false, autoRefreshToken: false },
+      });
+      const { data: profile } = await dbClient
+        .from('profiles')
+        .select('company_id, role')
+        .eq('auth_user_id', userData.user.id)
+        .maybeSingle();
+      if (!profile?.company_id || profile.role !== 'admin') {
+        return res.status(403).json({ success: false, error: 'التحويل متاح لمدير الشركة فقط' });
+      }
+
+      const mode = String(req.body?.mode || '').trim();
+      if (mode !== 'wallet') {
+        return res.status(400).json({
+          success: false,
+          error: 'الباقة بتتفعّل بعد رفع إثبات التحويل من نفس الشاشة. التحويل المباشر للمحفظة بس.',
+        });
+      }
+
+      const wallet = await ensureWallet(dbClient, profile.company_id);
+      const now = new Date();
+      const freeEnds = wallet?.free_until ? new Date(wallet.free_until) : null;
+      const cycle = packageCycleStart(wallet?.free_until, now);
+      let effectiveFrom: Date;
+      if (freeEnds && freeEnds.getTime() > now.getTime()) {
+        effectiveFrom = freeEnds;
+      } else if (cycle) {
+        effectiveFrom = nextMonthStart(cycle) || now;
+      } else {
+        effectiveFrom = now;
+      }
+
+      const { error: updateError } = await dbClient
+        .from('companies')
+        .update({
+          pending_pricing_mode: mode,
+          pending_pricing_from: effectiveFrom.toISOString(),
+          updated_at: new Date().toISOString(),
+        })
+        .eq('id', profile.company_id);
+      if (updateError) return res.status(500).json({ success: false, error: updateError.message });
+
+      return res.json({
+        success: true,
+        pending_mode: mode,
+        effective_from: effectiveFrom.toISOString(),
+        message: `هتتحول للمحفظة من ${effectiveFrom.toISOString().slice(0, 10)}. لحد اليوم ده نظامك الحالي شغال زي ما هو.`,
+      });
     } catch (err: any) {
       return res.status(500).json({ success: false, error: err.message });
     }

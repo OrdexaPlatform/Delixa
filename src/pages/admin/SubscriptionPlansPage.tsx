@@ -106,6 +106,36 @@ export const SubscriptionPlansPage: React.FC<SubscriptionPlansPageProps> = ({ na
     percent: number; blocked: boolean; cycle?: string;
   } | null>(null);
   const [walletInfo, setWalletInfo] = useState<any>(null);
+  const [switchingPricing, setSwitchingPricing] = useState(false);
+  const [switchNote, setSwitchNote] = useState<string | null>(null);
+
+  const switchPricing = async (mode: string) => {
+    setError(null);
+    setSwitchingPricing(true);
+    try {
+      const { data: sess } = await supabase.auth.getSession();
+      const token = sess?.session?.access_token;
+      if (!token) {
+        setError('انتهت الجلسة — سجّل الدخول تاني');
+        return;
+      }
+      const res = await safeFetchJson<any>('/api/company/pricing/switch', {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ mode }),
+      });
+      if (res.ok && res.data?.success) {
+        setSwitchNote(res.data.message || 'تم تسجيل التحويل');
+        setWalletInfo((prev: any) => (prev ? { ...prev, pending_mode: res.data.pending_mode, pending_from: res.data.effective_from } : prev));
+      } else {
+        setError(res.data?.error || 'تعذر التحويل، جرب تاني');
+      }
+    } catch {
+      setError('تعذر التحويل، جرب تاني');
+    } finally {
+      setSwitchingPricing(false);
+    }
+  };
 
   useEffect(() => {
     let cancelled = false;
@@ -197,6 +227,7 @@ export const SubscriptionPlansPage: React.FC<SubscriptionPlansPageProps> = ({ na
           .select('id, code, name, price, currency, billing_cycle, order_limit, courier_limit, merchant_limit, features')
           .eq('is_public', true)
           .eq('is_active', true)
+          .in('code', ['package_5000', 'package_15000', 'package_40000'])
           .order('price', { ascending: true });
         if (!mounted) return;
         if (plansError) setError('تعذر تحميل الباقات، اسحب لتحديث الصفحة');
@@ -478,11 +509,9 @@ export const SubscriptionPlansPage: React.FC<SubscriptionPlansPageProps> = ({ na
         <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-blue-50 border border-blue-200 text-blue-700 text-xs font-bold">
           <Sparkles className="w-3.5 h-3.5" /> اشتراك منصة DELIXA
         </div>
-        <h1 className="text-2xl font-black text-slate-900">
-          {expired ? 'انتهت فترتك — اختر الباقة المناسبة' : 'اختر باقة الاشتراك'}
-        </h1>
+        <h1 className="text-2xl font-black text-slate-900">اختار طريقة الدفع</h1>
         <p className="text-sm text-slate-500">
-          اختار الباقة وحوّل المبلغ على رقم الاستلام، ولحد ما نتأكد من التحويل المميزات هتكون مقفولة.
+          ١٥ يوم مجانية من أول شحنة بدون أي حدود. بعدها تختار: محفظة بجنيه للشحنة، أو باقة شهرية بحد شحنات.
         </p>
         <div className="inline-flex items-center gap-2 rounded-xl bg-white border border-slate-200 px-3 py-1.5 text-xs">
           <span className="text-slate-500">كود حسابك</span>
@@ -556,6 +585,9 @@ export const SubscriptionPlansPage: React.FC<SubscriptionPlansPageProps> = ({ na
               </table>
             </div>
           )}
+          {switchNote && (
+            <div className="rounded-xl bg-blue-50 border border-blue-200 text-blue-900 text-[11px] px-3 py-2">{switchNote}</div>
+          )}
           <p className="text-[10.5px] text-slate-400">
             أقل مبلغ شحن {Number(walletInfo.min_topup || 500).toLocaleString()} ج.م. الشحن بيتخصم وقت إنشاء الشحنة، والقراءة والتقارير والتصدير شغالين حتى لو الرصيد صفر.
           </p>
@@ -608,8 +640,37 @@ export const SubscriptionPlansPage: React.FC<SubscriptionPlansPageProps> = ({ na
         </div>
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div className={`relative bg-white border rounded-2xl p-6 flex flex-col ${walletInfo?.wallet?.mode === 'wallet' ? 'border-emerald-300 ring-1 ring-emerald-200 shadow-sm' : 'border-slate-200 shadow-sm'}`}>
+            {walletInfo?.wallet?.mode === 'wallet' && (
+              <div className="absolute -top-3 right-4 px-3 py-1 rounded-full bg-emerald-600 text-white text-[11px] font-black">
+                نظامك الحالي
+              </div>
+            )}
+            <h2 className="text-lg font-black text-slate-900">المحفظة</h2>
+            <div className="mt-2 flex items-baseline gap-1">
+              <span className="text-3xl font-black text-slate-900">١</span>
+              <span className="text-xs text-slate-500 font-bold">ج.م / شحنة</span>
+            </div>
+            <p className="text-[11px] text-slate-400 mt-1">من غير أي حد للشحنات ولا للمناديب ولا للمتاجر</p>
+            <ul className="mt-4 space-y-2 text-xs text-slate-700 flex-1">
+              {['جنيه على كل شحنة، يتخصم وقت الإنشاء', 'أقل مبلغ شحن ٥٠٠ ج.م', 'سجل حركات كامل لكل جنيه', 'القراءة والتقارير شغالة حتى لو الرصيد صفر'].map((f, i) => (
+                <li key={i} className="flex items-start gap-2">
+                  <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 mt-0.5 shrink-0" />
+                  <span>{f}</span>
+                </li>
+              ))}
+            </ul>
+            <button
+              onClick={() => switchPricing('wallet')}
+              disabled={switchingPricing || walletInfo?.wallet?.mode === 'wallet'}
+              className="mt-5 w-full py-2.5 rounded-xl text-sm font-bold transition flex items-center justify-center gap-2 bg-emerald-600 hover:bg-emerald-500 text-white disabled:opacity-50"
+            >
+              <Wallet className="w-4 h-4" />
+              {walletInfo?.wallet?.mode === 'wallet' ? 'أنت على المحفظة' : switchingPricing ? 'جاري التحويل...' : 'خلّيني على المحفظة'}
+            </button>
+          </div>
           {plans.map((plan) => {
-            const isBest = plan.code === 'annual_8990' || plan.billing_cycle === 'annual';
+            const isBest = plan.code === 'package_15000';
             return (
               <div key={plan.id} className={`relative bg-white border rounded-2xl p-6 flex flex-col ${isBest ? 'border-amber-300 ring-1 ring-amber-200 shadow-lg shadow-amber-100' : 'border-slate-200 shadow-sm'}`}>
                 {isBest && (

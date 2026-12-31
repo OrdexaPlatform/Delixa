@@ -7,6 +7,7 @@ import {
   effectiveMode,
   pricingState,
   pricingBlockMessageAr,
+  nextMonthStart,
   FREE_PERIOD_DAYS,
   SHIPMENT_FEE,
   MIN_TOPUP,
@@ -105,4 +106,10 @@ test('switching systems only takes effect when its date arrives', () => {
   assert.equal(effectiveMode(company, firstShipment), 'package_5000', 'the current month keeps its package');
   assert.equal(effectiveMode(company, new Date(firstShipment.getTime() + 61 * day)), 'wallet');
   assert.equal(effectiveMode({}, firstShipment), 'wallet', 'the wallet is the default');
+});
+
+test('a switch lands at the start of the next month', () => {
+  const next = nextMonthStart(new Date('2026-12-18T10:00:00Z'));
+  assert.equal(next.toISOString().slice(0, 10), '2027-01-01');
+  assert.equal(nextMonthStart('nonsense'), null);
 });
