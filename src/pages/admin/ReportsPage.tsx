@@ -6,6 +6,7 @@ import { orderStatusLabelAr, returnStatusLabelAr, returnReasonLabelAr } from '..
 import { db, RETURN_REASONS } from '../../lib/db';
 import { Order, Merchant, Courier, ReturnRecord } from '../../types';
 import { returnTotal, returnsTotalValue } from '../../lib/money.mjs';
+import { companyProfit } from '../../lib/profit.mjs';
 import {
   BarChart3,
   Calendar,
@@ -194,6 +195,18 @@ export const ReportsPage: React.FC = () => {
   }, [allReturns, startDate, endDate, selectedMerchant, selectedCourier, selectedStatus, searchQuery]);
 
   // Metrics Computations for Orders
+  // Profit follows the same filters as the tables: shipping revenue minus the
+  // delivery cost minus the cost of failed and returned shipments.
+  const profitMetrics = useMemo(
+    () => companyProfit({
+      orders: filteredOrders as any[],
+      returns: filteredReturns as any[],
+      couriers: couriers as any[],
+      company: (session?.company as any) || {},
+    }),
+    [filteredOrders, filteredReturns, couriers, session?.company],
+  );
+
   const orderMetrics = useMemo(() => {
     const total = filteredOrders.length;
     const delivered = filteredOrders.filter(o => o.status === 'delivered').length;
@@ -823,6 +836,53 @@ export const ReportsPage: React.FC = () => {
             </button>
           );
         })}
+      </div>
+
+      {/* Profit: the number the company actually keeps */}
+      <div className="bg-white rounded-2xl border border-slate-200 shadow-sm p-4">
+        <div className="flex items-center justify-between mb-3">
+          <div>
+            <h3 className="text-sm font-bold text-slate-900">الأرباح في الفترة المحددة</h3>
+            <p className="text-[11px] text-slate-500">إيراد الشحن − تكلفة التوصيل − تكلفة الشحنات الفاشلة والمرتجعات</p>
+          </div>
+          <TrendingUp className="w-5 h-5 text-emerald-600" />
+        </div>
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+          <div className="p-3 rounded-xl bg-slate-50 border border-slate-200">
+            <span className="text-[11px] font-semibold text-slate-500">إيراد الشحن</span>
+            <p className="text-lg font-black text-slate-900 mt-1 font-mono">
+              {profitMetrics.revenue.toLocaleString()} <span className="text-[11px] font-normal">ج.م</span>
+            </p>
+            <span className="text-[10px] text-slate-400">{profitMetrics.deliveredOrders} شحنة مسلّمة</span>
+          </div>
+          <div className="p-3 rounded-xl bg-amber-50 border border-amber-200">
+            <span className="text-[11px] font-semibold text-amber-700">تكلفة التوصيل</span>
+            <p className="text-lg font-black text-amber-800 mt-1 font-mono">
+              {profitMetrics.deliveryCost.toLocaleString()} <span className="text-[11px] font-normal">ج.م</span>
+            </p>
+            <span className="text-[10px] text-amber-600">{profitMetrics.deliveryCostRate.toLocaleString()} ج.م للشحنة</span>
+          </div>
+          <div className="p-3 rounded-xl bg-rose-50 border border-rose-200">
+            <span className="text-[11px] font-semibold text-rose-700">تكلفة الفشل والمرتجعات</span>
+            <p className="text-lg font-black text-rose-800 mt-1 font-mono">
+              {profitMetrics.returnCost.toLocaleString()} <span className="text-[11px] font-normal">ج.م</span>
+            </p>
+            <span className="text-[10px] text-rose-600">
+              {profitMetrics.failedOrders} فاشلة + {profitMetrics.returns} مرتجع
+            </span>
+          </div>
+          <div className={`p-3 rounded-xl border ${profitMetrics.profit >= 0 ? 'bg-emerald-50 border-emerald-200' : 'bg-rose-50 border-rose-200'}`}>
+            <span className={`text-[11px] font-semibold ${profitMetrics.profit >= 0 ? 'text-emerald-700' : 'text-rose-700'}`}>صافي الربح</span>
+            <p className={`text-lg font-black mt-1 font-mono ${profitMetrics.profit >= 0 ? 'text-emerald-800' : 'text-rose-800'}`}>
+              {profitMetrics.profit.toLocaleString()} <span className="text-[11px] font-normal">ج.م</span>
+            </p>
+            <span className="text-[10px] text-slate-500">
+              {profitMetrics.deliveryCostRate === 0 && profitMetrics.failedOrderCostRate === 0
+                ? 'التكاليف مسجّلة صفر — اضبطها من الإعدادات'
+                : 'بعد كل التكاليف'}
+            </span>
+          </div>
+        </div>
       </div>
 
       {/* 4. Tab 1: Orders & Delivery Performance Report */}

@@ -57,6 +57,11 @@ export const SettingsPage: React.FC = () => {
   const [uploadingKind, setUploadingKind] = useState<'logo' | 'cover' | null>(null);
   const [savingCompany, setSavingCompany] = useState(false);
 
+  // What the company pays per shipment. Zero means "not entered yet", and the
+  // profit card then shows cost 0 instead of a made-up number.
+  const [deliveryCost, setDeliveryCost] = useState(String((session?.company as any)?.delivery_cost_per_order ?? 0));
+  const [failedCost, setFailedCost] = useState(String((session?.company as any)?.failed_order_cost ?? 0));
+
   // Shipping Pricing state
   const [shippingPricing, setShippingPricing] = useState<ShippingPricingSettings>(DEFAULT_SHIPPING_PRICING);
   const [savingPricing, setSavingPricing] = useState(false);
@@ -87,6 +92,8 @@ export const SettingsPage: React.FC = () => {
       setAddress(session.company.address || '');
       setLogoUrl(session.company.logo_url || '');
       setCoverUrl((session.company as any)?.cover_url || '');
+      setDeliveryCost(String((session.company as any)?.delivery_cost_per_order ?? 0));
+      setFailedCost(String((session.company as any)?.failed_order_cost ?? 0));
       setAdminName(session.profile.full_name || '');
       setAdminPhone(session.profile.phone || '');
 
@@ -158,6 +165,8 @@ export const SettingsPage: React.FC = () => {
       address: address.trim(),
       logo_url: logoUrl.trim(),
       cover_url: coverUrl.trim(),
+      delivery_cost_per_order: Math.max(0, Number(deliveryCost) || 0),
+      failed_order_cost: Math.max(0, Number(failedCost) || 0),
     });
     setSavingCompany(false);
 
@@ -784,6 +793,43 @@ CREATE POLICY "Strict Tenant Isolation for Returns"
                   </div>
                 </div>
               ))}
+            </div>
+
+            {/* Delivery costs: what the company pays, so the profit card can
+                subtract it from the shipping revenue. */}
+            <div className="pt-4 border-t border-slate-100">
+              <h3 className="text-slate-900 font-bold mb-1">تكاليف التوصيل</h3>
+              <p className="text-[11px] text-slate-500 mb-3">
+                اللي الشركة بتدفعه للمندوب عن كل شحنة. سيبه صفر لو لسه مش محدّد — كارت الأرباح هيحسب التكلفة صفر بدل ما يخمّن.
+              </p>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                  <label className="block text-slate-700 font-bold mb-1">تكلفة الشحنة المسلّمة (ج.م)</label>
+                  <input
+                    type="number"
+                    min={0}
+                    step="0.01"
+                    id="company-delivery-cost"
+                    value={deliveryCost}
+                    onChange={e => setDeliveryCost(e.target.value)}
+                    className="w-full px-3 py-2.5 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500 font-mono text-xs"
+                  />
+                  <p className="text-[10.5px] text-slate-400 mt-1">قابل للتغيير لكل مندوب من صفحة المناديب</p>
+                </div>
+                <div>
+                  <label className="block text-slate-700 font-bold mb-1">تكلفة الشحنة الفاشلة أو المرتجعة (ج.م)</label>
+                  <input
+                    type="number"
+                    min={0}
+                    step="0.01"
+                    id="company-failed-cost"
+                    value={failedCost}
+                    onChange={e => setFailedCost(e.target.value)}
+                    className="w-full px-3 py-2.5 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500 font-mono text-xs"
+                  />
+                  <p className="text-[10.5px] text-slate-400 mt-1">تتحسب على كل شحنة فاشلة وكل مرتجع</p>
+                </div>
+              </div>
             </div>
 
             {/* Save Button */}

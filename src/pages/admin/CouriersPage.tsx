@@ -58,6 +58,8 @@ export const CouriersPage: React.FC = () => {
   const [password, setPassword] = useState('123456');
   const [newPassword, setNewPassword] = useState('');
   const [status, setStatus] = useState<CourierStatus>('active');
+  // Empty means "use the company default"; a number overrides it for this courier.
+  const [deliveryCost, setDeliveryCost] = useState('');
 
   const [showPassword, setShowPassword] = useState(false);
 
@@ -89,6 +91,7 @@ export const CouriersPage: React.FC = () => {
     setPassword('123456');
     setNewPassword('');
     setStatus('active');
+    setDeliveryCost('');
     setCurrentCourier(null);
     setShowPassword(false);
   };
@@ -107,6 +110,8 @@ export const CouriersPage: React.FC = () => {
     setEmployeeId(c.employee_id);
     setPassword(c.password || '123456');
     setStatus(c.status);
+    const own = (c as any).delivery_cost_per_order;
+    setDeliveryCost(own === null || own === undefined ? '' : String(own));
     setIsEditModalOpen(true);
   };
 
@@ -178,7 +183,8 @@ export const CouriersPage: React.FC = () => {
         area: area.trim(),
         employee_id: employeeId.trim(),
         status,
-      });
+        delivery_cost_per_order: deliveryCost.trim() === '' ? null : Math.max(0, Number(deliveryCost) || 0),
+      } as any);
 
       showToast('success', isRTL ? 'تم تعديل بيانات المندوب بنجاح' : 'Courier updated successfully');
       setIsEditModalOpen(false);
@@ -875,6 +881,20 @@ export const CouriersPage: React.FC = () => {
             <p className="text-[11px] text-emerald-800">
               {t.passwordRequirementHint}. يسجل المندوب دخوله عبر كود الموظف وكلمة المرور في <code>/courier-login</code>.
             </p>
+          </div>
+
+          <div>
+            <label className="block font-bold text-slate-700 mb-1">تكلفة الشحنة للمندوب ده (ج.م)</label>
+            <input
+              type="number"
+              min={0}
+              step="0.01"
+              value={deliveryCost}
+              onChange={e => setDeliveryCost(e.target.value)}
+              placeholder="سيبه فاضي = تكلفة الشركة الافتراضية"
+              className="w-full p-2.5 bg-slate-50 border border-slate-300 rounded-xl font-mono text-slate-900"
+            />
+            <p className="text-[10.5px] text-slate-400 mt-1">لو فاضي، كارت الأرباح هيستخدم تكلفة الشركة من الإعدادات</p>
           </div>
 
           <div>
