@@ -287,7 +287,7 @@ export function generateToken(length: number = 24): string {
 }
 
 // REALTIME SUBSCRIPTIONS
-import { orderDeltaQuery, hasFreshRows } from './liveSync.mjs';
+import { orderDeltaQuery, hasFreshRows, deltaFallbackMs } from './liveSync.mjs';
 
 const BROADCAST_EVENT = 'delixa-realtime-order-sync';
 const SUPABASE_REST_BASE = `${String(supabaseUrl || '').replace(/\/+$/, '')}/rest/v1`;
@@ -347,7 +347,7 @@ export function subscribeOrderUpdates(
   let sinceIso = new Date().toISOString();
   let timer: any = null;
   if (isSupabaseConfigured && options?.companyId) {
-    const interval = Math.max(5000, options.intervalMs || 12000);
+    const interval = deltaFallbackMs(options.intervalMs);
     timer = setInterval(async () => {
       try {
         const query = orderDeltaQuery(options.companyId!, sinceIso);

@@ -18,3 +18,18 @@ export function hasFreshRows(rows, sinceIso) {
   const since = new Date(sinceIso || 0).getTime();
   return rows.some((r) => new Date(r?.updated_at || 0).getTime() > since);
 }
+
+/**
+ * How often the delta fallback polls. Realtime is the primary path: a change
+ * lands on the socket in well under a second (verified against production with
+ * a real websocket on public.orders), so the poll only covers a dropped socket
+ * or a client whose network blocks websockets. A one-minute safety net is
+ * enough and costs one small query per open screen. The floor keeps a caller
+ * that passes a silly override from hammering the API.
+ */
+export const DELTA_FALLBACK_MS = 60000;
+
+export function deltaFallbackMs(override) {
+  const n = Number(override);
+  return Math.max(30000, Number.isFinite(n) && n > 0 ? n : DELTA_FALLBACK_MS);
+}
