@@ -237,7 +237,7 @@ export const AnimatedLogisticsScene = () => {
                 />
               </div>
               <div className="bg-emerald-500/10 backdrop-blur-md px-6 py-3 rounded-2xl border border-emerald-500/30">
-                <span className="text-emerald-400 font-bold text-lg tracking-wide uppercase">Delivered</span>
+                <span className="text-emerald-400 font-bold text-lg tracking-wide uppercase">تم التسليم</span>
               </div>
             </motion.div>
           )}

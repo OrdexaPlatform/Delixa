@@ -227,7 +227,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({ navigate }) => {
       <footer className="mt-auto bg-[#0B0F19] border-t border-white/5 py-12 text-center">
         <div className="max-w-7xl mx-auto px-4 flex flex-col items-center justify-center gap-6">
           <img src={DELIXA_WORDMARK_URL} alt="DELIXA" className="h-8 object-contain opacity-30 grayscale" />
-          <p className="text-sm font-medium text-slate-600">© 2026 DELIXA Platform. Built for modern logistics.</p>
+          <p className="text-sm font-medium text-slate-600">© ٢٠٢٦ منصة ديليكسا. جميع الحقوق محفوظة.</p>
         </div>
       </footer>
 

@@ -121,7 +121,7 @@ export const FeaturesSection = () => {
                 <div className="w-10 h-10 rounded-full bg-rose-500/20 flex items-center justify-center">
                    <Package className="w-5 h-5 text-rose-400" />
                 </div>
-                <span className="text-rose-400 text-xs font-bold">Failed</span>
+                <span className="text-rose-400 text-xs font-bold">تعذر التسليم</span>
               </motion.div>
               
               <ArrowLeft className="w-6 h-6 text-white/30" />
@@ -136,7 +136,7 @@ export const FeaturesSection = () => {
                 <div className="w-10 h-10 rounded-full bg-amber-500/20 flex items-center justify-center">
                    <RotateCcw className="w-5 h-5 text-amber-400" />
                 </div>
-                <span className="text-amber-400 text-xs font-bold">Reschedule</span>
+                <span className="text-amber-400 text-xs font-bold">إعادة جدولة</span>
               </motion.div>
 
               <ArrowLeft className="w-6 h-6 text-white/30" />
@@ -151,7 +151,7 @@ export const FeaturesSection = () => {
                 <div className="w-10 h-10 rounded-full bg-emerald-500/20 flex items-center justify-center">
                    <Package className="w-5 h-5 text-emerald-400" />
                 </div>
-                <span className="text-emerald-400 text-xs font-bold">Delivered</span>
+                <span className="text-emerald-400 text-xs font-bold">تم التسليم</span>
               </motion.div>
             </div>
           </div>
