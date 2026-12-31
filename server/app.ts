@@ -1,4 +1,5 @@
 import express from 'express';
+import { importOutcome } from '../src/lib/importOutcome.mjs';
 import crypto from 'crypto';
 import { createClient, SupabaseClient } from '@supabase/supabase-js';
 import dotenv from 'dotenv';
@@ -2647,6 +2648,12 @@ const requirePermission = (permission: string) => {
         .maybeSingle();
 
       if (!batch) return res.status(404).json({ success: false, error: 'الدفعة غير موجودة' });
+      if (!batch.merchant_id) {
+        return res.status(400).json({
+          success: false,
+          error: 'الدفعة غير مرتبطة بمتجر. اختر المتجر قبل اعتماد الدفعة.',
+        });
+      }
 
       // Get Company details for shipping pricing
       const { data: companyData } = await dbClient
@@ -2695,6 +2702,7 @@ const requirePermission = (permission: string) => {
 
       const now = new Date().toISOString();
       const createdOrders: any[] = [];
+      const rowErrors: string[] = [];
       let courierIdx = 0;
 
       for (const row of validRows) {
@@ -2751,6 +2759,10 @@ const requirePermission = (permission: string) => {
           .select()
           .single();
 
+        if (orderErr) {
+          rowErrors.push(`صف ${row.row_index}: ${orderErr.message || orderErr.code || 'خطأ غير معروف'}`);
+          console.error('[IMPORT] order insert failed for row', row.row_index, orderErr.message || orderErr);
+        }
         if (!orderErr && newOrder) {
           createdOrders.push(newOrder);
 
@@ -2781,6 +2793,17 @@ const requirePermission = (permission: string) => {
         }
       }
 
+      const outcome = importOutcome({ created: createdOrders.length, failed: rowErrors.length, errors: rowErrors });
+      if (!outcome.ok) {
+        // Nothing was created: keep the batch reviewable and tell the client.
+        return res.status(400).json({
+          success: false,
+          error: outcome.reason,
+          rowErrors,
+          importedCount: 0,
+        });
+      }
+
       // Update Batch Record
       const { data: updatedBatch } = await dbClient
         .from('shipment_import_batches')
@@ -2801,6 +2824,8 @@ const requirePermission = (permission: string) => {
         success: true,
         batch: updatedBatch || batch,
         importedCount: createdOrders.length,
+        rowErrors,
+        warning: outcome.reason || undefined,
         createdOrders,
       });
     } catch (err: any) {
